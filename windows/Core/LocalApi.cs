@@ -125,6 +125,8 @@ public sealed class LocalApi : IDisposable
             if (headerEnd >= 0) break;
             if (filled >= 16 * 1024) return null;
         }
+        // The headers must fit in 16 KB: a longer header could otherwise push the body past the end of the buffer.
+        if (headerEnd > 16 * 1024) return null;
         var lines = Encoding.ASCII.GetString(buffer, 0, headerEnd).Split("\r\n");
         var first = lines[0].Split(' ');
         if (first.Length != 3 || !first[2].StartsWith("HTTP/1.")) return null;

@@ -79,12 +79,33 @@ object FileNames {
         var cleaned = sb.toString().trim()
         while (cleaned.startsWith(".")) cleaned = cleaned.substring(1)
         if (cleaned.isEmpty()) cleaned = "download"
-        if (cleaned.length > 200) {
-            val ext = extensionOf(cleaned)
-            val stem = cleaned.substring(0, cleaned.length - (if (ext.isEmpty()) 0 else ext.length + 1)).take(190)
-            cleaned = if (ext.isEmpty()) stem else "$stem.$ext"
+        return shorten(cleaned, MAX_NAME_BYTES)
+    }
+
+    /** File systems allow 255 bytes per name (UTF-8); room is left for " (12)" and ".part". */
+    const val MAX_NAME_BYTES = 200
+
+    /** Cuts a name to at most [maxBytes] UTF-8 bytes, keeping a short extension and whole characters. */
+    fun shorten(name: String, maxBytes: Int): String {
+        if (name.toByteArray(Charsets.UTF_8).size <= maxBytes) return name
+        val dot = name.lastIndexOf('.')
+        var ext = if (dot > 0 && dot < name.length - 1) name.substring(dot + 1) else ""
+        if (ext.length > 15 || ext.toByteArray(Charsets.UTF_8).size > maxBytes / 2) ext = ""
+        val stem = if (ext.isEmpty()) name else name.substring(0, name.length - ext.length - 1)
+        val room = maxBytes - (if (ext.isEmpty()) 0 else ext.toByteArray(Charsets.UTF_8).size + 1)
+        val sb = StringBuilder()
+        var used = 0
+        var i = 0
+        while (i < stem.length) {
+            val cp = stem.codePointAt(i)
+            val bytes = String(Character.toChars(cp)).toByteArray(Charsets.UTF_8).size
+            if (used + bytes > room) break
+            sb.appendCodePoint(cp)
+            used += bytes
+            i += Character.charCount(cp)
         }
-        return cleaned
+        val cut = sb.toString().trimEnd('.', ' ').ifEmpty { "download" }
+        return if (ext.isEmpty()) cut else "$cut.$ext"
     }
 
     fun extensionOf(name: String): String {

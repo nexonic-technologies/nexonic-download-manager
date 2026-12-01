@@ -1,3 +1,14 @@
+## 0.36.5
+
+- **Long file names in other scripts now save.** Names were shortened to 200 characters, but Linux, macOS, Android,
+  iPhone and iPad allow 255 bytes per name, and Chinese, Arabic, Urdu or emoji characters take 2 to 4 bytes each.
+  Titles longer than about 85 such characters failed with "File name too long". Names are now shortened by bytes,
+  keep their extension and never cut a character in half, on every platform.
+- **Windows: all reserved device names are avoided.** Names such as "nul.tar.gz" or "COM9.log" could not be created
+  on Windows; they are now saved with a leading underscore, like "CON.txt" already was.
+- **Automation API:** a request whose headers are longer than 16 KB is now refused cleanly instead of failing inside
+  the reader.
+
 ## 0.36.4
 
 - **Android: works as an external download manager.** Browsers that let you choose a download manager (Vivaldi,

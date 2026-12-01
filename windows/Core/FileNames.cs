@@ -32,8 +32,13 @@ public static class FileNames
     }
 
     static readonly HashSet<char> Bad = new("<>:\"/\\|?*");
+    /// <summary>Windows device names: reserved with any extension ("nul.tar.gz"), COM/LPT 0-9 and the superscript digits.</summary>
     static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
-        { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "LPT1", "LPT2", "LPT3" };
+        { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
+          "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM\u00B9", "COM\u00B2", "COM\u00B3",
+          "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "LPT\u00B9", "LPT\u00B2", "LPT\u00B3" };
+    /// <summary>File systems allow 255 bytes per name (UTF-8 on Linux and macOS); room is left for " (12)" and ".part".</summary>
+    public const int MaxNameBytes = 200;
 
     /// <summary>Safe on Windows and macOS: no separators, control or reserved characters, no reserved device names.</summary>
     public static string Sanitize(string name)
@@ -42,13 +47,29 @@ public static class FileNames
         foreach (var c in name) sb.Append(Bad.Contains(c) || char.IsControl(c) ? '_' : c);
         var s = sb.ToString().Trim().TrimStart('.').TrimEnd('.', ' ');
         if (s.Length == 0) s = "download";
-        if (Reserved.Contains(Path.GetFileNameWithoutExtension(s))) s = "_" + s;
-        if (s.Length > 200)
+        var dot = s.IndexOf('.');
+        if (Reserved.Contains((dot < 0 ? s : s[..dot]).TrimEnd(' '))) s = "_" + s;
+        return Shorten(s, MaxNameBytes);
+    }
+
+    /// <summary>Cuts a name to at most <paramref name="maxBytes"/> UTF-8 bytes, keeping a short extension and whole characters.</summary>
+    public static string Shorten(string name, int maxBytes)
+    {
+        if (Encoding.UTF8.GetByteCount(name) <= maxBytes) return name;
+        var ext = Path.GetExtension(name);
+        if (ext.Length > 16 || Encoding.UTF8.GetByteCount(ext) > maxBytes / 2) ext = "";
+        var stem = ext.Length > 0 ? name[..^ext.Length] : name;
+        var room = maxBytes - Encoding.UTF8.GetByteCount(ext);
+        var sb = new StringBuilder();
+        var used = 0;
+        foreach (var rune in stem.EnumerateRunes())
         {
-            var ext = Path.GetExtension(s);
-            s = s[..(190 - Math.Min(ext.Length, 10))] + ext;
+            if (used + rune.Utf8SequenceLength > room) break;
+            sb.Append(rune.ToString());
+            used += rune.Utf8SequenceLength;
         }
-        return s;
+        var cut = sb.ToString().TrimEnd('.', ' ');
+        return (cut.Length == 0 ? "download" : cut) + ext;
     }
 
     /// <summary>"file.zip" → "file (1).zip" … until the name is free.</summary>

@@ -38,6 +38,13 @@ class RulesTest {
         assertFalse(FileNames.sanitize("..hidden").startsWith("."))
         assertEquals("download", FileNames.sanitize("   "))
         assertTrue(FileNames.sanitize("x".repeat(300) + ".zip").let { it.length <= 200 && it.endsWith(".zip") })
+        // Multi-byte names fit the 255-byte file-system limit, keep the extension and never split a character.
+        FileNames.sanitize("\u4E2D".repeat(150) + ".mp4").let { assertTrue(it.toByteArray().size <= FileNames.MAX_NAME_BYTES && it.endsWith(".mp4")) }
+        FileNames.sanitize("\uD83D\uDE00".repeat(80) + ".ZIP").let {
+            assertTrue(it.toByteArray().size <= FileNames.MAX_NAME_BYTES && it.endsWith(".ZIP") && !it.contains('\uFFFD'))
+            assertEquals(0, it.removeSuffix(".ZIP").length % 2)
+        }
+        assertEquals("short.pdf", FileNames.sanitize("short.pdf"))
     }
 
     @Test fun contentDispositionPrefersTheEncodedName() {

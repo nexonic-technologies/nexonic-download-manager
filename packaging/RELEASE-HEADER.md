@@ -1,4 +1,4 @@
-# Nexonic Download Manager 0.36.4
+# Nexonic Download Manager 0.36.5
 
 Android now works as an external download manager for browsers such as Vivaldi and Quetta, and the Android in-app browser gets fixes for linked images, Clear Browser Data and "Open in app" links. iPhone and iPad get a step-by-step install guide for the release IPA.
 

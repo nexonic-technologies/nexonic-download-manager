@@ -38,6 +38,18 @@ public class CoreTests
         Assert.Equal("_.._etc_passwd", FileNames.Sanitize("../../etc/passwd"));
         Assert.Equal("_CON.txt", FileNames.Sanitize("CON.txt"));
         Assert.Equal("a_b_.txt", FileNames.Sanitize("a:b?.txt"));
+        // Device names are reserved with any extension, and COM/LPT go up to 9.
+        Assert.Equal("_nul.tar.gz", FileNames.Sanitize("nul.tar.gz"));
+        Assert.Equal("_COM9.log", FileNames.Sanitize("COM9.log"));
+        Assert.Equal("console.txt", FileNames.Sanitize("console.txt"));
+        // Long names in scripts with multi-byte characters fit the 255-byte file-system limit, extension kept.
+        var cjk = FileNames.Sanitize(new string('\u4E2D', 150) + ".mp4");
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(cjk) <= FileNames.MaxNameBytes);
+        Assert.EndsWith(".mp4", cjk);
+        var emoji = FileNames.Sanitize(string.Concat(Enumerable.Repeat("\U0001F600", 80)) + ".zip");
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(emoji) <= FileNames.MaxNameBytes && emoji.EndsWith(".zip"));
+        Assert.DoesNotContain('\uFFFD', emoji); // no character cut in half
+        Assert.Equal("short.pdf", FileNames.Sanitize("short.pdf"));
         var dir = Directory.CreateTempSubdirectory().FullName;
         File.WriteAllText(Path.Combine(dir, "a.zip"), "");
         Assert.Equal("a (1).zip", Path.GetFileName(FileNames.Unique("a.zip", dir)));
