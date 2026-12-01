@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / '.native-cache'
@@ -24,6 +25,19 @@ def run(*args, env=None):
     subprocess.run([str(a) for a in args], cwd=ROOT, env=env, check=True)
 
 
+def retry(*args, tries=4):
+    """Downloads from GitHub sometimes fail for a moment (HTTP 5xx or 618); try again after a pause."""
+    for attempt in range(1, tries + 1):
+        try:
+            return run(*args)
+        except subprocess.CalledProcessError:
+            if attempt == tries:
+                raise
+            wait = 20 * attempt
+            print(f'Download step failed (attempt {attempt} of {tries}); trying again in {wait} s', flush=True)
+            time.sleep(wait)
+
+
 def bootstrap():
     vcpkg = CACHE / 'vcpkg'
     if not (vcpkg / '.git').exists():
@@ -31,15 +45,15 @@ def bootstrap():
         vcpkg.mkdir(parents=True, exist_ok=True)
         run('git', 'init', vcpkg)
         run('git', '-C', vcpkg, 'remote', 'add', 'origin', 'https://github.com/microsoft/vcpkg.git')
-        run('git', '-C', vcpkg, 'fetch', '--depth=1', 'origin', PIN)
+        retry('git', '-C', vcpkg, 'fetch', '--depth=1', 'origin', PIN)
         run('git', '-C', vcpkg, 'checkout', '--detach', 'FETCH_HEAD')
     revision = subprocess.check_output(['git', '-C', str(vcpkg), 'rev-parse', 'HEAD'], text=True).strip()
     if revision != PIN:
         raise SystemExit('Native toolchain revision differs from the pinned, reviewed source')
     binary = vcpkg / ('vcpkg.exe' if os.name == 'nt' else 'vcpkg')
     if not binary.exists():
-        if os.name == 'nt': run('cmd', '/d', '/c', vcpkg/'bootstrap-vcpkg.bat', '-disableMetrics')
-        else: run(vcpkg/'bootstrap-vcpkg.sh', '-disableMetrics')
+        if os.name == 'nt': retry('cmd', '/d', '/c', vcpkg/'bootstrap-vcpkg.bat', '-disableMetrics')
+        else: retry(vcpkg/'bootstrap-vcpkg.sh', '-disableMetrics')
     return vcpkg
 
 
