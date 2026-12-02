@@ -72,7 +72,7 @@ public sealed class MirrorPool
     /// <summary>The extra addresses a user typed: web addresses only, no duplicates of the main one, at most 16.</summary>
     public static List<string> Clean(IEnumerable<string>? lines, string primary) =>
         (lines ?? Enumerable.Empty<string>()).Select(l => l.Trim())
-            .Where(l => Uri.TryCreate(l, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "ftp" && l != primary)
+            .Where(l => Uri.TryCreate(l, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" && l != primary)
             .Distinct().Take(16).ToList();
 }
 

@@ -45,8 +45,13 @@ data class TransferState(
 
 class HttpStatusException(val code: Int) : IOException("The server answered $code")
 
+/** Checked before a download starts: the storage can't hold it. */
+class NotEnoughSpace(message: String) : IOException(message)
+
 object Http {
     const val TIMEOUT_MS = 20_000
+    /** A connection that sends nothing for this long is dropped and tried again (the desktop apps' default). */
+    const val READ_TIMEOUT_MS = 60_000
     private const val MAX_REDIRECTS = 10
 
     /**
@@ -62,7 +67,7 @@ object Http {
             val conn = (Net.opener?.invoke(target) ?: target.openConnection()) as HttpURLConnection
             conn.instanceFollowRedirects = false
             conn.connectTimeout = TIMEOUT_MS
-            conn.readTimeout = TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.setRequestProperty("Accept-Encoding", "identity")
             request.userAgent?.let { conn.setRequestProperty("User-Agent", it) }
             if (Net.sameSite(current, request.url)) {
@@ -149,6 +154,64 @@ interface TransferListener {
     fun finished(state: TransferState)
     fun failed(message: String, state: TransferState)
     fun paused(state: TransferState) {}
+    /** Stopped for a temporary reason (network, timeout, busy server): the app tries again later from [state]. */
+    fun retryLater(message: String, state: TransferState) = failed(message, state)
+    /** The address stopped working after part of the file arrived: a fresh link continues from [state]. */
+    fun expired(message: String, state: TransferState) = failed(message, state)
+}
+
+/**
+ * Which problems are worth trying again later, and plain messages for them (the same rules as the desktop apps):
+ * after 30 seconds, then 1, 2, 4 and every 5 minutes, and at once when the network comes back.
+ */
+object AutoRetry {
+    fun delayMs(n: Int): Long = if (n <= 1) 30_000L else minOf(300_000L, 30_000L shl minOf(n - 1, 4))
+
+    fun isTemporaryStatus(code: Int): Boolean = code == 408 || code == 425 || code == 429 || code in 500..599
+
+    fun isDiskFull(e: Throwable): Boolean {
+        var x: Throwable? = e
+        while (x != null) {
+            val m = x.message.orEmpty()
+            if (m.contains("ENOSPC") || m.contains("No space left", true) || m.contains("EDQUOT")) return true
+            x = x.cause
+        }
+        return false
+    }
+
+    fun isTemporary(e: Throwable): Boolean = when {
+        e is NotEnoughSpace || isDiskFull(e) -> false
+        e is HttpStatusException -> isTemporaryStatus(e.code)
+        e is java.io.FileNotFoundException -> false
+        e is IOException -> true  // lost connection, timeout, unknown host while offline, TLS cut off
+        else -> false
+    }
+
+    fun describe(e: Throwable): String = when {
+        e is NotEnoughSpace -> e.message.orEmpty()
+        isDiskFull(e) -> "The storage is full. Free up some space, then resume: nothing downloaded so far is lost"
+        e is HttpStatusException -> status(e.code)
+        e is java.net.UnknownHostException -> "The server's name could not be found (no internet connection?)"
+        e is java.net.SocketTimeoutException -> "The server did not answer"
+        e is java.net.ConnectException -> "Could not connect to the server"
+        e is javax.net.ssl.SSLException -> "The secure connection to the server failed"
+        else -> e.message ?: "Network error"
+    }
+
+    fun status(code: Int): String = when (code) {
+        401 -> "The server asks for a user name and password"
+        403 -> "The server refused the download (403)"
+        404, 410 -> "The file is no longer on the server ($code)"
+        429 -> "The server is busy (429)"
+        in 500..599 -> "The server had a problem ($code)"
+        else -> "The server answered $code"
+    }
+
+    fun waitingMessage(reason: String, startsOver: Boolean): String =
+        if (startsOver) "$reason. Trying again automatically; this server can't resume, so the file starts over"
+        else "$reason. Trying again automatically from where it stopped"
+
+    const val EXPIRED = "The link has expired. Open the page again and start the download, or use Refresh link: it continues from where it stopped"
 }
 
 /** A running download that can be started and paused (a file [Transfer] or a video download). */
@@ -172,6 +235,8 @@ class Transfer(
     private val maxRetries: Int = 6,
     /** Auto: start with a few connections and add more while the speed keeps rising, up to [connections]. */
     private val auto: Boolean = false,
+    /** The finished file is copied to its place on the same storage, so it needs room twice for a moment. */
+    private val copiedAfter: Boolean = true,
 ) : Job {
     private val governor = ConnectionGovernor(auto, connections, System.currentTimeMillis())
     private val lock = Any()
@@ -190,7 +255,14 @@ class Transfer(
     private fun alive(g: Int) = !stopped.get() && g == gen
 
     override fun start() {
-        Thread({ runCatching { begin() }.onFailure { fail(it.message ?: "Download failed") } }, "nexonic-probe").start()
+        Thread({
+            runCatching { begin() }.onFailure { e ->
+                when {
+                    e is HttpStatusException && e.code in listOf(403, 404, 410) && state.written > 0 -> fail(AutoRetry.EXPIRED, expired = true)
+                    else -> fail(AutoRetry.describe(e), temporary = AutoRetry.isTemporary(e))
+                }
+            }
+        }, "nexonic-probe").start()
     }
 
     /** Stops every connection and keeps the progress. */
@@ -209,6 +281,16 @@ class Transfer(
             val same = state.segments.isNotEmpty() && state.resumable && probe.resumable &&
                 state.size == probe.size && Net.sameVersion(state.validator, probe.validator) && file.exists()
             if (!same) {
+                // Room for the whole file (and its copy into Downloads at the end), checked before anything is written.
+                probe.size?.let { size ->
+                    val dir = file.parentFile ?: file.absoluteFile.parentFile
+                    dir?.mkdirs()
+                    val free = dir?.usableSpace ?: 0L
+                    val need = size * (if (copiedAfter) 2 else 1) + 64L * 1024 * 1024
+                    if (free in 1 until need) throw NotEnoughSpace(
+                        "Not enough free space: this ${Format.size(size)} download needs ${Format.size(need)} free" +
+                            (if (copiedAfter) " (it is copied into Downloads when it finishes)" else "") + ", ${Format.size(free)} is free")
+                }
                 state = TransferState(probe.size, probe.resumable, probe.validator,
                     SegmentPlanner.plan(if (probe.resumable) probe.size else null, if (probe.resumable) governor.allowedNow else 1).toMutableList())
                 file.parentFile?.mkdirs()
@@ -261,6 +343,7 @@ class Transfer(
     }
 
     private fun runSegment(seg: Segment, g: Int) {
+        var out: RandomAccessFile? = null
         var attempts = 0
         val buf = ByteArray(64 * 1024)
         while (alive(g)) {
@@ -289,28 +372,32 @@ class Transfer(
                 } else if (code !in 200..299) throw HttpStatusException(code)
                 val input: InputStream = conn.inputStream
                 var finished = false
+                // Each connection writes through its own handle, outside the shared lock, so connections never wait for
+                // each other (or for a flush of the whole file). Where to write is still decided under the lock.
+                out?.close()
+                val handle = RandomAccessFile(file, "rw").also { out = it }
                 while (alive(g)) {
                     val n = input.read(buf)
                     if (n < 0) break
-                    val w = synchronized(lock) {
-                        val handle = raf
-                        if (!alive(g) || handle == null) {
+                    val (pos, count) = synchronized(lock) {
+                        if (!alive(g) || raf == null) {
                             finished = true
-                            0
+                            -1L to 0
                         } else {
-                            val pos = seg.start + seg.written
+                            val at = seg.start + seg.written
                             val limitEnd = if (seg.end >= 0) seg.end else (state.size?.let { it - 1 } ?: -1L)
-                            val allowed = if (limitEnd < 0) Long.MAX_VALUE else maxOf(0L, limitEnd - pos + 1)
-                            val count = minOf(n.toLong(), allowed).toInt()
-                            if (count > 0) {
-                                handle.seek(pos)
-                                handle.write(buf, 0, count)
-                                seg.written += count
-                            }
+                            val allowed = if (limitEnd < 0) Long.MAX_VALUE else maxOf(0L, limitEnd - at + 1)
                             if (allowed <= n) finished = true
-                            count
+                            at to minOf(n.toLong(), allowed).toInt()
                         }
                     }
+                    if (count > 0) {
+                        handle.seek(pos)
+                        handle.write(buf, 0, count)
+                        // Counted only after the bytes are written, so a checkpoint never claims bytes not yet handed over.
+                        synchronized(lock) { seg.written += count }
+                    }
+                    val w = count
                     if (w > 0) { total.addAndGet(w.toLong()); governor.received(w.toLong()); progressed = true; attempts = 0; limiter.take(w) }
                     if (finished) break
                 }
@@ -338,18 +425,24 @@ class Transfer(
                     Thread.sleep(maxOf(1_000L, governor.quietUntilMs - System.currentTimeMillis()))
                     continue
                 }
-                if (e is HttpStatusException && e.code in listOf(401, 403, 404, 410) && !progressed) {
-                    fail(if (e.code == 403 || e.code == 401) "The server refused the download (${e.code}). Try again from the page, or refresh the link."
-                         else "The file is no longer there (${e.code}). Refresh the link to continue.")
+                if (e is HttpStatusException && e.code in listOf(403, 404, 410) && !progressed && synchronized(lock) { state.written } > 0) {
+                    // A signed address that ran out after part of the file arrived: a fresh link continues it.
+                    fail(AutoRetry.EXPIRED, expired = true)
                     return
                 }
+                if (e is HttpStatusException && !AutoRetry.isTemporaryStatus(e.code) && !progressed) {
+                    fail(AutoRetry.status(e.code) + if (e.code == 401) "" else ". Try again from the page, or refresh the link.")
+                    return
+                }
+                if (AutoRetry.isDiskFull(e)) { fail(AutoRetry.describe(e)); return }
                 if (!progressed) attempts++
-                if (attempts > maxRetries) { fail(e.message ?: "Network error"); return }
+                if (attempts > maxRetries) { fail(AutoRetry.describe(e), temporary = AutoRetry.isTemporary(e)); return }
                 Thread.sleep(minOf(30_000L, 1000L shl minOf(attempts, 5)))
             } finally {
                 conn?.let { c -> synchronized(lock) { open.remove(c) }; c.disconnect() }
             }
         }
+        runCatching { out?.close() }
         if (!alive(g)) return
         synchronized(lock) { running.remove(seg.id) }
         splitAndLaunch()
@@ -398,11 +491,16 @@ class Transfer(
         start()
     }
 
-    private fun fail(message: String) {
+    private fun fail(message: String, temporary: Boolean = false, expired: Boolean = false) {
         if (!stopped.compareAndSet(false, true)) return
         closeAll()
         Thread.interrupted()
-        listener.failed(message, snapshot())
+        val s = snapshot()
+        when {
+            expired -> listener.expired(message, s)
+            temporary -> listener.retryLater(AutoRetry.waitingMessage(message, !s.resumable), s)
+            else -> listener.failed(message, s)
+        }
     }
 
     private fun closeAll(): ExecutorService? {
@@ -411,13 +509,15 @@ class Transfer(
         val oldPool = synchronized(lock) { pool.also { pool = null } }
         oldPool?.shutdownNow()
         ticker?.interrupt()
+        // What is saved was written before the flush: never more than the disk holds.
+        val saved = snapshot()
         synchronized(lock) {
             runCatching { raf?.fd?.sync() }
             runCatching { raf?.close() }
             raf = null
             running.clear()
         }
-        listener.checkpoint(snapshot())
+        listener.checkpoint(saved)
         return oldPool
     }
 
@@ -440,8 +540,10 @@ class Transfer(
                         fill()
                         listener.progress(snapshot(), speed.toLong())
                         if (++ticks % 6 == 0) {
-                            synchronized(lock) { runCatching { raf?.fd?.sync() } }
-                            listener.checkpoint(snapshot())
+                            // Snapshot first, then flush (outside the lock: connections keep writing), then save it.
+                            val saved = snapshot()
+                            val handle = synchronized(lock) { raf }
+                            if (handle != null && runCatching { handle.fd.sync() }.isSuccess) listener.checkpoint(saved)
                         }
                     }
                 }

@@ -104,7 +104,7 @@ public sealed class MainWindow : Window
         UpdateButtons();
 
         DragDrop.SetAllowDrop(this, true);
-        AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = DragDropEffects.Copy);
+        AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.Data.Contains("application/x-nexonic-downloads") ? DragDropEffects.None : DragDropEffects.Copy);
         AddHandler(DragDrop.DropEvent, OnDrop);
         EnableDragToQueues();
 
@@ -822,11 +822,19 @@ public sealed class MainWindow : Window
             var d = e.GetPosition(list) - p;
             if (Math.Abs(d.X) + Math.Abs(d.Y) < 8) return;
             start = null;
-            var ids = Selected.Select(r => r.Record.Id.ToString()).ToArray();
+            var rows = Selected;
+            var ids = rows.Select(r => r.Record.Id.ToString()).ToArray();
             if (ids.Length == 0) return;
             var data = new DataObject();
             data.Set(format, string.Join(",", ids));
-            await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+            // Finished downloads drag as their files (drop them in the file manager, a chat or an email); the ids come
+            // along so the rows can still be dropped on a queue. Unfinished files are never dragged out.
+            var files = new List<Avalonia.Platform.Storage.IStorageItem>();
+            foreach (var rec in rows.Select(row => row.Record))
+                if (rec.Status == DownloadStatus.Finished && rec.SavedPath is { } path && File.Exists(path)
+                    && await StorageProvider.TryGetFileFromPathAsync(path) is { } file) files.Add(file);
+            if (files.Count > 0) data.Set(DataFormats.Files, files);
+            await DragDrop.DoDragDrop(e, data, files.Count > 0 ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.Move);
         }, RoutingStrategies.Tunnel);
         string? QueueAt(DragEventArgs e)
         {
@@ -1059,6 +1067,7 @@ public sealed class MainWindow : Window
 
     void OnDrop(object? sender, DragEventArgs e)
     {
+        if (e.Data.Contains("application/x-nexonic-downloads")) return;  // rows dragged inside the window: not new downloads
         // A dropped .torrent file opens Add Torrent; dropped links (or shortcut files) open Add Download.
         var torrent = e.Data.GetFiles()?.Select(f => f.TryGetLocalPathSafe())
             .FirstOrDefault(p => p != null && p.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase) && File.Exists(p));

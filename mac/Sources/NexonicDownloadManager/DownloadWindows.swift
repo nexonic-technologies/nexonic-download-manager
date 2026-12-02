@@ -471,7 +471,7 @@ struct DownloadProgressView: View {
         case .downloading: return "Receiving data…"
         case .paused: return "Paused"
         case .finished: return "Complete"
-        case .failed: return item.isCanceled ? "Canceled" : "Failed"
+        case .failed: return AutoRetry.waiting(item) ? AutoRetry.countdown(item) : item.isCanceled ? "Canceled" : "Failed"
         }
     }
 

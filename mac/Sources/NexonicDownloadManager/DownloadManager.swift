@@ -162,6 +162,9 @@ final class DownloadManager: ObservableObject {
     private let limiter = SpeedLimiter()
     private var timer: Timer?
     private var ticks = 0
+    /// Waiting downloads (see AutoRetry) are tried at once when the network comes back or the Mac wakes.
+    private var networkWatch: NetworkWatch?
+    private var lastTick = Date()
     private var dataCap = DataCap.load()
     private var heldByCap: Set<UUID> = []
     private var lastReceived: [UUID: Int64] = [:]
@@ -202,6 +205,10 @@ final class DownloadManager: ObservableObject {
         Debrid.settings = settings.debrid
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
+        }
+        networkWatch = NetworkWatch { [weak self] in Task { @MainActor in self?.retryWaitingNow() } }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.retryWaitingNow() }
         }
         if settings.notifications {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -417,16 +424,36 @@ final class DownloadManager: ObservableObject {
     /// Downloads a site refused for a while (Instagram's "redirect to home page"), and how often they were tried again.
     private var siteRetries: [UUID: Int] = [:]
 
+    /// Downloads whose wait after a temporary problem is over start again, from where they stopped.
+    private func retryDue() {
+        let now = Date()
+        var any = false
+        for i in items.indices where AutoRetry.due(items[i], now: now) && transfers[items[i].id] == nil {
+            items[i].status = .queued
+            items[i].retryAt = nil  // the count stays, so the next wait is longer if it fails again
+            items[i].error = nil
+            any = true
+        }
+        if any { persist(); schedule() }
+    }
+
+    /// The network is back or the Mac woke up: no need to sit out the rest of the waits.
+    private func retryWaitingNow() {
+        let now = Date()
+        for i in items.indices where AutoRetry.waiting(items[i]) && (items[i].retryAt ?? now) > now { items[i].retryAt = now }
+        retryDue()
+    }
+
     func pause(_ id: UUID) {
         if let r = items.first(where: { $0.id == id }), r.listing == true { listings[ProfileBatch.key(r.url.absoluteString)]?.stop.set(); return }
         manual.remove(id)
-        if let t = transfers[id] { t.pause() } else { update(id) { if $0.status != .finished { $0.status = .paused } } }
+        if let t = transfers[id] { t.pause() } else { update(id) { if $0.status != .finished { $0.status = .paused }; AutoRetry.clear(&$0) } }
     }
 
     func resume(_ id: UUID) {
         if let r = items.first(where: { $0.id == id }), r.listing == true { MediaWindows.showPlaylist(r.url.absoluteString); return }
         canceled.remove(id)
-        update(id) { if [.paused, .failed].contains($0.status) { $0.status = .queued; $0.error = nil } }
+        update(id) { if [.paused, .failed].contains($0.status) { $0.status = .queued; $0.error = nil }; AutoRetry.clear(&$0) }
         if UserDefaults.standard.integer(forKey: Self.manualKey) > 0 { manual.insert(id); schedule(); return }
         if let q = items.first(where: { $0.id == id })?.queue, let i = queues.firstIndex(where: { $0.id == q }), !queues[i].running {
             queues[i].running = true  // resuming a download starts its queue
@@ -727,9 +754,13 @@ final class DownloadManager: ObservableObject {
                     guard let self, !self.canceled.contains(id), self.items.first(where: { $0.id == id })?.status == .failed else { return }
                     self.resume(id)
                 }
-            } else if rec.status == .failed {
+            } else if rec.status == .failed, !AutoRetry.waiting(rec) {
+                // A temporary problem is retried by itself (see retryDue): no alert unless it stops for good.
                 post("Download failed", "\(rec.fileName): \(rec.error ?? "")")
                 tellPhone(rec.fileName, ok: false)
+            }
+            if rec.status == .paused, rec.awaitingRefresh == true, before != .paused {
+                post("The link has expired", "\(rec.fileName): click the download again in your browser, or use Refresh Link, to continue")
             }
             persist()
             schedule()
@@ -1084,6 +1115,10 @@ final class DownloadManager: ObservableObject {
 
     private func tick() {
         ticks += 1
+        let now = Date()
+        if now.timeIntervalSince(lastTick) > 30 { retryWaitingNow() }  // the Mac was asleep
+        lastTick = now
+        if ticks % 2 == 0 { retryDue() }
         if ticks % 60 == 0 { applySpeedLimit() }  // every 30 seconds
         if ticks % 120 == 1 { checkFeeds() }        // feeds that are due, every minute
         if ticks % 120 == 61 { checkProfiles() }    // saved profiles that are due, every minute

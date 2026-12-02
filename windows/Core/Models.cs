@@ -9,6 +9,11 @@ public sealed class Segment
     public long Start { get; set; }
     public long End { get; set; }
     public long Written { get; set; }
+    /// <summary>Bytes of this part known to be on the disk (flushed); resuming never trusts more than this. Null in
+    /// lists saved before 0.37, which keep the older rule (fetch the last 256 KB again).</summary>
+    public long? Durable { get; set; }
+
+    public Segment Copy() => (Segment)MemberwiseClone();
 
     public long? Length => End < 0 ? null : End - Start + 1;
     public long Remaining => End < 0 ? long.MaxValue : Math.Max(0, End - Start + 1 - Written);
@@ -93,8 +98,20 @@ public sealed class DownloadRecord
     public int? SyncHours { get; set; }
     public DateTime? SyncChecked { get; set; }
     public string? SyncReplace { get; set; }
+    // Added in 0.37.0: a download that stopped for a temporary reason is tried again at RetryAt (see AutoRetry).
+    public DateTime? RetryAt { get; set; }
+    public int? AutoRetries { get; set; }
     public bool IsActive => Status is DownloadStatus.Probing or DownloadStatus.Downloading or DownloadStatus.Seeding;
     public string Queue => QueueId ?? DownloadQueue.MainId;
+
+    /// <summary>A copy for saving: the parts list is copied while no download is changing it.</summary>
+    public DownloadRecord SnapshotForSave()
+    {
+        var c = (DownloadRecord)MemberwiseClone();
+        var parts = Segments;
+        lock (parts) c.Segments = parts.Select(s => s.Copy()).ToList();
+        return c;
+    }
 }
 
 public enum AfterQueue { Nothing, Quit, Sleep, ShutDown }

@@ -8,7 +8,7 @@ public static class SegmentPlanner
     /// <summary>Equal segments of at least <paramref name="minSegment"/> (512 KB), between 1 and <see cref="Limits.MaxConnections"/> of them.</summary>
     public static List<Segment> Plan(long? size, int connections, long minSegment = MinSegment)
     {
-        if (size is not > 0) return new() { new Segment { Id = 0, Start = 0, End = -1 } };
+        if (size is not > 0) return new() { new Segment { Id = 0, Start = 0, End = -1, Durable = 0 } };
         var n = (int)Math.Max(1, Math.Min(Math.Min(connections, Limits.MaxConnections), Math.Max(1, size.Value / Math.Max(1, minSegment))));
         var basis = size.Value / n;
         var list = new List<Segment>();
@@ -16,7 +16,7 @@ public static class SegmentPlanner
         for (var i = 0; i < n; i++)
         {
             var end = i == n - 1 ? size.Value - 1 : start + basis - 1;
-            list.Add(new Segment { Id = i, Start = start, End = end });
+            list.Add(new Segment { Id = i, Start = start, End = end, Durable = 0 });
             start = end + 1;
         }
         return list;
@@ -35,7 +35,7 @@ public static class SegmentPlanner
         if (best < 0 || bestLeft < Math.Max(MinSplit, 2 * minSegment)) return null;
         var seg = segments[best];
         var mid = seg.Start + seg.Written + bestLeft / 2;
-        return (best, mid - 1, new Segment { Id = nextId, Start = mid, End = seg.End });
+        return (best, mid - 1, new Segment { Id = nextId, Start = mid, End = seg.End, Durable = 0 });
     }
 }
 

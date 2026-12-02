@@ -33,7 +33,11 @@ data class DownloadItem(
     val videoAudio: Boolean = false,
     /** Set for torrents: the files chosen and what the engine last reported. */
     val torrent: com.nexonic.downloadmanager.torrent.TorrentInfo? = null,
+    /** Stopped for a temporary reason: tried again by itself at this time (see AutoRetry), then a longer wait each time. */
+    val retryAt: Long? = null,
+    val autoRetries: Int = 0,
 ) {
+    val waitingToRetry: Boolean get() = status == Status.FAILED && retryAt != null
     val isTorrent: Boolean get() = torrent != null
     val isVideo: Boolean get() = videoFormat != null
     val category: FileCategory get() = FileCategory.of(fileName)
@@ -52,6 +56,7 @@ data class DownloadItem(
         videoFormat?.let { put("videoFormat", it) }; videoExt?.let { put("videoExt", it) }
         if (videoAudio) put("videoAudio", true)
         torrent?.let { put("torrent", it.toJson()) }
+        retryAt?.let { put("retryAt", it) }; if (autoRetries > 0) put("autoRetries", autoRetries)
         state?.let { s ->
             put("state", JSONObject().apply {
                 s.size?.let { put("size", it) }; put("resumable", s.resumable); s.validator?.let { put("validator", it) }
@@ -97,6 +102,8 @@ data class DownloadItem(
                 videoExt = o.optString("videoExt").ifEmpty { null },
                 videoAudio = o.optBoolean("videoAudio", false),
                 torrent = o.optJSONObject("torrent")?.let { runCatching { com.nexonic.downloadmanager.torrent.TorrentInfo.fromJson(it) }.getOrNull() },
+                retryAt = if (o.has("retryAt")) o.getLong("retryAt") else null,
+                autoRetries = o.optInt("autoRetries", 0),
             )
         }
     }

@@ -93,6 +93,7 @@ object Downloads {
         // Downloads that were running when the app stopped continue.
         _items.value = store.load().map { if (it.status == Status.DOWNLOADING) it.copy(status = Status.QUEUED, speed = 0) else it.copy(speed = 0) }
         if (_items.value.any { it.status == Status.QUEUED }) main.post { pump() }
+        _items.value.filter { it.waitingToRetry }.forEach { scheduleRetry(it.retryAt ?: 0) }  // waits saved before the app stopped
         if (settings.removeMissingOnStart) Thread({ removeMissing() }, "nexonic-missing").start()
         // Only while charging / low battery: pause and continue as the charger and battery change.
         runCatching {
@@ -108,7 +109,12 @@ object Downloads {
         // Waiting for Wi-Fi: start as soon as an unmetered network is back.
         runCatching {
             app.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: android.net.Network, caps: NetworkCapabilities) { main.post { networkChanged() } }
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: NetworkCapabilities) {
+                    main.post {
+                        networkChanged()
+                        if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) retryWaitingNow()
+                    }
+                }
                 override fun onLost(network: android.net.Network) { main.post { networkChanged() } }
             })
         }
@@ -265,7 +271,7 @@ object Downloads {
     }
 
     fun resume(id: Long) {
-        update(id) { if (it.status == Status.COMPLETE || it.status == Status.DOWNLOADING) it else it.copy(status = Status.QUEUED, error = null) }
+        update(id) { if (it.status == Status.COMPLETE || it.status == Status.DOWNLOADING) it else it.copy(status = Status.QUEUED, error = null, retryAt = null, autoRetries = 0) }
         if (settings.maxManualActive > 0) synchronized(this) { manual.add(id) }
         pump()
     }
@@ -383,14 +389,37 @@ object Downloads {
 
     fun pause(id: Long) {
         val t = synchronized(this) { transfers.remove(id) }
-        update(id) { if (it.status == Status.COMPLETE) it else it.copy(status = Status.PAUSED, speed = 0) }
+        update(id) { if (it.status == Status.COMPLETE) it else it.copy(status = Status.PAUSED, speed = 0, retryAt = null, autoRetries = 0) }
         t?.pause()
         pump()
     }
 
     fun retry(id: Long) {
-        update(id) { it.copy(status = Status.QUEUED, error = null) }
+        update(id) { it.copy(status = Status.QUEUED, error = null, retryAt = null, autoRetries = 0) }
         pump()
+    }
+
+    // ---- automatic retries after temporary problems (see core.AutoRetry) ----
+
+    private fun scheduleRetry(at: Long) {
+        main.postDelayed({ retryDue() }, maxOf(0L, at - System.currentTimeMillis()) + 500)
+    }
+
+    /** Downloads whose wait is over start again from where they stopped (the count stays for a longer next wait). */
+    @Synchronized private fun retryDue() {
+        val now = System.currentTimeMillis()
+        val due = _items.value.filter { it.waitingToRetry && (it.retryAt ?: 0) <= now && it.id !in transfers }
+        if (due.isEmpty()) return
+        due.forEach { d -> update(d.id, save = false) { it.copy(status = Status.QUEUED, error = null, retryAt = null) } }
+        persist()
+        pump()
+    }
+
+    /** The network is back: no need to sit out the rest of the waits. */
+    @Synchronized private fun retryWaitingNow() {
+        val now = System.currentTimeMillis()
+        _items.value.filter { it.waitingToRetry && (it.retryAt ?: 0) > now }.forEach { d -> update(d.id, save = false) { it.copy(retryAt = now) } }
+        retryDue()
     }
 
     /** A fresh link for a download whose link expired: it continues where it stopped. */
@@ -718,7 +747,7 @@ object Downloads {
                     update(id) {
                         it.copy(status = Status.COMPLETE, written = state.written, size = state.size ?: state.written, speed = 0,
                             fileName = saved.name, contentUri = saved.uri.toString(), savedPath = saved.path,
-                            finishedAt = System.currentTimeMillis(), state = null, error = null)
+                            finishedAt = System.currentTimeMillis(), state = null, error = null, retryAt = null, autoRetries = 0)
                     }
                     secrets.remove(id)
                     get(id)?.let { Notifier.finished(app, it) }
@@ -730,12 +759,30 @@ object Downloads {
 
             override fun failed(message: String, state: TransferState) {
                 synchronized(this@Downloads) { transfers.remove(id) }
-                update(id) { it.copy(status = Status.FAILED, error = message, speed = 0, state = state) }
+                update(id) { it.copy(status = Status.FAILED, error = message, speed = 0, state = state, retryAt = null, autoRetries = 0) }
+                get(id)?.let { Notifier.failed(app, it) }
+                main.post { pump() }
+            }
+
+            override fun retryLater(message: String, state: TransferState) {
+                // A temporary problem: no alert, it is tried again by itself (sooner when the network comes back).
+                synchronized(this@Downloads) { transfers.remove(id) }
+                val n = (get(id)?.autoRetries ?: 0) + 1
+                val at = System.currentTimeMillis() + com.nexonic.downloadmanager.core.AutoRetry.delayMs(n)
+                update(id) { it.copy(status = Status.FAILED, error = message, speed = 0, state = state, retryAt = at, autoRetries = n) }
+                main.post { scheduleRetry(at); pump() }
+            }
+
+            override fun expired(message: String, state: TransferState) {
+                synchronized(this@Downloads) { transfers.remove(id) }
+                update(id) { it.copy(status = Status.PAUSED, error = message, speed = 0, state = state, retryAt = null, autoRetries = 0) }
                 get(id)?.let { Notifier.failed(app, it) }
                 main.post { pump() }
             }
         }
-        val t = Transfer(request, partFile(id), settings.connections, item.state, listener, limiter, auto = settings.autoConnections)
+        // The finished file is copied into Downloads (same storage) unless a folder was chosen, maybe on an SD card.
+        val t = Transfer(request, partFile(id), settings.connections, item.state, listener, limiter, auto = settings.autoConnections,
+            copiedAfter = settings.saveTree.isNullOrEmpty())
         transfers[id] = t
         update(id) { it.copy(status = Status.DOWNLOADING, error = null) }
         t.start()

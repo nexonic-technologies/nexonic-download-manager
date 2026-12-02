@@ -26,12 +26,16 @@ public struct Segment: Codable, Equatable, Sendable {
     public var start: Int64
     public var end: Int64
     public var written: Int64
+    /// Bytes of this part known to be on the disk (synchronized); resuming never trusts more than this. Nil in lists
+    /// saved before 0.37, which keep the older rule (fetch the last 256 KB again).
+    public var durable: Int64?
 
-    public init(id: Int, start: Int64, end: Int64, written: Int64 = 0) {
+    public init(id: Int, start: Int64, end: Int64, written: Int64 = 0, durable: Int64? = 0) {
         self.id = id
         self.start = start
         self.end = end
         self.written = written
+        self.durable = durable
     }
 
     public var length: Int64? { end < 0 ? nil : end - start + 1 }
@@ -102,6 +106,9 @@ public struct DownloadRecord: Codable, Identifiable, Sendable {
     public var syncHours: Int?
     public var syncChecked: Date?
     public var syncReplace: String?
+    // Added in 0.37.0: a download that stopped for a temporary reason is tried again at retryAt (see AutoRetry).
+    public var retryAt: Date?
+    public var autoRetries: Int?
 
     public init(url: URL, folder: URL, fileName: String? = nil, referrer: String? = nil, cookies: String? = nil,
                 userAgent: String? = nil) {

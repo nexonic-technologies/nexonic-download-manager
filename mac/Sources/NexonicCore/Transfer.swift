@@ -27,6 +27,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     private var lastNotify = Date.distantPast
     private var governor: ConnectionGovernor!
     private var refusals: [Int: TimeInterval?] = [:]  // tasks the server refused (429/503), by task identifier
+    private var badStatus: [Int: Int] = [:]  // tasks stopped because of an HTTP error answer, by task identifier
+    private var lastSync: [Int: Date] = [:]  // when each running part last made its bytes durable, by task identifier
+    private static let syncEvery: TimeInterval = 2
     private var pacer: DispatchSourceTimer?
 
     private struct Running {
@@ -95,6 +98,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             self.stopping = true
             self.record.status = .paused
             self.cancelAll()
+            DiskSpace.release(self.record.id)
             self.notify(force: true)
         }
     }
@@ -105,6 +109,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             self.stopping = true
             self.cancelAll()
             self.session.invalidateAndCancel()
+            DiskSpace.release(self.record.id)
             Transfer.deleteTemporaryFiles(&self.record)
         }
     }
@@ -144,6 +149,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         stopping = false
         record.status = .probing
         record.error = nil
+        record.retryAt = nil
         notify(force: true)
         // The probe is stopped as soon as the headers arrive, so a server that ignores ranges does not send the file.
         let task = session.dataTask(with: request(range: "bytes=0-0"))
@@ -154,14 +160,15 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     private func probed(_ response: HTTPURLResponse?, error: Error?) {
         guard !stopping else { return }
         guard let response, error == nil else {
-            return fail(error?.localizedDescription ?? "No response from the server")
+            return fail(error.map(AutoRetry.describe) ?? "No response from the server", temporary: error.map(AutoRetry.isTemporary) ?? true)
         }
         if response.statusCode == 401 { return fail("The server asks for a user name and password (use Properties → Login)") }
         if response.statusCode == 407 { return fail("The proxy asks for a user name and password (Settings → Connection)") }
-        if [403, 404, 410].contains(response.statusCode), !record.segments.isEmpty {
-            return fail("The link has expired (HTTP \(response.statusCode)). Use Refresh Link to continue from where it stopped")
+        if [403, 404, 410].contains(response.statusCode), hasProgress { return expired(response.statusCode) }
+        guard (200..<300).contains(response.statusCode) else {
+            return fail(AutoRetry.status(response.statusCode), temporary: AutoRetry.isTemporaryStatus(response.statusCode))
         }
-        guard (200..<300).contains(response.statusCode) else { return fail("The server answered HTTP \(response.statusCode)") }
+        record.autoRetries = nil  // the server answers again: the next problem waits only a short time
         var size: Int64?
         var ranges = false
         if response.statusCode == 206, let cr = response.value(forHTTPHeaderField: "Content-Range"),
@@ -183,13 +190,15 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         if canResume, let work = record.workFile, !fm.fileExists(atPath: work) { canResume = false }  // the .nxpart was deleted
         if canResume, !singleFile, !fm.fileExists(atPath: partsFolder.path) { canResume = false }
         if canResume, singleFile {
-            // The last bytes written before the app stopped may not have reached the disk: fetch them again.
+            // Only what was synchronized to the disk counts (older lists: everything but the last 256 KB of each part).
             for i in record.segments.indices {
-                record.segments[i].written = max(0, record.segments[i].written - min(record.segments[i].written, Transfer.resumeOverlap))
+                let w = record.segments[i].written
+                record.segments[i].written = record.segments[i].durable.map { min(max(0, $0), w) } ?? max(0, w - min(w, Transfer.resumeOverlap))
+                record.segments[i].durable = record.segments[i].written
             }
             if let total = record.size, let work = record.workFile,
                let problem = DiskSpace.problem(URL(fileURLWithPath: work).deletingLastPathComponent(), size: total,
-                                               already: record.segments.reduce(0) { $0 + $1.written }) {
+                                               already: record.segments.reduce(0) { $0 + $1.written }, excluding: record.id) {
                 return fail(problem)
             }
         } else if canResume {
@@ -206,7 +215,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             do { try fm.createDirectory(at: folder, withIntermediateDirectories: true) } catch {
                 return fail("Cannot create the folder \(folder.path): \(error.localizedDescription)")
             }
-            if let size, let problem = DiskSpace.problem(folder, size: size) { return fail(problem) }
+            if let size, let problem = DiskSpace.problem(folder, size: size, excluding: record.id) { return fail(problem) }
             let work = FileNames.unique(record.fileName + Transfer.workSuffix, in: folder)
             guard fm.createFile(atPath: work.path, contents: nil) else { return fail("Cannot write to \(work.path)") }
             record.workFile = work.path
@@ -218,6 +227,11 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         }
         if !singleFile { try? FileManager.default.createDirectory(at: partsFolder, withIntermediateDirectories: true) }
         record.status = .downloading
+        // Later downloads on the same volume count the space this one still needs.
+        if let total = record.size, let work = record.workFile {
+            DiskSpace.reserve(record.id, folder: URL(fileURLWithPath: work).deletingLastPathComponent(),
+                              bytes: total - record.segments.reduce(0) { $0 + $1.written })
+        }
         notify(force: true)
         for seg in record.segments.filter({ !$0.isComplete }).prefix(governor.allowed) { launch(seg.id) }
         startPacer()
@@ -382,6 +396,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         if code == 206 || (code == 200 && !wantsRange) {
             completionHandler(.allow)
         } else {
+            if code >= 400 { badStatus[dataTask.taskIdentifier] = code }
             completionHandler(.cancel)
         }
     }
@@ -397,10 +412,16 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         if Int64(chunk.count) > left { chunk = chunk.prefix(Int(left)) }
         if !chunk.isEmpty {
             do { try run.handle.write(contentsOf: chunk) } catch {
-                return fail("Writing failed: \(error.localizedDescription)")
+                return fail(AutoRetry.isDiskFull(error) ? AutoRetry.describe(error) : "Writing failed: \(error.localizedDescription)")
             }
             record.segments[i].written += Int64(chunk.count)
             governor.received(chunk.count)
+            // Every few seconds the bytes so far are made durable, so a power cut never leaves unwritten bytes counted.
+            let id = dataTask.taskIdentifier, now = Date()
+            if singleFile, record.acceptsRanges, now.timeIntervalSince(lastSync[id] ?? .distantPast) > Transfer.syncEvery {
+                if lastSync[id] != nil, (try? run.handle.synchronize()) != nil { record.segments[i].durable = record.segments[i].written }
+                lastSync[id] = now
+            }
         }
         if record.segments[i].isComplete {
             dataTask.cancel()  // the range may have been shortened by a split
@@ -419,9 +440,17 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             return
         }
         guard let run = running.removeValue(forKey: task.taskIdentifier) else { return }
+        // Everything this connection wrote reaches the disk before the part counts it as durable.
+        let synced = (try? run.handle.synchronize()) != nil
         try? run.handle.close()
+        lastSync.removeValue(forKey: task.taskIdentifier)
+        if synced, let k = record.segments.firstIndex(where: { $0.id == run.segmentID }) { record.segments[k].durable = record.segments[k].written }
         let refusal = refusals.removeValue(forKey: task.taskIdentifier)
+        let status = badStatus.removeValue(forKey: task.taskIdentifier)
         guard !stopping, let i = record.segments.firstIndex(where: { $0.id == run.segmentID }) else { return }
+        // A signed address that ran out after part of the file arrived: retrying can't help, a fresh link can.
+        if let status, [403, 404, 410].contains(status), hasProgress { return expired(status) }
+        if let status, !AutoRetry.isTemporaryStatus(status), !record.segments[i].isComplete { return fail(AutoRetry.status(status)) }
         if let retryAfter = refusal, !record.segments[i].isComplete {
             governor.refused(now: Date(), retryAfter: retryAfter)
             resting[run.segmentID] = governor.quietUntil
@@ -450,7 +479,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let n = (attempts[seg.id] ?? 0) + 1
         attempts[seg.id] = n
         guard n <= options.retries else {
-            return fail(error?.localizedDescription ?? "A part of the file could not be downloaded")
+            if let status { return fail(AutoRetry.status(status), temporary: true) }
+            return fail(error.map(AutoRetry.describe) ?? "A part of the file could not be downloaded",
+                        temporary: error.map(AutoRetry.isTemporary) ?? true)
         }
         let delay = min(30, pow(2, Double(n - 1)))
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in self?.launch(seg.id) }
@@ -486,9 +517,18 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             }
             if length > size { truncate(work, to: size) }
         }
-        let target = FileNames.unique(record.fileName, in: work.deletingLastPathComponent())
-        do { try fm.moveItem(at: work, to: target) } catch {
-            return fail("Saving the file failed: \(error.localizedDescription)")
+        var target = FileNames.unique(record.fileName, in: work.deletingLastPathComponent())
+        // A scanner or indexer can hold a file that was just closed for a moment: try a few times.
+        var tries = 0
+        while true {
+            do { try fm.moveItem(at: work, to: target); break } catch {
+                tries += 1
+                guard tries < 10, fm.fileExists(atPath: work.path), !stopping else {
+                    return fail("Saving the file failed: \(error.localizedDescription)")
+                }
+                Thread.sleep(forTimeInterval: 1)
+                target = FileNames.unique(record.fileName, in: work.deletingLastPathComponent())
+            }
         }
         record.workFile = nil
         try? fm.removeItem(at: partsFolder)
@@ -540,6 +580,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     private func complete(_ target: URL) {
         pacer?.cancel()
         pacer = nil
+        DiskSpace.release(record.id)
         if let expected = record.checksum, let (algorithm, hex) = Checksum.parse(expected) {
             let actual = (try? Checksum.compute(algorithm, file: target)) ?? ""
             record.checksumResult = actual == hex ? "\(algorithm.rawValue) matches" : "\(algorithm.rawValue) does not match (got \(actual))"
@@ -549,6 +590,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         record.fileName = target.lastPathComponent
         record.status = .finished
         record.finished = Date()
+        AutoRetry.clear(&record)
         notify(force: true)
         session.finishTasksAndInvalidate()
     }
@@ -563,11 +605,34 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         notify(force: true)
     }
 
-    private func fail(_ message: String) {
+    /// Stops with an error. A temporary one is tried again later by the app (see AutoRetry), from where it stopped.
+    private func fail(_ message: String, temporary: Bool = false) {
         stopping = true
         cancelAll()
+        DiskSpace.release(record.id)
         record.status = .failed
-        record.error = message
+        if temporary {
+            AutoRetry.plan(&record)
+            record.error = AutoRetry.waitingMessage(message, startsOver: !record.acceptsRanges)
+        } else {
+            AutoRetry.clear(&record)
+            record.error = message
+        }
+        notify(force: true)
+    }
+
+    private var hasProgress: Bool { record.segments.contains { $0.written > 0 } }
+
+    /// The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the same file
+    /// clicked again in the browser, which continues it).
+    private func expired(_ code: Int) {
+        stopping = true
+        cancelAll()
+        DiskSpace.release(record.id)
+        AutoRetry.clear(&record)
+        record.awaitingRefresh = true
+        record.status = .paused
+        record.error = "The link has expired (HTTP \(code)). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped"
         notify(force: true)
     }
 

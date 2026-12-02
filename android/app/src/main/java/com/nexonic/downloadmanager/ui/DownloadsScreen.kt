@@ -289,7 +289,17 @@ fun statusText(item: DownloadItem): String = when (item.status) {
     Status.PAUSED -> tr("Paused") + (item.size?.let { " · ${Format.size(item.written)} of ${Format.size(it)}" } ?: "")
     Status.LATER -> tr("Download later") + (item.size?.let { " · ${Format.size(it)}" } ?: "")
     Status.COMPLETE -> Format.size(item.size ?: item.written) + " · " + Format.date(item.finishedAt ?: item.addedAt)
-    Status.FAILED -> item.error ?: tr("Failed")
+    Status.FAILED -> if (item.waitingToRetry) retryText(item.retryAt ?: 0) + (item.error?.let { " · $it" } ?: "") else item.error ?: tr("Failed")
+}
+
+/** "Retrying in 25 s" while a download waits after a temporary problem. */
+private fun retryText(at: Long): String {
+    val left = maxOf(0L, (at - System.currentTimeMillis() + 999) / 1000)
+    return when {
+        left == 0L -> tr("Retrying…")
+        left < 60 -> tr("Retrying in") + " $left s"
+        else -> tr("Retrying in") + " ${(left + 59) / 60} min"
+    }
 }
 
 @Composable

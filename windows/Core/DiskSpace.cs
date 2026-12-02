@@ -14,11 +14,15 @@ public static class DiskSpace
     /// Why a file of <paramref name="size"/> bytes can't be saved in <paramref name="folder"/>, or null when it can (or
     /// the drive can't be checked). <paramref name="already"/> is what this download has written there so far.
     /// </summary>
-    public static string? Problem(string folder, long size, long already = 0)
+    public static string? Problem(string folder, long size, long already = 0, Guid? self = null)
     {
         try
         {
             if (DriveOf(folder) is not { } drive) return null;
+            // Space the other running downloads on this drive still need: their files grow into it.
+            var others = 0L;
+            foreach (var (id, r) in reserved)
+                if (id != self && DriveOf(r.Folder)?.RootDirectory.FullName == drive.RootDirectory.FullName) others += r.Bytes;
             var format = drive.DriveFormat ?? "";
             if (size > Fat32Limit && (format.Equals("FAT32", StringComparison.OrdinalIgnoreCase)
                                       || format.Equals("vfat", StringComparison.OrdinalIgnoreCase)
@@ -26,12 +30,24 @@ public static class DiskSpace
                 return $"This drive ({drive.Name}) can't store files over 4 GB because it is formatted as FAT32. "
                        + "Choose a folder on another drive, or reformat the drive as exFAT or NTFS";
             var need = size - already;
-            if (need > 0 && drive.AvailableFreeSpace < need + Margin)
-                return $"Not enough free space on {drive.Name}: this download needs {Bytes(need)} more, {Bytes(drive.AvailableFreeSpace)} is free";
+            if (need > 0 && drive.AvailableFreeSpace < need + others + Margin)
+                return others > 0
+                    ? $"Not enough free space on {drive.Name}: this download needs {Bytes(need)} more and other running downloads {Bytes(others)}, {Bytes(drive.AvailableFreeSpace)} is free"
+                    : $"Not enough free space on {drive.Name}: this download needs {Bytes(need)} more, {Bytes(drive.AvailableFreeSpace)} is free";
         }
         catch { /* not checkable: the write itself reports a real problem */ }
         return null;
     }
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, (string Folder, long Bytes)> reserved = new();
+
+    /// <summary>A running download still needs this many bytes in this folder (checked by the downloads started after it).</summary>
+    public static void Reserve(Guid id, string folder, long bytes)
+    {
+        if (bytes > 0) reserved[id] = (folder, bytes); else reserved.TryRemove(id, out _);
+    }
+
+    public static void Release(Guid id) => reserved.TryRemove(id, out _);
 
     /// <summary>The mounted drive that holds the folder (the longest matching root).</summary>
     static DriveInfo? DriveOf(string folder)

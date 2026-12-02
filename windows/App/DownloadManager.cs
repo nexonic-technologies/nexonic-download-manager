@@ -93,6 +93,8 @@ public sealed partial class DownloadManager
         Schedule();
         UpdateWakeTimer();
         Task.Run(SiteVideoTools.Prepare); // keeps the video engine current
+        // Downloads waiting after a temporary problem are tried at once when the network is back or the computer wakes.
+        retryWatcher = new AutoRetry.Watcher(() => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RetryWaitingNow));
     }
 
     /// <summary>Options were saved (the app shows or hides the drop target).</summary>
@@ -382,6 +384,8 @@ public sealed partial class DownloadManager
     {
         if (transfers.Remove(row.Record.Id, out var t)) t.Pause();
         else if (row.Record.Status == DownloadStatus.Queued) row.Record.Status = DownloadStatus.Paused;
+        else if (AutoRetry.Waiting(row.Record)) row.Record.Status = DownloadStatus.Paused;  // stops the automatic retries
+        AutoRetry.Clear(row.Record);
         row.Record.Manual = null;
         row.Refresh();
         Schedule();
@@ -393,6 +397,7 @@ public sealed partial class DownloadManager
         {
             row.Record.Status = DownloadStatus.Queued;
             row.Record.Error = null;
+            AutoRetry.Clear(row.Record);
         }
         // With separate slots for downloads resumed by hand, this one starts in those without starting its whole queue.
         if (Settings.MaxManualActive > 0) row.Record.Manual = true;
@@ -721,7 +726,9 @@ public sealed partial class DownloadManager
         transfers.Remove(rec.Id);
         rec.Manual = null;
         if (rec.Status == DownloadStatus.Finished && rec.Torrent == null) AfterDownload(rec);
-        if (rec.Status == DownloadStatus.Failed) { Notify?.Invoke("Download failed", $"{rec.FileName}: {rec.Error}"); FinishNotice.Send(Settings.Finish.NotifyUrl, rec.FileName, false); PlaySound(Sounds.Event.Failed); }
+        // A temporary problem is retried by itself: no "failed" alert for it (only when it gives up for good).
+        if (rec.Status == DownloadStatus.Failed && !AutoRetry.Waiting(rec)) { Notify?.Invoke("Download failed", $"{rec.FileName}: {rec.Error}"); FinishNotice.Send(Settings.Finish.NotifyUrl, rec.FileName, false); PlaySound(Sounds.Event.Failed); }
+        if (rec.Status == DownloadStatus.Paused && rec.AwaitingRefresh == true) Notify?.Invoke("The link has expired", $"{rec.FileName}: click the download again in your browser, or use Refresh Link, to continue");
         Save();
         Schedule();
     }
@@ -839,7 +846,7 @@ public sealed partial class DownloadManager
 
     void Tick()
     {
-        foreach (var r in Rows) if (r.Record.IsActive) r.Tick();
+        foreach (var r in Rows) if (r.Record.IsActive) r.Tick(); else if (AutoRetry.Waiting(r.Record)) r.Refresh();  // the retry countdown
         CountData();
         WatchClipboard();
         if (++ticks % 2 == 0)
@@ -848,6 +855,8 @@ public sealed partial class DownloadManager
             RunTimetable();
             CheckQueuesDone();
         }
+        retryWatcher.Tick(DateTime.UtcNow);
+        if (ticks % 2 == 0) RetryDue();
         if (ticks % 4 == 0)
         {
             Save();
@@ -928,7 +937,39 @@ public sealed partial class DownloadManager
         return added.Count;
     }
 
-    public void Save() => Write(AppPaths.Downloads, Rows.Select(r => r.Record).ToList());
+    /// <summary>Saves the list. Each record is copied with its parts list locked, so a running download changing its
+    /// parts can't make the save fail.</summary>
+    public void Save() => Write(AppPaths.Downloads, Rows.Select(r => r.Record.SnapshotForSave()).ToList());
+
+    // ---- automatic retries (see AutoRetry) ----
+
+    readonly AutoRetry.Watcher retryWatcher;
+
+    /// <summary>Downloads whose wait after a temporary problem is over start again, from where they stopped.</summary>
+    void RetryDue()
+    {
+        var now = DateTime.UtcNow;
+        var any = false;
+        foreach (var row in Rows)
+        {
+            var r = row.Record;
+            if (!AutoRetry.Due(r, now) || transfers.ContainsKey(r.Id)) continue;
+            r.Status = DownloadStatus.Queued;
+            r.RetryAt = null;  // the count stays, so the next wait is longer if it fails again
+            r.Error = null;
+            row.Refresh();
+            any = true;
+        }
+        if (any) { Save(); Schedule(); }
+    }
+
+    /// <summary>The network is back or the computer woke up: no need to sit out the rest of the waits.</summary>
+    void RetryWaitingNow()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var row in Rows) AutoRetry.Soon(row.Record, now);
+        RetryDue();
+    }
 
     /// <summary>Saves the settings as they are now (for small changes made outside Options, like the column layout).</summary>
     public void SaveSettings() => Write(AppPaths.Settings, Settings);
@@ -973,8 +1014,15 @@ public sealed class Row : System.ComponentModel.INotifyPropertyChanged
         DownloadStatus.Seeding => "Seeding",
         DownloadStatus.Paused => L.T(Record.AwaitingRefresh == true ? "Waiting for link" : "Stopped"),
         DownloadStatus.Finished => L.T(Record.ChecksumResult?.Contains("not") == true ? "Checksum failed" : MissingFiles.IsMissing(Record) ? "File missing" : "Complete"),
+        _ when AutoRetry.Waiting(Record) => RetryText(Record.RetryAt!.Value),
         _ => L.T(Record.IsCanceled ? "Canceled" : "Error"),
     };
+    /// <summary>"Retrying in 25 s" while a download waits after a temporary problem.</summary>
+    static string RetryText(DateTime at)
+    {
+        var left = Math.Max(0, (int)Math.Ceiling((at - DateTime.UtcNow).TotalSeconds));
+        return left == 0 ? L.T("Retrying…") : left < 60 ? $"{L.T("Retrying in")} {left} s" : $"{L.T("Retrying in")} {(left + 59) / 60} min";
+    }
     public string Queue => queueName(Record.Queue);
     public System.Windows.Media.ImageSource? Icon => FileIcon.For(Record.FileName);
     public System.Windows.Media.Brush StatusBrush => Record.Status switch
@@ -983,6 +1031,7 @@ public sealed class Row : System.ComponentModel.INotifyPropertyChanged
         DownloadStatus.Queued => Theme.Waiting,
         DownloadStatus.Paused => Theme.Idle,
         DownloadStatus.Finished => Record.ChecksumResult?.Contains("not") == true ? Theme.Bad : Theme.Good,
+        _ when AutoRetry.Waiting(Record) => Theme.Waiting,
         _ => Record.IsCanceled ? Theme.Idle : Theme.Bad,
     };
     public string Added => ListColumns.When(Record.Added);

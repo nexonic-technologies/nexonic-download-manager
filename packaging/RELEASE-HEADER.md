@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.36.6
+# Nexonic Download Manager 0.37.0
 
-Android now works as an external download manager for browsers such as Vivaldi and Quetta, and the Android in-app browser gets fixes for linked images, Clear Browser Data and "Open in app" links. iPhone and iPad get a step-by-step install guide for the release IPA.
+Big downloads now keep going by themselves: after a dropped connection, sleep or a busy server they try again from where they stopped, at once when the network comes back. An expired link waits for a fresh one instead of failing, finished files drag straight out of the list on Windows and Linux, and Android checks free space before starting.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

@@ -503,7 +503,7 @@ func statusColor(_ r: DownloadRecord) -> Color {
     case .queued: return .orange
     case .paused: return .gray
     case .finished: return r.checksumResult?.contains("not") == true ? .red : .green
-    case .failed: return .red
+    case .failed: return AutoRetry.waiting(r) ? .orange : .red
     }
 }
 
@@ -586,7 +586,7 @@ func statusText(_ r: DownloadRecord) -> String {
     case .finished:
         if r.checksumResult?.contains("not") == true { return "Checksum failed" }
         return MissingFiles.isMissing(r) ? "File missing" : "Complete"
-    case .failed: return r.isCanceled ? "Canceled" : "Error"
+    case .failed: return AutoRetry.waiting(r) ? AutoRetry.countdown(r) : r.isCanceled ? "Canceled" : "Error"
     }
 }
 

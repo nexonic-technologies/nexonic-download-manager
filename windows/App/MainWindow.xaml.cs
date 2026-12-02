@@ -285,8 +285,24 @@ public partial class MainWindow : Window
             var d = e.GetPosition(null) - p;
             if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             start = null;
-            var ids = Grid.SelectedItems.OfType<Row>().Select(r => r.Record.Id.ToString()).ToArray();
-            if (ids.Length > 0) DragDrop.DoDragDrop(Grid, new DataObject(format, string.Join(",", ids)), DragDropEffects.Move);
+            var rows = Grid.SelectedItems.OfType<Row>().ToList();
+            var ids = rows.Select(r => r.Record.Id.ToString()).ToArray();
+            if (ids.Length == 0) return;
+            // Finished downloads drag as their files (drop them in Explorer, a chat or an email); the ids come along so
+            // the rows can still be dropped on a queue in the sidebar. Unfinished files are never dragged out.
+            var data = new DataObject(format, string.Join(",", ids));
+            var files = rows.Select(row => row.Record)
+                            .Where(rec => rec.Status == DownloadStatus.Finished && rec.SavedPath is { } saved && System.IO.File.Exists(saved))
+                            .Select(rec => rec.SavedPath!).ToArray();
+            if (files.Length > 0)
+            {
+                var list = new System.Collections.Specialized.StringCollection();
+                list.AddRange(files);
+                data.SetFileDropList(list);
+                // Explorer copies by default (Shift moves), so the download list keeps pointing at the file.
+                data.SetData("Preferred DropEffect", new System.IO.MemoryStream(BitConverter.GetBytes((int)DragDropEffects.Copy)));
+            }
+            DragDrop.DoDragDrop(Grid, data, files.Length > 0 ? DragDropEffects.Copy | DragDropEffects.Move : DragDropEffects.Move);
         };
         string? QueueAt(DragEventArgs e) =>
             Parent<ListBoxItem>(e.OriginalSource as DependencyObject) is { Tag: string key } && key.StartsWith("queue:", StringComparison.Ordinal) ? key[6..] : null;
@@ -599,6 +615,7 @@ public partial class MainWindow : Window
     /// <summary>A dropped .torrent file opens Add Torrent; dropped links (or text) open Add Download.</summary>
     void OnDrop(object s, DragEventArgs e)
     {
+        if (e.Data.GetDataPresent(OwnRows)) return;  // rows dragged inside the window: not new downloads
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
         {
             var torrent = files.FirstOrDefault(p => p.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(p));
@@ -608,9 +625,11 @@ public partial class MainWindow : Window
         if (e.Data.GetData(DataFormats.Text) is string text) ShowAdd(text, CurrentQueue);
     }
 
+    const string OwnRows = "NexonicDownloads";
+
     void OnDragOver(object s, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(DataFormats.Text) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = e.Data.GetDataPresent(OwnRows) ? DragDropEffects.None : e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(DataFormats.Text) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 

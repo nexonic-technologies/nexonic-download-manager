@@ -1,3 +1,30 @@
+## 0.37.0
+
+- **Big downloads keep going by themselves.** A dropped connection, sleep, a VPN reconnect or a busy server used to
+  turn a download into an error after about 30 seconds, although Resume carried on fine. Such downloads now show
+  **Retrying in 30 s** and try again from where they stopped: after 30 seconds, then 1, 2, 4 and every 5 minutes, and
+  at once when the network comes back or the computer wakes. Pause stops the retries. Final problems (the file is gone,
+  a wrong login, a full disk) still stop with an error. On every platform.
+- **An expired link waits for a fresh one.** A signed link that runs out part-way (cloud drives, file hosts, CDNs)
+  showed "HTTP 403" after six pointless retries. The download now keeps what arrived and shows **Waiting for link**:
+  click the download again in your browser, or use Refresh Link, and it continues.
+- **Safer resume after a power cut.** The desktop apps now save as done only the bytes known to be on the disk
+  (flushed every 2 seconds), so a power cut or crash can no longer leave a resumed file with empty holes. Android
+  saves its progress the same way, and its connections no longer wait for each other while writing.
+- **Free space counts every running download.** Several big downloads on one drive each passed the space check and
+  then filled the disk. Each check now counts what the other running downloads still need, and a full disk no longer
+  burns retries.
+- **Android checks free space before starting.** A finished download is copied into Downloads, so it needs room twice
+  for a moment; a download that can't fit now says so at the start instead of failing at 100%. Slow mobile networks
+  get 60 seconds before a silent connection is retried, like the desktop apps.
+- **Drag finished files out of the list (Windows and Linux).** Drop them in Explorer or the file manager, a chat or an
+  email; Explorer copies by default. Rows still drop onto queues in the sidebar. The Mac app already did this.
+- **Clearer messages.** "No network connection", "The server did not answer", "The disk is full" and similar replace
+  the system's own error text. FTP links say they aren't supported yet instead of a technical error.
+- **Fixes:** finishing a download now waits for a virus scanner that holds the new file for a moment (Windows, Mac);
+  the download list is saved from a consistent copy, so a save can no longer be skipped while downloads change their
+  parts (Windows, Linux).
+
 ## 0.36.6
 
 - **Android: torrents work again.** Opening a .torrent file or magnet link stopped with "Storage locations cannot
