@@ -722,6 +722,10 @@ public sealed partial class DownloadManager
             Save();
             if (rec.Status == DownloadStatus.Seeding) Schedule();
         }
+        // A big file from a server that can't continue a stopped download: say so once, before anything goes wrong.
+        if (rec.Status == DownloadStatus.Downloading && !rec.AcceptsRanges && rec.Size > NoResumeWarning && rec.Torrent == null
+            && rec.SiteVideo != true && rec.IsStream != true && rec.Gallery != true && warnedNoResume.Add(rec.Id))
+            Notify?.Invoke("This download can't be resumed", $"{rec.FileName}: the server can't continue a stopped download, so if the connection drops it starts over");
         if (rec.Status is not (DownloadStatus.Finished or DownloadStatus.Failed or DownloadStatus.Paused)) return;
         transfers.Remove(rec.Id);
         rec.Manual = null;
@@ -944,6 +948,8 @@ public sealed partial class DownloadManager
     // ---- automatic retries (see AutoRetry) ----
 
     readonly AutoRetry.Watcher retryWatcher;
+    readonly HashSet<Guid> warnedNoResume = new();
+    const long NoResumeWarning = 200L * 1024 * 1024;
 
     /// <summary>Downloads whose wait after a temporary problem is over start again, from where they stopped.</summary>
     void RetryDue()

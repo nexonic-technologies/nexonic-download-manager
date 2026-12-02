@@ -163,6 +163,9 @@ public sealed class Transfer : IDownloader
         }
     }
 
+    /// <summary>A Last-Modified date (an ETag is quoted).</summary>
+    static bool IsDate(string? validator) => !string.IsNullOrEmpty(validator) && !validator.StartsWith('"') && !validator.StartsWith("W/");
+
     bool HasProgress()
     {
         lock (Record.Segments) return Record.Segments.Any(s => s.Written > 0);
@@ -203,8 +206,21 @@ public sealed class Transfer : IDownloader
         if (FileNames.FromContentDisposition(cd) is { } name && Record.FileName == FileNames.FromUrl(Record.Url)) Record.FileName = name;
 
         // Resume only into the same file: same size and, when the server names its version, the same ETag/Last-Modified.
-        var canResume = Record.Segments.Count > 0 && ranges && Record.AcceptsRanges && size == Record.Size
-                        && Network.SameVersion(Record.Validator, validator);
+        var sameVersion = Network.SameVersion(Record.Validator, validator);
+        if (!sameVersion && Record.Segments.Count > 0 && ranges && size == Record.Size && IsDate(Record.Validator) && IsDate(validator))
+        {
+            // Some servers stamp every answer with the current time as Last-Modified. Ask once more a moment later: if
+            // the date moved again, it says nothing about the file, so only the size decides (and If-Range isn't used).
+            await Task.Delay(1100, ct);
+            using var again = await SendAsync("bytes=0-0", ct);
+            if (Network.Validator(again) is { } later && IsDate(later) && later != validator)
+            {
+                sameVersion = true;
+                validator = null;
+                Record.Validator = null;
+            }
+        }
+        var canResume = Record.Segments.Count > 0 && ranges && Record.AcceptsRanges && size == Record.Size && sameVersion;
         if (canResume && SingleFile && !File.Exists(Record.WorkFile)) canResume = false;  // the .nxpart file was deleted
         if (canResume && !SingleFile && !Directory.Exists(PartsFolder)) canResume = false;
         if (canResume && SingleFile)
@@ -247,6 +263,8 @@ public sealed class Transfer : IDownloader
             Record.Size = size;
             Record.AcceptsRanges = ranges;
             Record.Validator = validator;
+            // The server's own hash of the whole file, when it gives one: checked when the download finishes.
+            if (string.IsNullOrWhiteSpace(Record.Checksum) && ServerHash.From(res) is { } hash) Record.Checksum = hash;
             lock (Record.Segments)
             {
                 Record.Segments = ranges
@@ -272,10 +290,12 @@ public sealed class Transfer : IDownloader
         var running = new Dictionary<Task, Segment>();
         var resting = new Dictionary<Segment, DateTime>();  // refused parts: not asked for again before the server's wait ends
         var lastQuietOpen = DateTime.MinValue;               // during a wait, at most one replacement per sample
+        using var durability = new Durability(this);
         while (true)
         {
             var now = DateTime.UtcNow;
             governor.Tick(now, running.Count);
+            durability.Tick();
             // While the server's wait runs, nothing grows, but a finished connection is still replaced as long as others are
             // being served: the server accepts that many, and idling them would only slow the download down.
             var quiet = now < governor.QuietUntil;
@@ -397,7 +417,7 @@ public sealed class Transfer : IDownloader
                     throw new IOException("The server sent a different part of the file than asked for");
                 await using var body = await res.Content.ReadAsStreamAsync(ct);
                 await using var file = new FileStream(SingleFile ? Record.WorkFile! : PartPath(seg.Id), FileMode.OpenOrCreate,
-                    FileAccess.Write, FileShare.ReadWrite, 1 << 16, true);
+                    FileAccess.Write, FileShare.ReadWrite, 1, true);  // unbuffered: every write reaches the system at once
                 if (SingleFile)
                 {
                     // Every range writes its own place in the one file; only a download without ranges starts it over.
@@ -411,22 +431,11 @@ public sealed class Transfer : IDownloader
                 }
                 // A connection that stays silent is dropped and tried again instead of waiting forever.
                 using var silent = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                // Written counts what was handed to the system; Durable what is surely on the disk (flushed every few
-                // seconds and at the end of the part), so a power cut can never leave unwritten bytes counted as done.
-                var lastFlush = DateTime.UtcNow;
-                void MakeDurable()
-                {
-                    long upTo;
-                    lock (Record.Segments) upTo = seg.Written;
-                    file.Flush(true);
-                    lock (Record.Segments) seg.Durable = upTo;
-                    lastFlush = DateTime.UtcNow;
-                }
                 while (true)
                 {
                     long left;
                     lock (Record.Segments) left = seg.Remaining;
-                    if (left <= 0) { if (SingleFile) MakeDurable(); return; } // finished (possibly shortened by a split)
+                    if (left <= 0) return; // finished (possibly shortened by a split)
                     int n;
                     silent.CancelAfter(TimeSpan.FromSeconds(options.ReadTimeoutSeconds));
                     try { n = await body.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, left)), silent.Token); }
@@ -440,14 +449,12 @@ public sealed class Transfer : IDownloader
                         {
                             lock (Record.Segments) seg.End = seg.Start + seg.Written - 1;
                             Record.Size = seg.Written;
-                            if (SingleFile) MakeDurable();
                             return;
                         }
                         throw new IOException("The connection closed early");
                     }
                     await file.WriteAsync(buffer.AsMemory(0, n), ct);
                     lock (Record.Segments) seg.Written += n;
-                    if (SingleFile && Record.AcceptsRanges && DateTime.UtcNow - lastFlush > DurableEvery) MakeDurable();
                     governor.Received(n);
                     Notify();
                     var a = limiter.Consume(n);
@@ -509,7 +516,45 @@ public sealed class Transfer : IDownloader
     /// <summary>The in-progress file's name ends with this until the download is complete.</summary>
     public const string WorkSuffix = ".nxpart";
     const long ResumeOverlap = 256 * 1024;
-    static readonly TimeSpan DurableEvery = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan DurableEvery = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Written counts what was handed to the system; Durable what is surely on the disk. Every few seconds, one flush of
+    /// the whole file (in the background, so no connection waits) makes everything written before it durable, so a
+    /// power cut can never leave unwritten bytes counted as done. A download that finishes sooner never waits for it.
+    /// </summary>
+    sealed class Durability(Transfer t) : IDisposable
+    {
+        DateTime last = DateTime.UtcNow;
+        Task? running;
+        FileStream? handle;
+
+        public void Tick()
+        {
+            if (!t.SingleFile || !t.Record.AcceptsRanges || running is { IsCompleted: false } || DateTime.UtcNow - last < DurableEvery) return;
+            last = DateTime.UtcNow;
+            List<(Segment Seg, long Upto)> marks;
+            lock (t.Record.Segments) marks = t.Record.Segments.Select(s => (s, s.Written)).ToList();
+            running = Task.Run(() =>
+            {
+                try
+                {
+                    handle ??= new FileStream(t.Record.WorkFile!, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1);
+                    handle.Flush(true);
+                    lock (t.Record.Segments)
+                        foreach (var (seg, upto) in marks)
+                            if (seg.Durable is not long d || upto > d) seg.Durable = upto;
+                }
+                catch { /* not flushed: the older marks stay, resuming fetches a little more */ }
+            });
+        }
+
+        public void Dispose()
+        {
+            try { running?.Wait(TimeSpan.FromSeconds(30)); } catch { }
+            try { handle?.Dispose(); } catch { }
+        }
+    }
 
     /// <summary>Everything has arrived in the .nxpart file: check its size and give it its real name.</summary>
     void Finish()

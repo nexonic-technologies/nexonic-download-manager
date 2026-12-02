@@ -18,8 +18,13 @@ public class ReliabilityTests
         readonly TcpListener listener = new(IPAddress.Loopback, 0);
         readonly byte[] content;
         public Func<int, int> Answer;
+        /// <summary>No ETag: a Last-Modified of "now" on every answer (servers that stamp each response).</summary>
+        public bool StampEveryAnswer;
+        /// <summary>Extra header lines sent with every answer.</summary>
+        public string Extra = "";
         public int Port { get; }
         int ranged;
+        int stamps;
 
         public Server(byte[] content, Func<int, int> answer)
         {
@@ -59,13 +64,14 @@ public class ReliabilityTests
                 }
                 long from = 0, to = content.Length - 1;
                 var head = new StringBuilder();
-                if (range == null) head.Append("HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\nETag: \"v1\"\r\n");
+                var version = StampEveryAnswer ? $"Last-Modified: {DateTime.UtcNow.AddSeconds(Interlocked.Increment(ref stamps)):R}\r\n" : "ETag: \"v1\"\r\n";
+                if (range == null) head.Append($"HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\n{version}{Extra}");
                 else
                 {
                     var p = range["bytes=".Length..].Split('-');
                     from = long.Parse(p[0]);
                     if (p[1].Length > 0) to = long.Parse(p[1]);
-                    head.Append($"HTTP/1.1 206 Partial\r\nAccept-Ranges: bytes\r\nETag: \"v1\"\r\nContent-Range: bytes {from}-{to}/{content.Length}\r\n");
+                    head.Append($"HTTP/1.1 206 Partial\r\nAccept-Ranges: bytes\r\n{version}{Extra}Content-Range: bytes {from}-{to}/{content.Length}\r\n");
                 }
                 var body = content[(int)from..((int)to + 1)];
                 head.Append($"Content-Length: {body.Length}\r\n\r\n");
@@ -170,13 +176,17 @@ public class ReliabilityTests
     }
 
     [Fact]
-    public async Task EveryFinishedPartIsOnTheDisk()
+    public async Task ProgressIsMarkedDurableOnlyAfterAFlush()
     {
         var content = Pattern(4 * 1024 * 1024 + 3);
         using var server = new Server(content, _ => 0);
-        var r = await Run(new Transfer(Record(server, "durable.bin"), 8, new SpeedLimiter(), options: Quick));
+        var limit = new SpeedLimiter();
+        limit.SetLimit(600 * 1024);  // about 7 seconds: one background flush happens on the way
+        var r = await Run(new Transfer(Record(server, "durable.bin"), 4, limit, options: Quick));
         Assert.Equal(DownloadStatus.Finished, r.Status);
-        Assert.All(r.Segments, s => Assert.Equal(s.Written, s.Durable));
+        Assert.True(r.Segments.Sum(s => s.Durable ?? 0) > 0, "a flush marked progress durable");
+        Assert.All(r.Segments, s => Assert.True((s.Durable ?? 0) <= s.Written));
+        Assert.True(content.AsSpan().SequenceEqual(File.ReadAllBytes(r.SavedPath!)));
     }
 
     [Fact]
@@ -187,6 +197,49 @@ public class ReliabilityTests
         var d = s.Durable is long x ? Math.Clamp(x, 0, s.Written) : 0;
         Assert.Equal(300_000, d);
         Assert.All(SegmentPlanner.Plan(10_000_000, 4), p => Assert.Equal(0, p.Durable));
+    }
+
+    [Fact]
+    public async Task AServerThatStampsEveryAnswerStillResumes()
+    {
+        var content = Pattern(2 * 1024 * 1024);
+        using var server = new Server(content, n => n == 1 ? 0 : n == 2 ? -2 : -1) { StampEveryAnswer = true };
+        var r = await Run(new Transfer(Record(server, "stamped.bin"), 1, new SpeedLimiter(), options: Quick));
+        Assert.True(AutoRetry.Waiting(r));
+        Assert.NotNull(r.Validator);
+        server.Answer = _ => 0;
+        r.Status = DownloadStatus.Queued;
+        r = await Run(new Transfer(r, 1, new SpeedLimiter(), options: Quick));
+        Assert.Equal(DownloadStatus.Finished, r.Status);
+        Assert.Null(r.Validator);  // the date said nothing about the file: kept on, decided by size alone
+        Assert.True(content.AsSpan().SequenceEqual(File.ReadAllBytes(r.SavedPath!)));
+    }
+
+    [Fact]
+    public async Task TheServersOwnHashChecksTheFinishedFile()
+    {
+        var content = Pattern(1024 * 1024 + 9);
+        var good = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(content));
+        using var server = new Server(content, _ => 0) { Extra = $"Repr-Digest: sha-256=:{good}:\r\n" };
+        var r = await Run(new Transfer(Record(server, "hashed.bin"), 4, new SpeedLimiter(), options: Quick));
+        Assert.Equal(DownloadStatus.Finished, r.Status);
+        Assert.Equal("SHA-256 matches", r.ChecksumResult);
+
+        var bad = Convert.ToBase64String(new byte[32]);
+        using var wrong = new Server(content, _ => 0) { Extra = $"Digest: SHA-256={bad}\r\n" };
+        r = await Run(new Transfer(Record(wrong, "hashed2.bin"), 4, new SpeedLimiter(), options: Quick));
+        Assert.Contains("does not match", r.ChecksumResult);
+        Assert.Contains("checksum does not match", r.Error);
+    }
+
+    [Fact]
+    public void ReadsTheHashHeadersServersSend()
+    {
+        var sha = Convert.ToBase64String(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray());
+        var md5 = Convert.ToBase64String(Enumerable.Range(0, 16).Select(i => (byte)i).ToArray());
+        Assert.StartsWith("sha256:000102", ServerHash.Parse($"sha-256=:{sha}:").Single().Value);
+        Assert.StartsWith("md5:000102", ServerHash.Parse($"crc32c=AAAAAA==, md5={md5}").Single().Value);
+        Assert.Empty(ServerHash.Parse("sha-256=:dG9vIHNob3J0:"));  // wrong length: ignored
     }
 
     [Fact]

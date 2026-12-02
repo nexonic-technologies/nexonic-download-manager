@@ -222,6 +222,8 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             record.size = size
             record.acceptsRanges = ranges
             record.validator = validator
+            // The server's own hash of the whole file, when it gives one: checked when the download finishes.
+            if (record.checksum ?? "").trimmingCharacters(in: .whitespaces).isEmpty, let hash = ServerHash.from(response) { record.checksum = hash }
             record.segments = SegmentPlanner.plan(size: ranges ? size : nil, connections: ranges ? governor.allowed : 1, minSegment: options.minSegment)
             if !ranges, let size { record.segments = [Segment(id: 0, start: 0, end: size - 1)] }
         }

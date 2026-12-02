@@ -248,6 +248,15 @@ object Downloads {
             if (startNow && existing.status !in listOf(Status.DOWNLOADING, Status.QUEUED)) resume(existing.id)
             return existing.id
         }
+        // The same file clicked again after its link expired: continue that download with the fresh link.
+        val sameName = FileNames.sanitize(d.fileName)
+        _items.value.firstOrNull {
+            it.status == Status.PAUSED && it.error == com.nexonic.downloadmanager.core.AutoRetry.EXPIRED && it.fileName == sameName &&
+                (d.size == null || it.size == null || d.size == it.size) && !it.isVideo && !it.isTorrent
+        }?.let { waiting ->
+            refreshLink(waiting.id, d.url, d.secrets.cookies)
+            return waiting.id
+        }
         val id = maxOf(System.currentTimeMillis(), (_items.value.maxOfOrNull { it.id } ?: 0) + 1)
         val name = FileNames.sanitize(d.fileName)
         if (!d.secrets.isEmpty) secrets.put(id, d.secrets)

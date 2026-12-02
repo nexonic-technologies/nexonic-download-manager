@@ -423,6 +423,7 @@ final class DownloadManager: ObservableObject {
     private var canceled = Set<UUID>()
     /// Downloads a site refused for a while (Instagram's "redirect to home page"), and how often they were tried again.
     private var siteRetries: [UUID: Int] = [:]
+    private var warnedNoResume: Set<UUID> = []
 
     /// Downloads whose wait after a temporary problem is over start again, from where they stopped.
     private func retryDue() {
@@ -740,6 +741,11 @@ final class DownloadManager: ObservableObject {
             transfers.removeValue(forKey: rec.id)
             refresh(rec.id, with: link)
             return
+        }
+        // A big file from a server that can't continue a stopped download: say so once, before anything goes wrong.
+        if rec.status == .downloading, !rec.acceptsRanges, (rec.size ?? 0) > 200 << 20, rec.torrent == nil, rec.siteVideo != true,
+           rec.isStream != true, rec.gallery != true, warnedNoResume.insert(rec.id).inserted {
+            post("This download can't be resumed", "\(rec.fileName): the server can't continue a stopped download, so if the connection drops it starts over")
         }
         if before != rec.status, [.finished, .failed, .paused, .queued].contains(rec.status) {
             transfers.removeValue(forKey: rec.id)

@@ -8,9 +8,10 @@
 - **An expired link waits for a fresh one.** A signed link that runs out part-way (cloud drives, file hosts, CDNs)
   showed "HTTP 403" after six pointless retries. The download now keeps what arrived and shows **Waiting for link**:
   click the download again in your browser, or use Refresh Link, and it continues.
-- **Safer resume after a power cut.** The desktop apps now save as done only the bytes known to be on the disk
-  (flushed every 2 seconds), so a power cut or crash can no longer leave a resumed file with empty holes. Android
-  saves its progress the same way, and its connections no longer wait for each other while writing.
+- **Safer resume after a power cut.** The desktop apps now save as done only the bytes known to be on the disk (one
+  background flush of the file every 5 seconds, so fast downloads never wait for it), so a power cut or crash can no
+  longer leave a resumed file with empty holes. Android saves its progress the same way, and its connections no longer
+  wait for each other while writing.
 - **Free space counts every running download.** Several big downloads on one drive each passed the space check and
   then filled the disk. Each check now counts what the other running downloads still need, and a full disk no longer
   burns retries.
@@ -19,6 +20,15 @@
   get 60 seconds before a silent connection is retried, like the desktop apps.
 - **Drag finished files out of the list (Windows and Linux).** Drop them in Explorer or the file manager, a chat or an
   email; Explorer copies by default. Rows still drop onto queues in the sidebar. The Mac app already did this.
+- **Every download checked against the server's own hash.** When a server states the file's hash (`Repr-Digest`,
+  `Digest`, Google Cloud's `x-goog-hash`), the finished file is checked against it and shows "SHA-256 matches", or a
+  warning if it doesn't (Windows, Linux, Mac).
+- **Warned before a big download that can't be resumed.** For files over 200 MB from servers that can't continue a
+  stopped download, the app says so once at the start (Windows, Linux, Mac).
+- **Servers that stamp every answer with a new date now resume.** Some servers send the current time as the file's
+  date on every request, so a stopped download always started over. The app now notices and resumes by size alone.
+- **Android continues an expired download when you open it again.** Starting the same file again from the page
+  carries on with the fresh link instead of adding a new download.
 - **Clearer messages.** "No network connection", "The server did not answer", "The disk is full" and similar replace
   the system's own error text. FTP links say they aren't supported yet instead of a technical error.
 - **Fixes:** finishing a download now waits for a virus scanner that holds the new file for a moment (Windows, Mac);
