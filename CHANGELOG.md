@@ -1,3 +1,13 @@
+## 0.36.6
+
+- **Android: torrents work again.** Opening a .torrent file or magnet link stopped with "Storage locations cannot
+  contain symbolic links", because Android reaches its storage through system links (/data/user/0, /sdcard). The
+  torrent engine now follows links on the way to the folder you chose, and still refuses links that a torrent tries
+  to create inside it. The same applies on iPhone, iPad and Mac (/var), and on Linux with a linked home or Downloads
+  folder. Reported by @cyromaida (#259), thank you.
+- **Torrents no longer change your download folder's permissions.** The engine made the folder readable only by you;
+  now only its own private state folder is locked down, and a shared Downloads folder keeps its permissions.
+
 ## 0.36.5
 
 - **Long file names in other scripts now save.** Names were shortened to 200 characters, but Linux, macOS, Android,

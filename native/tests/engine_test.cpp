@@ -92,6 +92,26 @@ int main() {
         auto magnet=until(*context,"magnet",[](json const& x){return x["state"]=="preview";});
         require(magnet.at("files").size()==2 && !magnet.at("payload_complete").get<bool>(),"Magnet metadata preview failed");
         context->call({{"action","remove"},{"id","magnet"}});
+#ifndef _WIN32
+        {
+            // #259: storage reached through a link (Android's /data/user/0 and /sdcard, /var on macOS and iOS) works, and
+            // a shared download folder keeps its permissions; only the engine's own state folder is made owner-only.
+            fs::create_directories(base/"real-parent"); fs::create_directory_symlink(base/"real-parent", base/"linked");
+            fs::create_directories(base/"shared");
+            fs::permissions(base/"shared", fs::perms::owner_all|fs::perms::group_read|fs::perms::group_exec|fs::perms::others_read|fs::perms::others_exec, fs::perm_options::replace);
+            {
+                Context linked(base/"linked"/"state");
+                linked.call({{"action","add"},{"id","linked"},{"preview",false},{"metainfo",meta},{"destination",(base/"linked"/"files").u8string()},{"priorities",priorities}});
+            }
+            {
+                Context shared(base/"shared-state");
+                shared.call({{"action","add"},{"id","shared"},{"preview",false},{"metainfo",meta},{"destination",(base/"shared").u8string()},{"priorities",priorities}});
+            }
+            require(fs::is_directory(base/"real-parent"/"files"),"Download folder through a link was not created");
+            require((fs::status(base/"shared").permissions() & fs::perms::others_read)!=fs::perms::none,"The download folder's permissions were changed");
+            require((fs::status(base/"real-parent"/"state").permissions() & fs::perms::others_read)==fs::perms::none,"The engine state folder is not private");
+        }
+#endif
         context->call({{"action","add"},{"id","payload"},{"preview",false},{"metainfo",meta},{"destination",(base/"download").u8string()}, {"priorities",priorities},{"download_limit",256*1024}});
         context->call({{"action","resume"},{"id","payload"}});
         context->call({{"action","connect_peer"},{"id","payload"},{"port",port}});

@@ -77,17 +77,22 @@ std::vector<char> read_file(fs::path const& p, std::size_t limit = MAX_META) {
     if (bytes.size() > limit) throw std::runtime_error("Torrent file exceeds the size limit");
     return bytes;
 }
-void private_directory(fs::path const& p) {
+// A storage location comes from the app or the person, not from a torrent, so links on the way to it are the system's
+// or the person's own: Android's /data/user/0 and /sdcard, /var on macOS and iOS, a linked home or Downloads folder.
+// They are resolved instead of refused (refusing them broke every torrent on Android, #259). What a torrent names
+// inside the location is still checked for links (safe_payload). Only private folders (engine state) are made
+// owner-only; a download folder the person shares with other apps keeps its permissions.
+fs::path private_directory(fs::path const& p, bool owner_only = true) {
     if (!p.is_absolute()) throw std::runtime_error("Choose an absolute storage location");
-    fs::path current;
-    for (auto const& part : p) {
-        current /= part;
-        if (fs::is_symlink(fs::symlink_status(current))) throw std::runtime_error("Storage locations cannot contain symbolic links");
-    }
-    fs::create_directories(p);
+    std::error_code ec;
+    auto real = fs::weakly_canonical(p, ec);
+    if (ec || !real.is_absolute()) throw std::runtime_error("Cannot open the storage location");
+    fs::create_directories(real);
+    if (!fs::is_directory(real)) throw std::runtime_error("The storage location is not a folder");
 #ifndef _WIN32
-    fs::permissions(p, fs::perms::owner_all, fs::perm_options::replace);
+    if (owner_only) fs::permissions(real, fs::perms::owner_all, fs::perm_options::replace);
 #endif
+    return real;
 }
 void atomic_write(fs::path const& p, std::vector<char> const& bytes) {
     private_directory(p.parent_path());
@@ -174,7 +179,7 @@ std::shared_ptr<lt::torrent_info> torrent_info(std::vector<char> const& bytes) {
     return ti;
 }
 void safe_payload(fs::path const& root, lt::torrent_info const& ti) {
-    private_directory(root);
+    private_directory(root, false);
     for (auto index : ti.files().file_range()) {
         auto path = root / fs::u8path(ti.files().file_path(index));
         for (auto p = path; p != root && p != p.parent_path(); p = p.parent_path()) {
