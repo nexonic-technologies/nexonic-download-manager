@@ -92,6 +92,7 @@ struct DownloadsView: View {
             } else {
                 ForEach(shown) { job in
                     NavigationLink(value: job.id) { DownloadRow(job: job, speed: model.speeds[job.id] ?? 0) }
+                        .modifier(FileDrag(job: job))
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { model.remove(job, deleteFile: false) } label: { Label("Remove", systemImage: "trash") }
                         }
@@ -279,6 +280,24 @@ struct PasteView: View {
                     Button("Next") { let l = links; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { model.addInput = DownloadInput(urls: l) } }.disabled(links.isEmpty)
                 }
             }
+        }
+    }
+}
+
+/// A finished download drags as its file (iPad: drop it into Files, Mail, Notes or another app beside Nexonic).
+/// Unfinished downloads don't drag, so a half-written file is never copied out.
+private struct FileDrag: ViewModifier {
+    let job: DownloadJob
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if job.status == .complete, let url = Library.fileURL(job), FileManager.default.fileExists(atPath: url.path) {
+            content.onDrag {
+                let provider = NSItemProvider(contentsOf: url) ?? NSItemProvider()
+                provider.suggestedName = url.lastPathComponent
+                return provider
+            }
+        } else {
+            content
         }
     }
 }

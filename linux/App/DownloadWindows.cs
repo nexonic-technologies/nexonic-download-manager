@@ -230,23 +230,10 @@ public static class DownloadWindows
     /// <summary>Asks the server for the size (and the real file name) without downloading the file.</summary>
     static async Task ProbeAsync(DownloadManager m, DownloadJob job, TextBlock size, TextBox name)
     {
-        try
-        {
-            var handler = Network.Handler(m.Settings.Proxy);
-            handler.AllowAutoRedirect = true;
-            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
-            using var req = new HttpRequestMessage(HttpMethod.Head, job.Url);
-            if (!string.IsNullOrEmpty(job.Cookies)) req.Headers.TryAddWithoutValidation("Cookie", job.Cookies);
-            if (!string.IsNullOrEmpty(job.UserAgent)) req.Headers.TryAddWithoutValidation("User-Agent", job.UserAgent);
-            if (!string.IsNullOrEmpty(job.Referrer)) req.Headers.TryAddWithoutValidation("Referer", job.Referrer);
-            using var res = await http.SendAsync(req);
-            var length = res.Content.Headers.ContentLength;
-            size.Text = length is > 0 ? Row.Bytes(length.Value) : "Unknown";
-            var suggested = res.Content.Headers.ContentDisposition?.FileNameStar ?? res.Content.Headers.ContentDisposition?.FileName;
-            if (string.IsNullOrEmpty(job.FileName) && !string.IsNullOrWhiteSpace(suggested))
-                name.Text = FileNames.Sanitize(suggested.Trim('"'));
-        }
-        catch { size.Text = "Unknown"; }
+        // Size, the server's file name, and whether a stopped download could continue (see AddProbe).
+        var r = await AddProbe.RunAsync(m.Settings.Proxy, job);
+        size.Text = AddProbe.Describe(r, Row.Bytes);
+        if (string.IsNullOrEmpty(job.FileName) && !string.IsNullOrWhiteSpace(r.FileName)) name.Text = FileNames.Sanitize(r.FileName);
     }
 
     // ---- Progress window ----

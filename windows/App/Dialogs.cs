@@ -585,6 +585,7 @@ public static partial class Dialogs
                       "a server asks it to. Many servers limit connections, so very high numbers can make downloads slower or get them refused.");
         var active = Box(general, "Downloads at the same time (main queue)", s.MaxActive.ToString());
         var folder = Box(general, "Save to folder", s.Folder);
+        var tempFolder = Box(general, "Temporary folder for unfinished downloads (empty: write straight into the folder above)", s.TempFolder);
         var sort = Tick(general, "Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", s.SortIntoCategoryFolders);
         var rememberFolder = Tick(general, "Start the Add window in the folder I used last time", s.RememberLastFolder);
         var notify = Tick(general, "Notifications", s.Notifications);
@@ -986,6 +987,7 @@ public static partial class Dialogs
             s.AudioFormat = AudioConversion.Formats[Math.Max(0, audioFormat.SelectedIndex)];
             s.RemoveMissingOnStart = removeMissing.IsChecked == true;
             s.Folder = folder.Text.Trim().Length > 0 ? folder.Text.Trim() : s.Folder;
+            s.TempFolder = tempFolder.Text.Trim();
             s.SortIntoCategoryFolders = sort.IsChecked == true;
             s.Notifications = notify.IsChecked == true;
             s.CheckForUpdates = updates.IsChecked == true;

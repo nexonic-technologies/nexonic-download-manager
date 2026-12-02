@@ -1011,6 +1011,7 @@ public sealed class MainWindow : Window
         Item("Resume", () => { foreach (var r in Selected) manager.Resume(r); });
         Item("Stop", () => { foreach (var r in Selected) manager.Pause(r); });
         Item("Refresh Link…", () => { if (One is { } r) _ = Dialogs.RefreshLink(this, manager, r); });
+        Item("Copy Problem Report", () => { if (One is { } r) _ = Clipboard?.SetTextAsync(ProblemReport.Text(r.Record)); });
         var torrentFiles = Item("Torrent Files…", () => { if (One is { } r && r.Record.Torrent != null) _ = Dialogs.TorrentFiles(this, manager, r); });
         var recheck = Item("Check Torrent Files Again", () => { if (One is { } r && r.Record.Torrent != null) manager.Recheck(r); });
         Item("Properties…", () => { if (One is { } r) _ = Dialogs.Properties(this, manager, r); });

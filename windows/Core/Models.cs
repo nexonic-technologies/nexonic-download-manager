@@ -226,6 +226,9 @@ public sealed class AppSettings
     public int MaxActive { get; set; } = 3;
     public int SpeedLimitKBps { get; set; }
     public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    /// <summary>Added in 0.38.0: unfinished downloads are written here (a fast drive) and moved to their folder when
+    /// complete. Empty = written straight into their folder.</summary>
+    public string TempFolder { get; set; } = "";
     /// <summary>Each type in its own folder (Video, Music, Documents…). On by default since 0.6.6 (saved under a
     /// new name, so earlier installs get it too).</summary>
     [System.Text.Json.Serialization.JsonPropertyName("CategoryFolders")]

@@ -571,6 +571,11 @@ public partial class MainWindow : Window
     void OnCopyLink(object s, RoutedEventArgs e) { if (One is { } r) Clipboard.SetText(r.Record.Url); }
     void OnCopyCurl(object s, RoutedEventArgs e) { if (One is { } r) Clipboard.SetText(CurlCommand.ToCommand(r.Record)); }
     void OnRefreshLink(object s, RoutedEventArgs e) { if (One is { } r) Dialogs.RefreshLink(this, manager, r); }
+    void OnCopyReport(object s, RoutedEventArgs e)
+    {
+        if (One is not { } r) return;
+        try { Clipboard.SetText(ProblemReport.Text(r.Record)); } catch { /* the clipboard is busy: try again */ }
+    }
     void OnProperties(object s, RoutedEventArgs e) { if (One is { } r) Dialogs.Properties(this, manager, r); }
 
     protected override void OnContextMenuOpening(ContextMenuEventArgs e)

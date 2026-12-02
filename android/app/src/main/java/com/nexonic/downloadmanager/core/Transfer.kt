@@ -52,6 +52,8 @@ object Http {
     const val TIMEOUT_MS = 20_000
     /** A connection that sends nothing for this long is dropped and tried again (the desktop apps' default). */
     const val READ_TIMEOUT_MS = 60_000
+    /** Settings → Wait for a silent connection (set by the app). */
+    @Volatile var readTimeoutMs = READ_TIMEOUT_MS
     private const val MAX_REDIRECTS = 10
 
     /**
@@ -67,7 +69,7 @@ object Http {
             val conn = (Net.opener?.invoke(target) ?: target.openConnection()) as HttpURLConnection
             conn.instanceFollowRedirects = false
             conn.connectTimeout = TIMEOUT_MS
-            conn.readTimeout = READ_TIMEOUT_MS
+            conn.readTimeout = readTimeoutMs
             conn.setRequestProperty("Accept-Encoding", "identity")
             request.userAgent?.let { conn.setRequestProperty("User-Agent", it) }
             if (Net.sameSite(current, request.url)) {

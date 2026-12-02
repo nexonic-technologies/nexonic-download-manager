@@ -1,3 +1,19 @@
+## 0.38.0
+
+- **"Can this resume?" before you start (Windows, Linux).** The Add window shows the size with **can resume** or
+  **can't resume if stopped**, so you know before a big download whether a dropped connection would start it over.
+- **Temporary folder (Windows, Linux).** Options → General → Temporary folder: unfinished downloads are written there
+  (for example a fast internal drive) and moved to their folder when complete, which suits slow USB or network drives.
+  Free space is checked in both places, and a finished file waits in the temporary folder if its folder is full.
+- **Copy Problem Report (Windows, Linux, Mac).** Right-click a download: copies what a bug report needs (app version,
+  system, status, error, sizes, whether it can resume) without the link, cookies, passwords or folders.
+- **Drag finished files out on iPad.** Drop them into Files, Mail, Notes or another app next to Nexonic.
+- **Android: Settings → Wait for a silent connection.** 10 to 300 seconds (60 by default); raise it on slow mobile
+  networks.
+- **Smoother with a long history (Windows, Linux).** The list is saved in the background every 2 seconds instead of on
+  the window's thread; a newer save can never be overwritten by an older one.
+- **Faster writing.** Each connection now writes at least 64 KB at a time.
+
 ## 0.37.0
 
 - **Big downloads keep going by themselves.** A dropped connection, sleep, a VPN reconnect or a busy server used to

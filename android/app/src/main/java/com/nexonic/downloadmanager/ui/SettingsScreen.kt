@@ -59,6 +59,7 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
     val s = Downloads.settings
     val context = LocalContext.current
     var connections by remember { mutableFloatStateOf(s.connections.toFloat()) }
+    var silentWait by remember { mutableFloatStateOf(s.readTimeout.toFloat()) }
     var maxActive by remember { mutableFloatStateOf(s.maxActive.toFloat()) }
     var limit by remember { mutableStateOf(if (s.speedLimitKB > 0) s.speedLimitKB.toString() else "") }
     var wifiOnly by remember { mutableStateOf(s.wifiOnly) }
@@ -210,6 +211,9 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
             Text((if (auto) "Most connections per download: " else "Connections per download: ") + connections.toInt(), style = MaterialTheme.typography.bodyLarge)
             Slider(connections, { connections = it }, valueRange = 1f..256f, steps = 254, onValueChangeFinished = { s.connections = connections.toInt() })
             Hint("More connections are faster on most servers. Each part is at least 512 KB.")
+            Text(tr("Wait for a silent connection") + ": ${silentWait.toInt()} s", style = MaterialTheme.typography.bodyLarge)
+            Slider(silentWait, { silentWait = it }, valueRange = 10f..300f, onValueChangeFinished = { s.readTimeout = silentWait.toInt() })
+            Hint("A connection that sends nothing for this long is dropped and tried again from where it stopped. Raise it on slow mobile networks.")
             Spacer(Modifier.height(8.dp))
             Text("Downloads at the same time: ${maxActive.toInt()}", style = MaterialTheme.typography.bodyLarge)
             Slider(maxActive, { maxActive = it }, valueRange = 1f..6f, steps = 4, onValueChangeFinished = { s.maxActive = maxActive.toInt(); Downloads.pump() })

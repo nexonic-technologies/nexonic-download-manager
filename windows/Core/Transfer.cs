@@ -163,6 +163,20 @@ public sealed class Transfer : IDownloader
         }
     }
 
+    /// <summary>Options → Temporary folder (set by the app; empty = write straight into the download's folder).</summary>
+    public static string WorkFolder { get; set; } = "";
+
+    static string WorkFolderFor(string folder)
+    {
+        var t = WorkFolder.Trim();
+        if (t.Length == 0) return folder;
+        try { Directory.CreateDirectory(t); return Path.GetFullPath(t); } catch { return folder; }
+    }
+
+    static bool SameFolder(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar),
+            OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A Last-Modified date (an ETag is quoted).</summary>
     static bool IsDate(string? validator) => !string.IsNullOrEmpty(validator) && !validator.StartsWith('"') && !validator.StartsWith("W/");
 
@@ -257,7 +271,11 @@ public sealed class Transfer : IDownloader
             var folder = TargetFolder();
             Directory.CreateDirectory(folder);
             if (size is long need && DiskSpace.Problem(folder, need, 0, Record.Id) is { } problem) throw new InvalidOperationException(problem);
-            var work = FileNames.Unique(Record.FileName + WorkSuffix, folder);
+            // Options → Temporary folder: the unfinished file lives on a fast drive and moves to its folder at the end.
+            var workFolder = WorkFolderFor(folder);
+            if (workFolder != folder && size is long need2 && DiskSpace.Problem(workFolder, need2, 0, Record.Id) is { } tempProblem)
+                throw new InvalidOperationException(tempProblem + " (the temporary folder)");
+            var work = FileNames.Unique(Record.FileName + WorkSuffix, workFolder);
             using (var f = new FileStream(work, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite)) DiskSpace.MakeSparse(f);
             Record.WorkFile = work;
             Record.Size = size;
@@ -363,7 +381,7 @@ public sealed class Transfer : IDownloader
     /// <param name="mayYield">Other parts are running: when the server refuses this one, give it back instead of retrying.</param>
     async Task SegmentAsync(Segment seg, CancellationToken ct, bool mayYield = false)
     {
-        var buffer = new byte[64 * 1024];
+        var buffer = new byte[256 * 1024];
         long writtenAtStart = -1;
         var refusals = 0;
         for (var attempt = 1; ; attempt++)
@@ -436,12 +454,26 @@ public sealed class Transfer : IDownloader
                     long left;
                     lock (Record.Segments) left = seg.Remaining;
                     if (left <= 0) return; // finished (possibly shortened by a split)
-                    int n;
-                    silent.CancelAfter(TimeSpan.FromSeconds(options.ReadTimeoutSeconds));
-                    try { n = await body.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, left)), silent.Token); }
-                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    // The file is written unbuffered, so small network reads are gathered into one write of 64 KB or more.
+                    var n = 0;
+                    var want = (int)Math.Min(buffer.Length, left);
+                    try
+                    {
+                        while (true)
+                        {
+                            silent.CancelAfter(TimeSpan.FromSeconds(options.ReadTimeoutSeconds));
+                            var got = await body.ReadAsync(buffer.AsMemory(n, want - n), silent.Token);
+                            n += got;
+                            if (got == 0 || n >= want || n >= MinWrite) break;
+                        }
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested && n == 0)
                     {
                         throw new IOException($"No data received for {options.ReadTimeoutSeconds} seconds");
+                    }
+                    catch (Exception) when (n > 0 && !ct.IsCancellationRequested)
+                    {
+                        // The connection broke after some bytes arrived: keep them, the next read reports the problem.
                     }
                     if (n == 0)
                     {
@@ -517,6 +549,7 @@ public sealed class Transfer : IDownloader
     public const string WorkSuffix = ".nxpart";
     const long ResumeOverlap = 256 * 1024;
     static readonly TimeSpan DurableEvery = TimeSpan.FromSeconds(5);
+    const int MinWrite = 64 * 1024;
 
     /// <summary>
     /// Written counts what was handed to the system; Durable what is surely on the disk. Every few seconds, one flush of
@@ -572,17 +605,38 @@ public sealed class Transfer : IDownloader
             }
             if (length > size) using (var f = new FileStream(work, FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) f.SetLength(size);
         }
-        var target = FileNames.Unique(Record.FileName, Path.GetDirectoryName(work)!);
+        // Written in the temporary folder: moved (copied, on another drive) into its own folder now.
+        var final = Path.GetDirectoryName(work)!;
+        var target = TargetFolder();
+        if (!SameFolder(final, target))
+        {
+            Directory.CreateDirectory(target);
+            if (DiskSpace.Problem(target, new FileInfo(work).Length, 0, Record.Id) is { } problem)
+                throw new InvalidOperationException(problem + ". The finished file waits in the temporary folder: free up space, then resume");
+            final = target;
+            Record.VideoStep = "Moving to the download folder…";
+            Notify(true);
+        }
+        target = FileNames.Unique(Record.FileName, final);
         // A virus scanner or indexer often holds a file that was just closed for a few seconds: wait for it.
         for (var tries = 1; ; tries++)
         {
             try { File.Move(work, target); break; }
             catch (IOException) when (tries < 30 && File.Exists(work) && cts?.IsCancellationRequested != true)
             {
+                // A copy to another drive that broke off leaves no half file behind.
+                if (File.Exists(target) && !SameFolder(Path.GetDirectoryName(work)!, final)) try { File.Delete(target); } catch { }
                 Thread.Sleep(1000);
-                target = FileNames.Unique(Record.FileName, Path.GetDirectoryName(work)!);
+                target = FileNames.Unique(Record.FileName, final);
+            }
+            catch when (!SameFolder(Path.GetDirectoryName(work)!, final) && File.Exists(work))
+            {
+                if (File.Exists(target)) try { File.Delete(target); } catch { }
+                Record.VideoStep = null;
+                throw;
             }
         }
+        Record.VideoStep = null;
         Record.WorkFile = null;
         try { Directory.Delete(PartsFolder, true); } catch { }
         Complete(target);

@@ -226,6 +226,7 @@
               <MenuItem Header="Resume" Click="OnResume" />
               <MenuItem Header="Stop" Click="OnPause" />
               <MenuItem Header="Refresh Link…" Click="OnRefreshLink" />
+              <MenuItem Header="Copy Problem Report" Click="OnCopyReport" ToolTip="What a bug report needs about this download, without the link, cookies or passwords" />
               <MenuItem x:Name="RecheckItem" Header="Check Torrent Files Again" Click="OnRecheck" />
               <MenuItem Header="Properties…" Click="OnProperties" />
               <MenuItem Header="Copy Link" Click="OnCopyLink" />

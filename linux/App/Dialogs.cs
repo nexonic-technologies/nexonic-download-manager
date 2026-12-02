@@ -522,6 +522,9 @@ public static partial class Dialogs
         general.Children.Add(new TextBlock { Text = "Save to folder", Margin = new Thickness(0, 8, 0, 3) });
         var (folderRow, folder) = Form.FolderRow(f.Window, s.Folder);
         general.Children.Add(folderRow);
+        general.Children.Add(new TextBlock { Text = "Temporary folder for unfinished downloads (empty: write straight into the folder above)", Margin = new Thickness(0, 8, 0, 3) });
+        var (tempRow, tempFolder) = Form.FolderRow(f.Window, s.TempFolder);
+        general.Children.Add(tempRow);
         var sort = Tick(general, "Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", s.SortIntoCategoryFolders);
         var torrents = Tick(general, "Enable experimental torrents (built-in torrent engine)", s.TorrentsEnabled);
         var rememberFolder = Tick(general, "Start the Add window in the folder I used last time", s.RememberLastFolder);
@@ -957,6 +960,7 @@ public static partial class Dialogs
             s.AudioFormat = AudioConversion.Formats[Math.Max(0, audioFormat.SelectedIndex)];
             s.RemoveMissingOnStart = removeMissing.IsChecked == true;
             s.Folder = (folder.Text ?? "").Trim().Length > 0 ? folder.Text!.Trim() : s.Folder;
+            s.TempFolder = (tempFolder.Text ?? "").Trim();
             s.SortIntoCategoryFolders = sort.IsChecked == true;
             s.TorrentsEnabled = torrents.IsChecked == true;
             s.Notifications = notify.IsChecked == true;

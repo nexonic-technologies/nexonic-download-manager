@@ -83,6 +83,7 @@ object Downloads {
         secrets = SecretStore(app)
         settings = Settings(app)
         settings.applyFormats()
+        com.nexonic.downloadmanager.core.Http.readTimeoutMs = settings.readTimeout * 1000
         applySpeedLimit()
         main.postDelayed(object : Runnable { override fun run() { applySpeedLimit(); main.postDelayed(this, 30_000) } }, 30_000)
         cap = settings.dataCap

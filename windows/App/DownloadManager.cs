@@ -80,6 +80,7 @@ public sealed partial class DownloadManager
         if (File.Exists(AppPaths.Downloads)) Save();
         limiter.SetLimit(Settings.SpeedLimitKBps * 1024);
         Network.Options = Settings.Network.Clamped();
+        Transfer.WorkFolder = Settings.TempFolder;
         Debrid.Settings = Settings.Debrid;
         FileCategories.Custom = CustomCategory.Clean(Settings.CustomCategories);
         Units.Apply(Settings);
@@ -106,6 +107,7 @@ public sealed partial class DownloadManager
         Pac.Reset();
         limiter.SetLimit(s.SpeedLimitKBps * 1024);
         Network.Options = s.Network.Clamped();
+        Transfer.WorkFolder = s.TempFolder;
         Debrid.Settings = s.Debrid;
         FileCategories.Custom = CustomCategory.Clean(s.CustomCategories);
         Units.Apply(s);
@@ -863,7 +865,7 @@ public sealed partial class DownloadManager
         if (ticks % 2 == 0) RetryDue();
         if (ticks % 4 == 0)
         {
-            Save();
+            SaveInBackground();
             if (Settings.DataCapMB > 0) dataCap.Save();
         }
         if (ticks % 120 == 30) CheckProfiles();  // saved profiles, once a minute
@@ -943,7 +945,32 @@ public sealed partial class DownloadManager
 
     /// <summary>Saves the list. Each record is copied with its parts list locked, so a running download changing its
     /// parts can't make the save fail.</summary>
-    public void Save() => Write(AppPaths.Downloads, Rows.Select(r => r.Record.SnapshotForSave()).ToList());
+    public void Save() { var (seq, list) = Snapshot(); WriteIfNewer(seq, list); }
+
+    // The regular save (every 2 seconds) writes in the background, so a long history never makes the window stutter.
+    // Every save is numbered: an older one finishing late can never overwrite a newer one.
+    readonly object saveLock = new();
+    long saveSeq, savedSeq;
+    Task saving = Task.CompletedTask;
+
+    void SaveInBackground()
+    {
+        if (!saving.IsCompleted) return;  // the previous one is still writing: the next tick saves again
+        var (seq, list) = Snapshot();
+        saving = Task.Run(() => WriteIfNewer(seq, list));
+    }
+
+    (long Seq, List<DownloadRecord> List) Snapshot() => (Interlocked.Increment(ref saveSeq), Rows.Select(r => r.Record.SnapshotForSave()).ToList());
+
+    void WriteIfNewer(long seq, List<DownloadRecord> list)
+    {
+        lock (saveLock)
+        {
+            if (seq <= savedSeq) return;
+            Write(AppPaths.Downloads, list);
+            savedSeq = seq;
+        }
+    }
 
     // ---- automatic retries (see AutoRetry) ----
 

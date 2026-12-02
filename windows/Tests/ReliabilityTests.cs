@@ -243,6 +243,55 @@ public class ReliabilityTests
     }
 
     [Fact]
+    public async Task ATemporaryFolderHoldsTheUnfinishedFileAndTheFinishedOneMoves()
+    {
+        var content = Pattern(3 * 1024 * 1024 + 1);
+        using var server = new Server(content, _ => 0);
+        var temp = Directory.CreateTempSubdirectory().FullName;
+        var rec = Record(server, "moved.bin");
+        string? seenWork = null;
+        Transfer.WorkFolder = temp;
+        try
+        {
+            var t = new Transfer(rec, 4, new SpeedLimiter(), options: Quick);
+            t.Changed += r => seenWork ??= r.WorkFile;
+            var r = await Run(t);
+            Assert.Equal(DownloadStatus.Finished, r.Status);
+            Assert.StartsWith(temp, seenWork);
+            Assert.Equal(Path.GetFullPath(rec.Folder), Path.GetDirectoryName(r.SavedPath));
+            Assert.True(content.AsSpan().SequenceEqual(File.ReadAllBytes(r.SavedPath!)));
+            Assert.Empty(Directory.GetFiles(temp));
+        }
+        finally { Transfer.WorkFolder = ""; }
+    }
+
+    [Fact]
+    public async Task TheAddWindowSeesSizeAndResume()
+    {
+        using var server = new Server(Pattern(123_456), _ => 0);
+        var r = await AddProbe.RunAsync(new ProxySettings(), new DownloadJob($"http://127.0.0.1:{server.Port}/f.bin"));
+        Assert.Equal(123_456, r.Size);
+        Assert.True(r.Resumable);
+        Assert.Contains("can resume", AddProbe.Describe(r, n => $"{n} B"));
+        Assert.Contains("can't resume", AddProbe.Describe(r with { Resumable = false }, n => $"{n} B"));
+    }
+
+    [Fact]
+    public void AProblemReportNeverShowsTheLinkOrCookies()
+    {
+        var r = new DownloadRecord
+        {
+            Url = "https://files.example.com/get/abc?token=SECRET123", Cookies = "session=COOKIE", Password = "PASS", Username = "me",
+            Status = DownloadStatus.Failed, Error = "The server answered HTTP 403 for https://cdn.example.com/x?sig=SECRET456",
+            Folder = "/home/someone/Private",
+        };
+        var text = ProblemReport.Text(r);
+        Assert.Contains("https://files.example.com", text);
+        Assert.Contains("https://cdn.example.com/…", text);
+        foreach (var secret in new[] { "SECRET123", "SECRET456", "COOKIE", "PASS", "Private", "abc" }) Assert.DoesNotContain(secret, text);
+    }
+
+    [Fact]
     public void RetriesWaitLongerEachTimeUpToFiveMinutes()
     {
         Assert.Equal(30, AutoRetry.Delay(1).TotalSeconds);

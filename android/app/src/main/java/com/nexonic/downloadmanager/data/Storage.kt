@@ -120,6 +120,9 @@ class Settings(context: Context) {
     private val p = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var connections: Int get() = p.getInt("connections", 8); set(v) = p.edit().putInt("connections", v.coerceIn(1, 256)).apply()
+    /** Seconds a connection may send nothing before it is dropped and tried again (10 to 300). */
+    var readTimeout: Int get() = p.getInt("readTimeout", 60).coerceIn(10, 300)
+        set(v) { p.edit().putInt("readTimeout", v.coerceIn(10, 300)).apply(); com.nexonic.downloadmanager.core.Http.readTimeoutMs = v.coerceIn(10, 300) * 1000 }
     /** Auto (default): each download starts with a few connections and adds more while the speed rises, up to [connections]. */
     var autoConnections: Boolean get() = p.getBoolean("autoConnections", true); set(v) = p.edit().putBoolean("autoConnections", v).apply()
     var maxActive: Int get() = p.getInt("maxActive", 3); set(v) = p.edit().putInt("maxActive", v.coerceIn(1, 6)).apply()

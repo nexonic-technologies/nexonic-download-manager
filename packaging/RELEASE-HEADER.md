@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.37.0
+# Nexonic Download Manager 0.38.0
 
-Big downloads now keep going by themselves: after a dropped connection, sleep or a busy server they try again from where they stopped, at once when the network comes back. An expired link waits for a fresh one instead of failing, finished files drag straight out of the list on Windows and Linux, and Android checks free space before starting.
+The Add window now tells you whether a download can resume, a temporary folder lets unfinished downloads live on a fast drive, "Copy Problem Report" makes bug reports easy and safe to share, and finished files drag out of the list on iPad too. Builds on 0.37's automatic retries.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

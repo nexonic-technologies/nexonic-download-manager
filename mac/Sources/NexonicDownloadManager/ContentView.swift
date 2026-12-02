@@ -408,6 +408,13 @@ struct ContentView: View {
                 Button("Refresh Link…") { sheet = .refresh(id) }
                 Button("Properties…") { sheet = .properties(id) }
             }
+            Button("Copy Problem Report") {
+                if let r = manager.items.first(where: { $0.id == id }) {
+                    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(ProblemReport.text(r, appVersion: version), forType: .string)
+                }
+            }
             Button("Copy Link") {
                 if let u = manager.items.first(where: { $0.id == id })?.url {
                     NSPasteboard.general.clearContents()
