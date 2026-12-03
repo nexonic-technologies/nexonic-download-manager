@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.core.content.IntentCompat
 import com.nexonic.downloadmanager.browser.Offer
 import com.nexonic.downloadmanager.core.AppLanguage
+import com.nexonic.downloadmanager.core.DownloadPopup
 import com.nexonic.downloadmanager.core.Links
 import com.nexonic.downloadmanager.core.Playlists
 import com.nexonic.downloadmanager.core.tr
@@ -18,10 +19,11 @@ import com.nexonic.downloadmanager.ui.AddDownloadSheet
 import com.nexonic.downloadmanager.ui.NexonicTheme
 
 /**
- * Links shared from other apps (Share → Download with Nexonic): the download window opens as a pop-up over the app you
- * shared from, and you stay there once the download is added. Torrents, playlists and profiles, and everyone who turned
- * the pop-up off in Settings, get the full app instead. Browsers that let you pick an external download manager hand
- * their downloads over here too.
+ * The download pop-up: a small window that slides up over the app you are in, instead of opening the whole app.
+ * It is used for links shared from other apps (Share → Download with Nexonic), downloads that browsers hand over to an
+ * external download manager (Vivaldi, Quetta and others), file links opened with Nexonic ("Open with"), and
+ * nexonic://add links from a QR code shown by the desktop app. You stay in the other app once the download is added.
+ * Web pages, torrents, playlists and profiles, and everyone who turned the pop-up off in Settings, get the full app.
  */
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,18 +35,20 @@ class ShareActivity : ComponentActivity() {
         if (handoff != null) {
             val forward = !Downloads.settings.sharePopup || TorrentPreview.isTorrent(handoff.url) ||
                 intent.type.equals("application/x-bittorrent", true) || Playlists.isPlaylist(handoff.url)
-            if (forward) {
-                startActivity(Intent(intent).setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                finish()
-                return
-            }
-            setContent {
-                NexonicTheme {
-                    AddDownloadSheet(given = handoff, text = null) { message ->
-                        if (message != null) Toast.makeText(this, tr(message), Toast.LENGTH_SHORT).show()
-                        finish()
-                    }
-                }
+            if (forward) openFullApp() else showSheet(handoff, null)
+            return
+        }
+        if (intent.action == Intent.ACTION_VIEW) {
+            val u = intent.dataString.orEmpty()
+            val popup = Downloads.settings.sharePopup
+            // nexonic://add?url=… from a QR code shown by the desktop app.
+            val fromQr = DownloadPopup.qrLinks(u)
+            // A link to a file opened with Nexonic; a web page still opens in the built-in browser.
+            val fileLink = DownloadPopup.fileLink(u)
+            when {
+                popup && fromQr.isNotEmpty() -> showSheet(null, fromQr.joinToString("\n"))
+                popup && fileLink != null -> showSheet(Offer(url = fileLink, referer = referrer(intent)), null)
+                else -> openFullApp()
             }
             return
         }
@@ -56,20 +60,28 @@ class ShareActivity : ComponentActivity() {
             (single != null && TorrentPreview.isTorrent(single))
         val fullApp = !Downloads.settings.sharePopup || links.isEmpty() || isTorrent ||
             (single != null && Playlists.isPlaylist(single))
-        if (fullApp) {
-            startActivity(Intent(intent).setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            finish()
-            return
-        }
+        if (fullApp) openFullApp() else showSheet(null, links.joinToString("\n"))
+    }
+
+    private fun openFullApp() {
+        startActivity(Intent(intent).setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
+    private fun showSheet(given: Offer?, text: String?) {
         setContent {
             NexonicTheme {
-                AddDownloadSheet(given = null, text = links.joinToString("\n")) { message ->
+                AddDownloadSheet(given = given, text = text) { message ->
                     if (message != null) Toast.makeText(this, tr(message), Toast.LENGTH_SHORT).show()
                     finish()
                 }
             }
         }
     }
+
+    /** The page the link was opened from, when the other app says. */
+    private fun referrer(intent: Intent): String? =
+        IntentCompat.getParcelableExtra(intent, Intent.EXTRA_REFERRER, Uri::class.java)?.toString()?.takeIf { Links.isWebLink(it) }
 
     companion object {
         /**

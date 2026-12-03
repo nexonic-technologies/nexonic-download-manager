@@ -33,13 +33,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- nexonic://add?url=… links, for example from a QR code shown by the desktop app. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="nexonic" android:host="add" />
-            </intent-filter>
             <!-- Magnet links and .torrent files open in the Add Torrent window. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -59,17 +52,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/x-bittorrent" />
             </intent-filter>
-            <!-- "Open with": web links open in the built-in browser. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-            </intent-filter>
         </activity>
 
-        <!-- Links shared from Chrome and other apps: the download window pops up over the app you shared from. -->
+        <!-- The download pop-up: shared links, browser hand-overs, file links opened with Nexonic and QR links from the
+             desktop app open a small window over the app you are in. Web pages, torrents and the rest go on to the full
+             app (MainActivity), which still handles them when they are forwarded. -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
@@ -85,7 +72,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
             <!-- Browsers with an external download manager setting (Vivaldi, Quetta and others) hand downloads over as
-                 typed web links. Untyped links still open in the built-in browser. -->
+                 typed web links. -->
             <intent-filter android:label="@string/share_download">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -93,6 +80,21 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:mimeType="*/*" />
+            </intent-filter>
+            <!-- "Open with": a link to a file gets the pop-up, a web page opens in the built-in browser. -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+            <!-- nexonic://add?url=… links, for example from a QR code shown by the desktop app. -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nexonic" android:host="add" />
             </intent-filter>
         </activity>
 
