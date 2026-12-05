@@ -22,7 +22,7 @@ X, TikTok and 1,000+ sites on desktop and Android.
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16392/badge)](https://www.bestpractices.dev/projects/16392)
 [![Website](https://img.shields.io/badge/website-nexonictechnologies.com-4f46e5)](https://nexonictechnologies.com/project/ndm/)
 
-**[Official website](https://nexonictechnologies.com/project/ndm/)** · **[Tiếng Việt](README.vi.md)** · **[Download](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest)** · **[User guide](docs/HELP.md)** · **[What's new](CHANGELOG.md)** · **[Contact us](https://nexonictechnologies.com/contact/)**
+**[Official website](https://nexonictechnologies.com/project/ndm/)** · **[Tiếng Việt](README.vi.md)** · **[Download](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest)** · **[User guide](docs/HELP.md)** · **[What's new](CHANGELOG.md)** · **[Contact us](https://nexonictechnologies.com/contact/)** · **[Guides](https://nexonictechnologies.com/project/ndm/#guides)**
 
 <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/mac-main.png" alt="Nexonic Download Manager on macOS" width="880">
 
