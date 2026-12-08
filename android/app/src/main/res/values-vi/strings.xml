@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name" translatable="false">Nexonic</string>
     <string name="share_download">Tải xuống bằng Nexonic</string>
+    <string name="widget_description" translatable="false">Tốc độ tải xuống, Tạm dừng tất cả và Thêm liên kết đã sao chép</string>
+    <string name="widget_pause_all" translatable="false">Tạm dừng tất cả</string>
+    <string name="widget_add_copied" translatable="false">Thêm liên kết đã sao chép</string>
 </resources>
