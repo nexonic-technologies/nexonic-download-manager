@@ -15,6 +15,15 @@ _RESERVED_IG = ('p', 'reel', 'reels', 'tv', 'stories', 'explore', 'accounts', 'd
                 'api', 'graphql', 'web', 'challenge', 'emails', 'session', 'privacy', 'terms')
 
 
+
+def _json_text(text):
+    """A JSON string's text; the raw text when the 200-character cut ended inside an escape (a lone \\ or \\u12)."""
+    try:
+        return json.loads(f'"{text}"')
+    except ValueError:
+        return text
+
+
 def _title(text, fallback):
     text = re.sub(r'\s+', ' ', text or '').strip()
     return (text[:120] + '…') if len(text) > 120 else (text or fallback)
@@ -168,7 +177,7 @@ class NexonicFacebookPageIE(InfoExtractor):
                 if vid not in found:
                     found.append(vid)
             for vid, t in re.findall(r'"video_id":"(\d{8,})".{0,400}?"title":\{"text":"([^"]{1,200})"', html):
-                titles.setdefault(vid, json.loads(f'"{t}"'))
+                titles.setdefault(vid, _json_text(t))
         if not found:
             raise ExtractorError(N + 'Facebook did not show any videos of this page to a visitor who is not signed in. '
                                  'Nexonic does not sign in, so it cannot list them.', expected=True)

@@ -121,7 +121,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 /** Links on a page (only inside the selection when there is one). */
 async function pageLinks(tabId, selectionOnly) {
-  const [result] = await chrome.scripting.executeScript({
+  // Browser pages and the extension store can't be read by extensions: no links there, instead of an error.
+  let result;
+  try {
+    [result] = await chrome.scripting.executeScript({
     target: { tabId },
     args: [selectionOnly],
     func: (onlySelected) => {
@@ -130,7 +133,10 @@ async function pageLinks(tabId, selectionOnly) {
       const keep = onlySelected && sel && sel.rangeCount ? anchors.filter((a) => sel.containsNode(a, true)) : anchors;
       return keep.map((a) => a.href);
     },
-  });
+    });
+  } catch (e) {
+    return [];
+  }
   return (result && result.result) || [];
 }
 

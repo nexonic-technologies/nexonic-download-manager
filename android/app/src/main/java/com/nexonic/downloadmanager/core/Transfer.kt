@@ -90,7 +90,9 @@ object Http {
                 val location = conn.getHeaderField("Location")
                 conn.disconnect()
                 if (location.isNullOrEmpty()) throw IOException("Redirect without a location")
-                current = URI(current).resolve(location.trim().replace(" ", "%20")).toString()
+                // A malformed Location (brackets, bad %-escapes) is a network error like any other, not a crash.
+                current = runCatching { URI(current).resolve(location.trim().replace(" ", "%20")).toString() }
+                    .getOrElse { throw IOException("The server sent an invalid redirect") }
                 return@repeat
             }
             return conn

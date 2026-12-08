@@ -49,7 +49,9 @@ Invoke-RestMethod http://127.0.0.1:47812/v1/downloads -Method Post -Headers $h -
 ## Remote access (optional)
 
 Options → Remote (and the `nexonic-server` program) serves the same endpoints to other devices on the local network,
-at `http://<computer's address>:47813/v1/…`, with the pairing key instead of the API key. See [SERVER.md](SERVER.md).
+at `http://<computer's address>:47813/v1/…`, with the pairing key instead of the API key. See [SERVER.md](SERVER.md). One difference: a remote
+`POST /v1/downloads` can't choose the `folder` (it answers 403), so files always go to the app's own download folder,
+as on the Mac.
 
 ## MCP server (optional)
 

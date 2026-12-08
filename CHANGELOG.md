@@ -1,3 +1,23 @@
+## 0.38.1
+
+- **Remote control can't choose the folder (Windows, Linux).** A download added from a phone or another computer
+  (Options → Remote, `nexonic-server`) always goes to the app's own folder, as on the Mac; a `folder` from another
+  device is refused. Scripts on the same computer can still choose one. With the shared key, a folder such as Startup
+  could otherwise have been chosen.
+- **Torrent engine checks every task name.** Restoring a torrent now accepts only letters, digits, `-` and `_` as its
+  name, like adding one, so a name with `../` can't read files outside the engine's folder. File lists are read with
+  bounds checks, peer ports must be 1–65535, new torrents accept web or UDP trackers only, and saving the engine state
+  retries after interruptions and removes its temporary file when it fails.
+- **Unpacking counts what it really writes.** The 64 GB limit now counts the bytes actually unpacked, not the sizes an
+  archive claims, and the size total can't overflow. A ZIP with the same name twice keeps the first file instead of
+  stopping, an odd split-RAR name no longer stops the check, and a .tar file is always closed.
+- **Fixes:** the MCP server answers fields of the wrong type with an error instead of stopping; a malformed
+  redirect on Android is a normal network error; the browser button keeps working on pages with a broken link, and
+  "Download all links" on a browser page extensions can't read finds none instead of failing; a Facebook title cut
+  in the middle of an escape no longer stops the list; the local API refuses a Content-Length that isn't a number; the
+  iPhone's speed is never negative after a retry; the video engine's private options file (cookies, login) is
+  readable only by you from the moment it's created (Linux).
+
 ## 0.38.0
 
 - **"Can this resume?" before you start (Windows, Linux).** The Add window shows the size with **can resume** or

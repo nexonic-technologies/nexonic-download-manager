@@ -137,7 +137,10 @@ public sealed class LocalApi : IDisposable
             if (colon <= 0) return null;
             headers[line[..colon].Trim()] = line[(colon + 1)..].Trim();
         }
-        var length = headers.TryGetValue("Content-Length", out var cl) && int.TryParse(cl, out var l) ? l : 0;
+        // A Content-Length that isn't a plain number is a bad request, never "no body".
+        var length = 0;
+        if (headers.TryGetValue("Content-Length", out var cl)
+            && !int.TryParse(cl, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out length)) return null;
         if (length < 0 || length > MaxBody || headers.ContainsKey("Transfer-Encoding")) return null;
         var start = headerEnd + 4;
         while (filled - start < length)
@@ -193,8 +196,9 @@ public sealed class LocalApi : IDisposable
         error = r.Error,
     };
 
-    /// <summary>The API's endpoints. Runs on the UI thread.</summary>
-    public static (int Status, object Body) Route(string method, string rawPath, string body, IDownloadControl c)
+    /// <summary>The API's endpoints. Runs on the UI thread. <paramref name="remote"/>: the request came from another device
+    /// (Options → Remote), which may not choose where files are saved.</summary>
+    public static (int Status, object Body) Route(string method, string rawPath, string body, IDownloadControl c, bool remote = false)
     {
         var path = rawPath.Split('?')[0].TrimEnd('/');
         var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -217,7 +221,7 @@ public sealed class LocalApi : IDisposable
             case ("downloads", 2, "GET"):
                 return (200, c.AllDownloads().Select(r => Describe(r, c.QueueName)).ToList());
             case ("downloads", 2, "POST"):
-                return Add(body, c);
+                return Add(body, c, remote);
             case ("downloads", 3, "GET"):
                 return hasId && c.AllDownloads().FirstOrDefault(r => r.Id == id) is { } one ? (200, Describe(one, c.QueueName)) : (404, Error("No such download"));
             case ("downloads", 3, "DELETE"):
@@ -238,7 +242,7 @@ public sealed class LocalApi : IDisposable
         }
     }
 
-    static (int, object) Add(string body, IDownloadControl c)
+    static (int, object) Add(string body, IDownloadControl c, bool remote = false)
     {
         JsonNode? node;
         try { node = JsonNode.Parse(body); }
@@ -252,6 +256,9 @@ public sealed class LocalApi : IDisposable
         if (urls.Count > MaxLinks) return (413, Error($"At most {MaxLinks} links per request"));
         if (urls.Any(u => !new DownloadJob(u.Trim()).IsValid)) return (400, Error("Only http and https links can be added"));
         var folder = Text("folder");
+        // From a phone or another computer on the network (plain HTTP, one shared key): files always go to the usual
+        // folder, as on the Mac, so a leaked key can't drop files into startup or other system folders.
+        if (remote && o.ContainsKey("folder")) return (403, Error("The folder can only be chosen on this computer"));
         if (folder != null && (!Path.IsPathFullyQualified(folder) || folder.Split('/', '\\').Contains(".."))) return (400, Error("folder must be a full path"));
         var fileName = Text("fileName");
         if (fileName != null && (urls.Count != 1 || FileNames.Sanitize(fileName) != fileName)) return (400, Error("fileName works with one link and must be a plain file name"));

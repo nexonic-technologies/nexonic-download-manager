@@ -28,6 +28,7 @@
 #include <chrono>
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <functional>
 #include <cstdlib>
@@ -103,15 +104,21 @@ void atomic_write(fs::path const& p, std::vector<char> const& bytes) {
     std::size_t done = 0;
     while (done < bytes.size()) {
         auto n = ::write(fd, bytes.data() + done, bytes.size() - done);
-        if (n <= 0) { ::close(fd); throw std::runtime_error("Cannot save torrent state"); }
+        if (n < 0 && errno == EINTR) continue;  // interrupted by a signal: write the rest
+        if (n <= 0) { ::close(fd); ::unlink(temp.c_str()); throw std::runtime_error("Cannot save torrent state"); }
         done += std::size_t(n);
     }
-    ::fsync(fd); ::close(fd);
-    fs::rename(temp, p);
+    while (::fsync(fd) != 0 && errno == EINTR) {}
+    ::close(fd);
+    std::error_code moved; fs::rename(temp, p, moved);
+    if (moved) { ::unlink(temp.c_str()); throw std::runtime_error("Cannot save torrent state"); }
 #else
-    { std::ofstream out(temp, std::ios::binary | std::ios::trunc); out.write(bytes.data(), std::streamsize(bytes.size())); if (!out.good()) throw std::runtime_error("Cannot save torrent state"); }
-    if (!MoveFileExW(temp.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+    { std::ofstream out(temp, std::ios::binary | std::ios::trunc); out.write(bytes.data(), std::streamsize(bytes.size()));
+      if (!out.good()) { out.close(); std::error_code ignored; fs::remove(temp, ignored); throw std::runtime_error("Cannot save torrent state"); } }
+    if (!MoveFileExW(temp.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        std::error_code ignored; fs::remove(temp, ignored);
         throw std::runtime_error("Cannot replace torrent checkpoint");
+    }
 #endif
 }
 void atomic_json(fs::path const& p, json const& value) { auto s = value.dump(); atomic_write(p, {s.begin(), s.end()}); }
@@ -304,8 +311,13 @@ struct Engine {
         }
         if (filtered) session.set_ip_filter(filter);
     }
-    fs::path manifest(std::string const& id) const { return state / ("torrent-" + id + ".json"); }
-    fs::path checkpoint(std::string const& id) const { return state / ("torrent-" + id + ".resume"); }
+    /// Task ids become file names in the state folder: letters, digits, '-' and '_' only, so "../" can never escape it.
+    static std::string const& valid_id(std::string const& id) {
+        if (id.empty() || id.size() > 80 || !std::all_of(id.begin(),id.end(),[](unsigned char c){return std::isalnum(c) || c == '-' || c == '_';})) throw std::runtime_error("Invalid torrent task ID");
+        return id;
+    }
+    fs::path manifest(std::string const& id) const { return state / ("torrent-" + valid_id(id) + ".json"); }
+    fs::path checkpoint(std::string const& id) const { return state / ("torrent-" + valid_id(id) + ".resume"); }
     void persist(Job const& j) {
         if (j.preview) return;
         json p = json::array(); for (auto value : j.selection) p.push_back(int(static_cast<std::uint8_t>(value)));
@@ -364,7 +376,7 @@ struct Engine {
                     j.verifying = false; j.notified_check = false;
                     if (s.is_finished) {
                         auto ti = j.handle.torrent_file(); safe_payload(j.destination, *ti); j.hashes = json::object();
-                        for (auto index : ti->files().file_range()) if (j.selection[static_cast<std::size_t>(static_cast<int>(index))] != lt::dont_download && !bool(ti->files().file_flags(index) & lt::file_storage::flag_pad_file)) {
+                        for (auto index : ti->files().file_range()) if (wanted(j, static_cast<std::size_t>(static_cast<int>(index))) && !bool(ti->files().file_flags(index) & lt::file_storage::flag_pad_file)) {
                             auto relative = ti->files().file_path(index); auto path = j.destination / fs::u8path(relative);
                             if (ti->files().file_size(index) == 0 && !fs::exists(path)) { fs::create_directories(path.parent_path()); std::ofstream empty(path); }
                             j.hashes[fs::u8path(relative).generic_u8string()] = digest_file(path);
@@ -383,6 +395,10 @@ struct Engine {
             } catch (std::exception const& e) { j.error = e.what(); j.running = false; j.handle.pause(); }
         }
     }
+    // File lists from libtorrent and the saved selection are read with bounds checks: a short list never reads past its end.
+    static std::int64_t at(std::vector<std::int64_t> const& progress, std::size_t i) { return i < progress.size() ? progress[i] : 0; }
+    static int priority(Job const& j, std::size_t i) { return i < j.selection.size() ? int(static_cast<std::uint8_t>(j.selection[i])) : 4; }
+    static bool wanted(Job const& j, std::size_t i) { return i >= j.selection.size() || j.selection[i] != lt::dont_download; }
     json snapshot(Job& j) {
         auto s = j.handle.status(); auto ti = j.handle.torrent_file();
         std::string status = !j.error.empty() ? "failed" : j.preview ? (s.has_metadata ? "preview" : "metadata")
@@ -400,7 +416,7 @@ struct Engine {
             result["metainfo"] = j.metainfo.empty() ? "" : encode(j.metainfo);
             result["files"] = json::array(); auto progress = j.handle.file_progress();
             for (auto index : ti->files().file_range()) result["files"].push_back({{"index",int(index)}, {"path",fs::u8path(ti->files().file_path(index)).generic_u8string()}, {"size",ti->files().file_size(index)},
-                {"received",progress[static_cast<std::size_t>(static_cast<int>(index))]},{"priority",j.selection.empty() ? 4 : int(static_cast<std::uint8_t>(j.selection[static_cast<std::size_t>(static_cast<int>(index))]))}, {"pad",bool(ti->files().file_flags(index) & lt::file_storage::flag_pad_file)}});
+                {"received",at(progress, static_cast<std::size_t>(static_cast<int>(index)))},{"priority",priority(j, static_cast<std::size_t>(static_cast<int>(index)))}, {"pad",bool(ti->files().file_flags(index) & lt::file_storage::flag_pad_file)}});
         }
         result["trackers"] = json::array(); result["tracker_status"] = json::array();
         for (auto const& t : j.handle.trackers()) {
@@ -434,8 +450,7 @@ struct Engine {
         return result;
     }
     void add(json const& request) {
-        auto id = request.at("id").get<std::string>();
-        if (id.empty() || id.size() > 80 || !std::all_of(id.begin(),id.end(),[](unsigned char c){return std::isalnum(c) || c == '-' || c == '_';})) throw std::runtime_error("Invalid torrent task ID");
+        auto id = valid_id(request.at("id").get<std::string>());
         if (jobs.count(id)) throw std::runtime_error("Torrent task already exists");
         Job j; j.id = id; j.source = request.value("source", ""); j.preview = request.value("preview", true);
         j.destination = j.preview ? state / ("preview-" + id) : fs::u8path(request.at("destination").get<std::string>());
@@ -492,7 +507,7 @@ struct Engine {
         pump(); auto action = r.at("action").get<std::string>();
         if (action == "add") { add(r); return snapshot(job(r)); }
         if (action == "restore") {
-            auto value = read_file(manifest(r.at("id").get<std::string>()),MAX_REQUEST); auto saved = json::parse(value.begin(),value.end()); saved["preview"] = false; add(saved); return snapshot(job(saved));
+            auto value = read_file(manifest(valid_id(r.at("id").get<std::string>())),MAX_REQUEST); auto saved = json::parse(value.begin(),value.end()); saved["preview"] = false; add(saved); return snapshot(job(saved));
         }
         if (action == "list") { json list = json::array(); for (auto& [id,j] : jobs) list.push_back(snapshot(j)); return {{"jobs",list},{"listen_port",listen_loopback ? listen_loopback : listen_v4 ? listen_v4 : session.listen_port()},{"listen_error",listen_error}}; }
         if (action == "status") return snapshot(job(r));
@@ -504,8 +519,14 @@ struct Engine {
             auto& j = job(r); session.remove_torrent(j.handle); std::error_code ignored;
             fs::remove(manifest(j.id),ignored); fs::remove(checkpoint(j.id),ignored); jobs.erase(j.id); return {{"removed",true}};
         }
-        if (action == "connect_peer") { if (!allow_local) throw std::runtime_error("Direct peers require explicit local-peer opt-in"); auto& j = job(r); j.handle.connect_peer({lt::make_address(r.value("address","127.0.0.1")),static_cast<unsigned short>(r.at("port").get<int>())}); return snapshot(j); }
+        if (action == "connect_peer") { if (!allow_local) throw std::runtime_error("Direct peers require explicit local-peer opt-in"); auto& j = job(r); auto port = r.at("port").get<int>(); if (port < 1 || port > 65535) throw std::runtime_error("Invalid peer port"); j.handle.connect_peer({lt::make_address(r.value("address","127.0.0.1")),static_cast<unsigned short>(port)}); return snapshot(j); }
         if (action == "create_torrent") {
+            // Trackers are checked like configure's: web or UDP addresses only, at most 128.
+            std::vector<std::string> trackers;
+            if (r.contains("trackers")) {
+                if (!r["trackers"].is_array() || r["trackers"].size() > 128) throw std::runtime_error("Too many trackers");
+                for (auto const& tracker : r["trackers"]) { auto value = tracker.get<std::string>(); if (value.size() > 4096 || !(value.rfind("https://",0)==0 || value.rfind("http://",0)==0 || value.rfind("udp://",0)==0)) throw std::runtime_error("Tracker must use HTTP, HTTPS or UDP"); trackers.push_back(value); }
+            }
             fs::path path = fs::u8path(r.at("path").get<std::string>()); if (!path.is_absolute() || fs::is_symlink(fs::symlink_status(path))) throw std::runtime_error("Choose a regular local file or folder");
             lt::file_storage files;
             lt::add_files(files,path.u8string(), [](std::string const& candidate) { if (fs::is_symlink(fs::symlink_status(fs::u8path(candidate)))) throw std::runtime_error("Do not create torrents from symbolic links"); return true; });
@@ -514,7 +535,7 @@ struct Engine {
             auto flags = format == "v1" ? lt::create_torrent::v1_only : format == "v2" ? lt::create_torrent::v2_only : lt::create_flags_t{};
             if (format != "v1" && format != "v2" && format != "hybrid") throw std::runtime_error("Choose v1, v2 or hybrid torrent format");
             lt::create_torrent creator(files,0,flags);
-            if (r.contains("trackers")) for (auto const& tracker : r["trackers"]) creator.add_tracker(tracker.get<std::string>());
+            for (auto const& value : trackers) creator.add_tracker(value);
             lt::error_code ec; lt::set_piece_hashes(creator,path.parent_path().u8string(),ec); if (ec) throw std::runtime_error(ec.message());
             std::vector<char> bytes; lt::bencode(std::back_inserter(bytes),creator.generate()); torrent_info(bytes);
             return {{"metainfo",encode(bytes)}};
@@ -559,7 +580,7 @@ char* owned(json const& value) { auto data = value.dump(-1,' ',false,json::error
 thread_local std::string last_error;
 }
 extern "C" {
-void* ndm_torrent_create(char const* config) { try { return new Engine(json::parse(config)); } catch (std::exception const& e) { last_error=e.what(); return nullptr; } catch (...) { last_error="Native torrent initialization failed"; return nullptr; } }
+void* ndm_torrent_create(char const* config) { try { if (!config) throw std::runtime_error("Torrent engine settings are missing"); return new Engine(json::parse(config)); } catch (std::exception const& e) { last_error=e.what(); return nullptr; } catch (...) { last_error="Native torrent initialization failed"; return nullptr; } }
 char* ndm_torrent_call(void* context, char const* request) {
     try {
         if (!context) throw std::runtime_error(last_error.empty()?"Torrent engine is unavailable":last_error);

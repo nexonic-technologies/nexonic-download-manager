@@ -322,8 +322,10 @@ public static class SiteVideo
         if (config.Length == 0) return null;
         Directory.CreateDirectory(AppPaths.Parts);
         var path = Path.Combine(AppPaths.Parts, $"engine-{Guid.NewGuid():N}.conf");
-        File.WriteAllText(path, config);
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        // Created readable by this user only from the first byte (no moment when others could read the cookie).
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        using (var w = new StreamWriter(new FileStream(path, options))) w.Write(config);
         return path;
     }
 
