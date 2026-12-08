@@ -45,8 +45,10 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
     public async Task<JsonObject?> HandleAsync(JsonObject message, CancellationToken ct = default)
     {
         var id = message["id"]?.DeepClone();
-        var method = message["method"]?.GetValue<string>() ?? "";
         if (id == null) return null;
+        // Fields of the wrong type (a number for "method", say) are an invalid request, never a crash of the server.
+        if (!TryText(message["method"], out var method))
+            return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["error"] = new JsonObject { ["code"] = -32600, ["message"] = "Invalid Request" } };
         JsonObject Result(JsonNode result) => new() { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
         JsonObject Fail(int code, string text) => new() { ["jsonrpc"] = "2.0", ["id"] = id, ["error"] = new JsonObject { ["code"] = code, ["message"] = text } };
         switch (method)
@@ -60,13 +62,22 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
             case "ping": return Result(new JsonObject());
             case "tools/list": return Result(new JsonObject { ["tools"] = Tools() });
             case "tools/call":
-                var name = message["params"]?["name"]?.GetValue<string>() ?? "";
-                var args = message["params"]?["arguments"] as JsonObject ?? new JsonObject();
+                var p = message["params"] as JsonObject;
+                if (!TryText(p?["name"], out var name)) return Fail(-32602, "Invalid params: name must be text");
+                var args = p?["arguments"] as JsonObject ?? new JsonObject();
                 try { return Result(Text(await CallAsync(name, args, ct), false)); }
                 catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TaskCanceledException or JsonException)
                 { return Result(Text(e.Message, true)); }
             default: return Fail(-32601, "Unknown method");
         }
+    }
+
+    /// <summary>A JSON string's value; missing counts as "", any other type as invalid.</summary>
+    static bool TryText(JsonNode? node, out string text)
+    {
+        text = "";
+        if (node == null) return true;
+        return node is JsonValue v && v.TryGetValue(out text!);
     }
 
     static JsonObject Text(string text, bool error) => new()
@@ -76,7 +87,7 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
 
     async Task<string> CallAsync(string name, JsonObject a, CancellationToken ct)
     {
-        string Arg(string key) => a[key]?.GetValue<string>()?.Trim() ?? "";
+        string Arg(string key) => TryText(a[key], out var v) ? v.Trim() : throw new InvalidOperationException($"{key} must be text.");
         if (name == "add_download")
         {
             var url = Arg("url");
@@ -118,7 +129,7 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
             if (line.Trim().Length == 0) continue;
             JsonObject? reply;
             try { reply = JsonNode.Parse(line) is JsonObject m ? await HandleAsync(m, ct) : null; }
-            catch (JsonException) { reply = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = null, ["error"] = new JsonObject { ["code"] = -32700, ["message"] = "Parse error" } }; }
+            catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException) { reply = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = null, ["error"] = new JsonObject { ["code"] = -32700, ["message"] = "Parse error" } }; }
             if (reply == null) continue;
             await output.WriteLineAsync(reply.ToJsonString());
             await output.FlushAsync(ct);

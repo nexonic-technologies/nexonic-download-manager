@@ -100,12 +100,17 @@
   const onVideoSite = SITES.test(location.hostname);
   const POST = /\/(watch|shorts|reel|reels|p|tv|videos?|status|post|clip)\b|\/v\//i;
 
+  function safeUrl(href) {
+    try { return new URL(href, location.href); } catch (e) { return null; }
+  }
+
   /** The link of the post a player belongs to (feeds show many videos on one page). */
   function postLink(el) {
     if (/\/(watch|shorts|reel|p|status|videos?)\b/i.test(location.pathname)) return location.href;
     for (let n = el, i = 0; n && i < 25; n = n.parentElement, i++) {
-      const a = n.querySelector && [...n.querySelectorAll("a[href]")].find((x) => POST.test(new URL(x.href, location.href).pathname));
-      if (a) return new URL(a.href, location.href).href;
+      // One malformed href on the page must not stop the button: such links are skipped.
+      const a = n.querySelector && [...n.querySelectorAll("a[href]")].find((x) => { const u = safeUrl(x.href); return !!u && POST.test(u.pathname); });
+      if (a) return safeUrl(a.href).href;
     }
     return location.href;
   }

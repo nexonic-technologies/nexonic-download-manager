@@ -95,7 +95,7 @@ public sealed class RemoteAccess : IDisposable
             }
             else
             {
-                var (s, body) = await onUi(() => LocalApi.Route(req.Method, req.Path, req.Body, control));
+                var (s, body) = await onUi(() => LocalApi.Route(req.Method, req.Path, req.Body, control, remote: true));
                 (status, payload) = (s, Json(body));
             }
         }

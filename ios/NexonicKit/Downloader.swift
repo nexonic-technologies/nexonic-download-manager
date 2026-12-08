@@ -103,7 +103,8 @@ public final class Downloader: NSObject, URLSessionDownloadDelegate {
         let last = samples[id]
         var save = false
         if last == nil || now.timeIntervalSince(last!.time) >= 0.8 {
-            if let last { speeds[id] = Int64(Double(totalBytesWritten - last.bytes) / now.timeIntervalSince(last.time)) }
+            // A retry starts the count again from 0: never a negative speed.
+            if let last { speeds[id] = Int64(Double(max(0, totalBytesWritten - last.bytes)) / now.timeIntervalSince(last.time)) }
             samples[id] = (now, totalBytesWritten)
             save = true
         }

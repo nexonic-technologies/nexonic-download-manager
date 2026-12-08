@@ -32,6 +32,42 @@ public sealed class ArchiveTests
     }
 
     [Fact]
+    public void AZipWithTheSameNameTwiceKeepsTheFirstAndDoesNotFail()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ndm-zip-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var zip = Path.Combine(dir, "Twice.zip");
+            using (var a = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                using (var w = new StreamWriter(a.CreateEntry("same.txt").Open())) w.Write("first");
+                using (var w = new StreamWriter(a.CreateEntry("same.txt").Open())) w.Write("second");
+            }
+            var folder = Archives.ExtractZip(zip);
+            Assert.Equal("first", File.ReadAllText(Path.Combine(folder, "same.txt")));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void AnOverlongRarPartNumberIsNotTheFirstPart()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "ndm-rar-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var odd = Path.Combine(dir, "set.part99999999999999999999.rar");
+            var first = Path.Combine(dir, "set.part1.rar");
+            File.WriteAllText(odd, "");
+            File.WriteAllText(first, "");
+            Assert.False(Archives.IsArchive(odd));  // no crash on a number too long to read
+            Assert.True(Archives.IsArchive(first));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public void NewSettingsDefaultToToolbarShownAndUnzipOff()
     {
         var s = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}")!;

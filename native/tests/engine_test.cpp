@@ -123,6 +123,12 @@ int main() {
         context=std::make_unique<Context>(base/"download-state");
         auto restored=context->call({{"action","restore"},{"id","payload"}});
         require(restored["files"][selected]["priority"]==7 && restored["files"][1-selected]["priority"]==0,"Priorities lost after restart");
+        // A task id becomes a file name in the state folder: "../" must never read outside it.
+        for (auto bad : {"../../escape", "..", "a/b", ""})
+            require(context->call({{"action","restore"},{"id",bad}},false).value("error",std::string())=="Invalid torrent task ID","Restore accepted a path as task ID");
+        require(context->call({{"action","connect_peer"},{"id","payload"},{"port",70000}},false).value("error",std::string())=="Invalid peer port","Out-of-range peer port accepted");
+        require(context->call({{"action","create_torrent"},{"path",(seed_tree/"selected.bin").u8string()},{"trackers",{"file:///etc/passwd"}}},false).value("error",std::string())=="Tracker must use HTTP, HTTPS or UDP","Bad tracker accepted");
+        require(ndm_torrent_create(nullptr)==nullptr,"Missing settings were accepted");
         auto tuned=context->call({{"action","configure"},{"id","payload"},{"download_limit",0},{"trackers",{"http://127.0.0.1:9/announce"}},{"max_connections",40},{"max_uploads",4},{"sequential",true}});
         require(tuned["max_connections"]==40 && tuned["max_uploads"]==4 && tuned["sequential"]==true,"Connection settings were not applied");
         require(tuned["tracker_status"].size()==1 && tuned["piece_count"].get<int>()>0 && tuned.contains("connections") && tuned["piece_map"].is_array(),"Torrent details are missing");
