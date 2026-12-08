@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.38.1
+# Nexonic Download Manager 0.38.2
 
-A security and robustness release: the remote control on Windows and Linux can no longer choose where files are saved, the torrent engine checks every task name and list it reads, unpacking counts the bytes really written, and several rare crashes are fixed.
+Nexonic can now start with your computer: on Windows and Linux it opens quietly in the tray so downloads and queues carry on, and on the Mac it joins your Login Items.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

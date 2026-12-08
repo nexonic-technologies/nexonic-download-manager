@@ -198,6 +198,36 @@ public sealed class Integration
         catch { }
     }
 
+    /// <summary>The program that opens the app: the AppImage file itself (its contents move every start), else the app.</summary>
+    public string AppCommand => appImage ?? Environment.ProcessPath ?? Path.Combine(appDir, "NexonicDownloadManager");
+
+    /// <summary>The desktop's autostart entry (freedesktop.org Autostart): Options → General → Start with the computer.</summary>
+    public string AutostartFile => Path.Combine(configHome, "autostart", AppId + ".desktop");
+
+    /// <summary>Adds or removes the autostart entry; it opens the app in the tray (--startup).</summary>
+    public void SetAutostart(bool on)
+    {
+        try
+        {
+            if (!on) { Delete(AutostartFile); return; }
+            var text = AutostartEntry(AppCommand);
+            if (File.Exists(AutostartFile) && File.ReadAllText(AutostartFile) == text) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(AutostartFile)!);
+            WriteAtomic(AutostartFile, text, executable: false);
+        }
+        catch { /* a read-only home: the option just has no effect */ }
+    }
+
+    public static string AutostartEntry(string exec) =>
+        "[Desktop Entry]\n" +
+        "Type=Application\n" +
+        "Name=Nexonic Download Manager\n" +
+        "Comment=Opens in the tray so downloads and queues continue\n" +
+        $"Exec={EscapeExec(exec)} --startup\n" +
+        $"Icon={AppId}\n" +
+        "Terminal=false\n" +
+        "X-GNOME-Autostart-enabled=true\n";
+
     /// <summary>The app menu entry. Links can be opened with the app (Open With), from the command line or another program.</summary>
     public static string DesktopEntry(string exec) =>
         "[Desktop Entry]\n" +

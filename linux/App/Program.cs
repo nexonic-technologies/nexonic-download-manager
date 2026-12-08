@@ -36,6 +36,7 @@ static class Program
         App.Single = single;
         ApplyInterfaceScale();
         App.StartedForInbox = args.Contains("--inbox");
+        App.StartedAtLogin = args.Contains("--startup");
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
     }
 

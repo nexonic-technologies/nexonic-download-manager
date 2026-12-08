@@ -24,6 +24,8 @@ struct SettingsView: View {
     @AppStorage(MissingFiles.removeOnStartKey) private var removeMissingOnStart = false
     @State private var missingMessage = ""
     @AppStorage(AppDelegate.menuBarOnlyKey) private var menuBarOnly = true
+    /// Settings → General → Open at login: read from macOS's Login Items, which keeps the real setting.
+    @State private var openAtLogin = LoginItem.isOn
     @State private var dataFolder = AppPaths.support.path
     @State private var dataMessage = DataLocation.pending(AppPaths.usual).map { "Moves to \($0) the next time the app starts." } ?? DataLocation.lastProblem ?? ""
     private static let fontFamilies = NSFontManager.shared.availableFontFamilies.sorted()
@@ -115,6 +117,9 @@ struct SettingsView: View {
                 Toggle("Keep Nexonic in the menu bar when its window is closed (no Dock icon)", isOn: $menuBarOnly)
                     .onChange(of: menuBarOnly) { _ in AppDelegate.updateDockIcon() }
                     .help("Downloads keep running; open the window again from the menu bar icon.")
+                Toggle("Open at login (downloads and queues continue after a restart)", isOn: $openAtLogin)
+                    .onChange(of: openAtLogin) { on in if !LoginItem.set(on) { openAtLogin = LoginItem.isOn } }
+                    .help("Adds Nexonic to System Settings → General → Login Items.")
                 Toggle("Notifications", isOn: $manager.settings.notifications)
                 HStack {
                     Toggle("Check for updates when the app opens", isOn: $manager.settings.checkForUpdates)

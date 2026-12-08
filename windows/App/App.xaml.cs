@@ -47,7 +47,8 @@ public partial class App : Application
         Translate.Install();
         window = new MainWindow(manager);
         // Started by the browser helper: stay in the tray unless the user wants the window for browser downloads.
-        if (!e.Args.Contains("--inbox") || manager.Settings.BringToFrontOnBrowserDownload) window.Show();
+        // Started with Windows (Options → General): only the tray icon, downloads continue in the background.
+        if (!e.Args.Contains("--startup") && (!e.Args.Contains("--inbox") || manager.Settings.BringToFrontOnBrowserDownload)) window.Show();
         manager.DownloadDialogRequested += job => DownloadWindows.ShowInfo(manager, job);
         manager.TorrentRequested += source => { ShowWindow(); Dialogs.Torrent(window!, manager, source, DownloadQueue.MainId); };
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(manager.CollectTorrents));
