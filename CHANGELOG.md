@@ -1,3 +1,15 @@
+## 0.40.0
+
+- **Converter on the Mac.** The same converter as on Windows and Linux: right-click finished downloads → **Convert**,
+  or open **Converter** in the sidebar, the toolbar or Tasks → Converter… (⇧⌘E). Video, sound and picture formats,
+  editing (resize, crop, turn, speed, fades, volume, watermark, subtitles, target size), join, replace the sound,
+  pictures from a video, and PDF merge, split, pick pages, to text, Word or Excel, pictures to PDF and each page as a
+  picture. H.264 and H.265 come from the Mac's own encoder; text and subtitles are drawn by the Mac. The old Video
+  Tools menu is replaced by Convert.
+- **About window:** the Nexonic logo comes alive: it floats, catches a light sweep, leans towards the pointer and spins
+  with a ripple when clicked. It stays still when Reduce Motion is on.
+- **CI storage:** build artifacts are kept for 3 days instead of 90 (release downloads are unaffected).
+
 ## 0.39.0
 
 - **Converter (Windows and Linux).** Right-click a finished download → **Convert** and pick a format, or open the new

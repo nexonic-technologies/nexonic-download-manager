@@ -130,12 +130,14 @@ jobs:
         with:
           name: ffmpeg-windows
           path: .ffmpeg-cache/windows
+          retention-days: 3
       - name: Video engine for Windows
         run: bash scripts/fetch-video-tools.sh windows .tools-cache/windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tools-windows
           path: .tools-cache/windows
+          retention-days: 3
   ios:
     # Unsigned iPhone and iPad app for people who sideload (AltStore, Sideloadly). It never blocks a release.
     permissions:

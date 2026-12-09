@@ -59,3 +59,4 @@ jobs:
         with:
           name: torrent-native-${{ matrix.target }}
           path: .native-cache/sdk/${{ matrix.target }}
+          retention-days: 3

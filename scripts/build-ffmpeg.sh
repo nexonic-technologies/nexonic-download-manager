@@ -48,7 +48,7 @@ build() { # $1 = folder, rest = extra configure flags
 # any of them can be converted.
 CONVERT=(
   --enable-zlib --enable-libmp3lame --enable-libvpx --enable-libwebp
-  --enable-demuxer=avi,asf,flac,mpegps,mpegvideo,image2,gif,ico,aiff,ac3,eac3,image_png_pipe,image_jpeg_pipe,image_bmp_pipe,image_webp_pipe,image_tiff_pipe
+  --enable-demuxer=avi,asf,flac,mpegps,mpegvideo,image2,gif,ico,aiff,ac3,eac3,concat,image_png_pipe,image_jpeg_pipe,image_bmp_pipe,image_webp_pipe,image_tiff_pipe
   --enable-muxer=gif,image2,wav,flac,ico,webp,avi,asf,tgp,flv,aiff,ac3
   --enable-decoder=mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vc1,mpeg1video,mpeg2video,h263,mjpeg,png,bmp,gif,webp,tiff,theora
   --enable-decoder=flac,alac,mp1,mp2,wmav1,wmav2,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8,pcm_s16be,pcm_mulaw,pcm_alaw,adpcm_ms,adpcm_ima_wav

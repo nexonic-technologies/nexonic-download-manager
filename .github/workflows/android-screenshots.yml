@@ -54,6 +54,7 @@ jobs:
         with:
           name: shots-android
           path: shots/*.png
+          retention-days: 3
       - name: Save to the screenshots branch
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: bash scripts/publish-screenshots.sh shots "Android screenshots" 'android-*.png'

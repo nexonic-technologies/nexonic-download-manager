@@ -7,7 +7,7 @@ import SwiftUI
 enum MainAction: Equatable {
     case addURL, addTorrent, batch, feeds, grabber, linkGrabber, diagnostics, scheduler, importList
     case resume, stop, stopAll, resumeAll, delete, deleteCompleted, selectAll
-    case startQueue, stopQueue, properties, showInFinder, open
+    case startQueue, stopQueue, properties, showInFinder, open, converter
 }
 
 @MainActor
@@ -96,6 +96,7 @@ struct MainToolbar: View {
                 separator
                 ToolbarTile(title: "Grabber", symbol: "globe", color: .blue, help: "Download files from a website section") { perform(.grabber) }
                 ToolbarTile(title: "Batch", symbol: "number.square.fill", color: .brown, help: "Download a numbered series of files") { perform(.batch) }
+                ToolbarTile(title: "Converter", symbol: "arrow.triangle.2.circlepath.circle.fill", color: .teal, help: "Videos, sounds, pictures and PDFs into other formats") { perform(.converter) }
                 if #available(macOS 14, *) {
                     SettingsLink {
                         OptionsTileLabel()
@@ -148,6 +149,7 @@ struct MainMenus: Commands {
             Button("Link Grabber…") { MainActions.shared.send(.linkGrabber) }.keyboardShortcut("k", modifiers: [.command, .shift])
             Button("RSS Feeds…") { MainActions.shared.send(.feeds) }
             Button("Profile Batch (profile, channel or playlist)…") { MediaWindows.showPlaylist() }.keyboardShortcut("l", modifiers: [.command, .shift])
+            Button("Converter…") { MainActions.shared.send(.converter) }.keyboardShortcut("e", modifiers: [.command, .shift])
         }
         CommandMenu("Downloads") {
             Button("Resume") { MainActions.shared.send(.resume) }.keyboardShortcut("r")

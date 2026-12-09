@@ -55,3 +55,4 @@ jobs:
         with:
           name: microsoft-store-packages
           path: build/*.msix
+          retention-days: 3
