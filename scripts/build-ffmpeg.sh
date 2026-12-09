@@ -66,6 +66,18 @@ ZLIB_TAG=v1.3.1;  ZLIB_COMMIT=51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf
 DAV1D_TAG=1.5.5;  DAV1D_COMMIT=6c7bee685677fd997a431302be4fea8ea4017606
 FT_TAG=VER-2-14-3; FT_COMMIT=0a0221a1347e2f1e07c395263540026e9a0aa7c7
 HB_TAG=12.3.2;    HB_COMMIT=b42511e071162fe76102f613a6ccc009726c99af
+OPUS_TAG=v1.5.2;  OPUS_COMMIT=ddbe48383984d56acd9e1ab6a090c54ca6b735a6
+# Android: sound conversion (Converter, and Sound-only downloads as MP3/Opus/FLAC) and GIFs. Video to MP4 uses the
+# phone's own encoders through Android, not ffmpeg.
+ANDROID_CONVERT=(
+  --enable-libmp3lame --enable-libopus
+  --enable-encoder=libmp3lame,libopus,aac,flac,pcm_s16le,pcm_s16be,vorbis,opus,gif,png,mjpeg,ac3,wmav2
+  --enable-decoder=flac,alac,pcm_s16le,pcm_s24le,pcm_f32le,pcm_s16be,mp2,wmav2,amrnb,amrwb,mpeg4,h263,mjpeg,png,gif,theora,av1
+  --enable-demuxer=flac,aiff,avi,asf,amr,gif,image2,concat
+  --enable-muxer=wav,flac,aiff,ac3,asf,gif,image2,ipod
+  --enable-parser=flac,mpeg4video,png,gif,mjpeg
+  --enable-filter=scale,format,aformat,aresample,fps,split,palettegen,paletteuse,trim,atrim,setpts,asetpts,null,anull,volume,loudnorm,atempo,afade,transpose,hflip,vflip,crop,copy,acopy
+)
 # Windows and Linux only (the Mac app converts with its own tools).
 MORE=(--enable-libdav1d --enable-decoder=libdav1d --enable-libfreetype --enable-libharfbuzz --enable-filter=drawtext)
 
@@ -205,14 +217,30 @@ case "$TARGET" in
     tc="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin 2>/dev/null | head -1)"
     [ -x "$tc/llvm-ar" ] || { echo "The Android NDK is required (ANDROID_NDK_HOME)" >&2; exit 1; }
     case "$TARGET" in
-      android-arm64) cc=aarch64-linux-android29-clang; arch=(--arch=aarch64) ;;
-      android-arm)   cc=armv7a-linux-androideabi29-clang; arch=(--arch=arm --cpu=armv7-a --disable-asm) ;;
-      android-x64)   cc=x86_64-linux-android29-clang; arch=(--arch=x86_64 --disable-x86asm) ;;
+      android-arm64) cc=aarch64-linux-android29-clang; arch=(--arch=aarch64); host=aarch64-linux-android; abi=arm64-v8a ;;
+      android-arm)   cc=armv7a-linux-androideabi29-clang; arch=(--arch=arm --cpu=armv7-a --disable-asm); host=arm-linux-androideabi; abi=armeabi-v7a ;;
+      android-x64)   cc=x86_64-linux-android29-clang; arch=(--arch=x86_64 --disable-x86asm); host=x86_64-linux-android; abi=x86_64 ;;
     esac
+    # LAME (MP3) and libopus, pinned like the desktop libraries, built as static PIC libraries for this phone type.
+    fetch_deps
+    DEPS="$WORK/deps-android"; src="$WORK/depsrc-android"
+    rm -rf "$src" && mkdir -p "$src" "$DEPS" && cp -R "$WORK/dl/." "$src/"
+    git clone -q --depth 1 --branch "$OPUS_TAG" https://github.com/xiph/opus.git "$src/opus"
+    [ "$(git -C "$src/opus" rev-parse HEAD)" = "$OPUS_COMMIT" ] || { echo "opus $OPUS_TAG is not the expected commit" >&2; exit 1; }
+    ( cd "$src" && tar xzf lame.tar.gz && cd lame-3.100 \
+      && CC="$tc/$cc" AR="$tc/llvm-ar" RANLIB="$tc/llvm-ranlib" CFLAGS="-O2 -fPIC" ./configure --host="$host" --prefix="$DEPS" \
+           --disable-shared --enable-static --disable-frontend --disable-decoder --disable-gtktest >/dev/null \
+      && make -j"$JOBS" >/dev/null && make install >/dev/null )
+    ( cd "$src/opus" && cmake -S . -B out -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" \
+        -DANDROID_PLATFORM=29 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$DEPS" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF >/dev/null \
+      && cmake --build out -j"$JOBS" >/dev/null && cmake --install out >/dev/null )
+    export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
     # Linked against the system C library only (no other shared libraries), as a position-independent program.
     build android "${arch[@]}" --enable-cross-compile --target-os=android --cc="$tc/$cc" --cxx="$tc/$cc++" \
       --nm="$tc/llvm-nm" --ar="$tc/llvm-ar" --ranlib="$tc/llvm-ranlib" --strip="$tc/llvm-strip" --enable-pic \
-      --extra-ldflags="-pie -Wl,-z,max-page-size=16384"
+      "${ANDROID_CONVERT[@]}" --pkg-config=pkg-config --pkg-config-flags=--static \
+      --extra-cflags="-I$DEPS/include" --extra-ldflags="-pie -Wl,-z,max-page-size=16384 -L$DEPS/lib"
     "$tc/llvm-strip" --strip-all -o "$OUT/libffmpeg.so" "$WORK/android/ffmpeg"
     "$tc/llvm-strip" --strip-all -o "$OUT/libffprobe.so" "$WORK/android/ffprobe"
     ;;
@@ -237,10 +265,14 @@ if [ -d "$WORK/dl" ]; then  # desktop: the libraries linked in for the Converter
   {
     printf '\n\n==== Libraries linked into ffmpeg for converting ====\n'
     printf '\nLAME 3.100 (MP3 encoding), GNU LGPL 2 or later: https://lame.sourceforge.io\n\n'; tar xzOf "$WORK/dl/lame.tar.gz" lame-3.100/COPYING
-    printf '\nlibvpx %s (VP9 encoding), BSD 3-Clause: https://github.com/webmproject/libvpx\n\n' "$VPX_TAG"; cat "$WORK/dl/libvpx/LICENSE"
-    printf '\nlibwebp %s (WebP pictures), BSD 3-Clause: https://github.com/webmproject/libwebp\n\n' "$WEBP_TAG"; cat "$WORK/dl/libwebp/COPYING"
-    printf '\nzlib %s (PNG pictures), zlib License: https://github.com/madler/zlib\n\n' "$ZLIB_TAG"; cat "$WORK/dl/zlib/LICENSE"
-    if [ "$TARGET" != mac ]; then
+    if [[ "$TARGET" != android-* ]]; then
+      printf '\nlibvpx %s (VP9 encoding), BSD 3-Clause: https://github.com/webmproject/libvpx\n\n' "$VPX_TAG"; cat "$WORK/dl/libvpx/LICENSE"
+      printf '\nlibwebp %s (WebP pictures), BSD 3-Clause: https://github.com/webmproject/libwebp\n\n' "$WEBP_TAG"; cat "$WORK/dl/libwebp/COPYING"
+      printf '\nzlib %s (PNG pictures), zlib License: https://github.com/madler/zlib\n\n' "$ZLIB_TAG"; cat "$WORK/dl/zlib/LICENSE"
+    fi
+    if [[ "$TARGET" == android-* ]]; then
+      printf '\nlibopus %s (Opus sound), BSD 3-Clause: https://opus-codec.org\n\n' "$OPUS_TAG"; cat "$WORK/depsrc-android/opus/COPYING"
+    elif [ "$TARGET" != mac ]; then
       printf '\ndav1d %s (AV1 videos), BSD 2-Clause: https://code.videolan.org/videolan/dav1d\n\n' "$DAV1D_TAG"; cat "$WORK/dl/dav1d/COPYING"
       printf '\nFreeType %s (text on videos), FreeType License: https://freetype.org\n\n' "$FT_TAG"; cat "$WORK/dl/freetype/docs/FTL.TXT"
       printf '\nHarfBuzz %s (text on videos), MIT License: https://github.com/harfbuzz/harfbuzz\n\n' "$HB_TAG"; cat "$WORK/dl/harfbuzz/COPYING"

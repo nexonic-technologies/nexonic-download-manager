@@ -175,7 +175,7 @@ Open an Instagram, TikTok or Facebook profile in your browser and click **Downlo
 
 - **Drop target (desktop).** A small round window above other windows: drop links on it to download them.
 - **Play while downloading.** Start a video or song in your player once its first few MB are there.
-- **Converter (Mac, Windows and Linux).** Right-click a finished download → **Convert**, or use the **Converter** tab: video
+- **Converter (Mac, Windows, Linux and Android).** Right-click a finished download → **Convert**, or use the **Converter** tab: video
   to MP4 (H.264 or H.265), MKV, WebM, MOV, AVI, WMV, FLV, 3GP, GIF or sound only; sound to MP3, M4A, WAV, FLAC, OGG,
   Opus, WMA, AIFF, AC3 or an iPhone ringtone; pictures to JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF; PDF to text, Word
   or Excel, plus merge, split and pick pages; Office files to PDF (with LibreOffice or Microsoft Office). Resize, crop,

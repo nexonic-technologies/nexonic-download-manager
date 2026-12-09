@@ -65,6 +65,8 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 **Your originals are kept.** Results are saved next to the original (or in the folder you chose) under a new name, never over another file. A cancelled or failed conversion leaves nothing behind. Everything runs on your computer.
 
+**On Android.** Open the Converter tab, tap Add files (or open a finished download and tap Convert), choose what to make and tap Convert. Videos to MP4 use the phone's own encoder; results go to Download/Nexonic/Converted. Office files to PDF are not available on phones.
+
 **H.264 and H.265.** Windows and Mac use the computer's own encoder. On the Mac, text and subtitles are drawn by macOS. For H.265 on Windows, install HEVC Video Extensions from the Microsoft Store. On Linux, install ffmpeg from your software center for H.264 and H.265; without it, MP4 files use the older MPEG-4 Part 2.
 
 ## Queues and Scheduler

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -79,6 +80,14 @@ fun App(ui: UiState, browser: Browser) {
                     icon = { Icon(Icons.Outlined.Language, null) }, label = { Text(tr("Browser")) },
                 )
                 NavigationBarItem(
+                    selected = ui.tab == Tab.CONVERTER, onClick = { ui.tab = Tab.CONVERTER },
+                    icon = {
+                        val converting = com.nexonic.downloadmanager.convert.Converter.working
+                        BadgedBox(badge = { if (converting > 0) Badge { Text("$converting") } }) { Icon(Icons.Outlined.SwapHoriz, null) }
+                    },
+                    label = { Text(tr("Converter")) },
+                )
+                NavigationBarItem(
                     selected = ui.tab == Tab.SETTINGS, onClick = { ui.tab = Tab.SETTINGS },
                     icon = { Icon(Icons.Outlined.Settings, null) }, label = { Text(tr("Settings")) },
                 )
@@ -89,6 +98,7 @@ fun App(ui: UiState, browser: Browser) {
             when (ui.tab) {
                 Tab.DOWNLOADS -> DownloadsScreen(items, ui, onOpenBrowser = { ui.tab = Tab.BROWSER; browser.startIfNeeded() })
                 Tab.BROWSER -> BrowserScreen(browser, ui)
+                Tab.CONVERTER -> ConverterScreen { ui.message = it }
                 Tab.SETTINGS -> SettingsScreen(browser) { ui.message = it }
             }
         }
@@ -166,7 +176,13 @@ fun App(ui: UiState, browser: Browser) {
     }
 
     ui.detailId?.let { id ->
-        items.firstOrNull { it.id == id }?.let { item -> DetailSheet(item, onDismiss = { ui.detailId = null }) { ui.message = it } }
+        items.firstOrNull { it.id == id }?.let { item ->
+            DetailSheet(item, onDismiss = { ui.detailId = null }, onConvert = { uri ->
+                ui.detailId = null
+                com.nexonic.downloadmanager.convert.Converter.incoming.add(com.nexonic.downloadmanager.convert.ConvertInput(uri, item.fileName))
+                ui.tab = Tab.CONVERTER
+            }) { ui.message = it }
+        }
             ?: run { ui.detailId = null }
     }
 }

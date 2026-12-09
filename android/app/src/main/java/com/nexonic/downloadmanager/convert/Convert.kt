@@ -1,0 +1,344 @@
+package com.nexonic.downloadmanager.convert
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+// The built-in, offline converter for Android: the same formats and options as the desktop apps where a phone can do
+// them. Videos to MP4 use the phone's own encoders (Media3), sound conversions and GIFs the bundled ffmpeg, pictures
+// Android's own image tools and PDFs PdfBox. Originals are never changed: results are new files in
+// Download/Nexonic/Converted, written only when complete.
+
+enum class ConvertKind { VIDEO, AUDIO, IMAGE, PDF, OTHER }
+
+enum class ConvertAction {
+    CONVERT, COMPRESS, TRIM, JOIN, ADD_SOUND, FRAMES,
+    PDF_MERGE, PDF_SPLIT, PDF_PAGES, PDF_TO_TEXT, PDF_TO_WORD, PDF_TO_EXCEL, IMAGES_TO_PDF, PDF_PAGES_AS_PICTURES,
+}
+
+enum class ConvertQuality { BEST, BALANCED, SMALL }
+enum class ConvertState { QUEUED, CONVERTING, DONE, FAILED, CANCELLED }
+enum class Corner { BOTTOM_RIGHT, BOTTOM_LEFT, TOP_RIGHT, TOP_LEFT, CENTER }
+
+data class ConvertTarget(val format: String, val label: String)
+
+/** A file to convert: where it is and its name (for kinds, labels and the result's name). */
+data class ConvertInput(val uri: Uri, val name: String)
+
+data class ConvertOptions(
+    val format: String = "",
+    val quality: ConvertQuality = ConvertQuality.BALANCED,
+    val startMs: Long? = null,
+    val endMs: Long? = null,
+    val maxWidth: Int? = null,
+    val rotate: Int = 0,
+    val flipHorizontal: Boolean = false,
+    val flipVertical: Boolean = false,
+    val cropLeft: Int = 0, val cropTop: Int = 0, val cropRight: Int = 0, val cropBottom: Int = 0,
+    val grayscale: Boolean = false,
+    val speed: Float = 1f,
+    val frameRate: Int? = null,
+    val fadeIn: Double = 0.0, val fadeOut: Double = 0.0,
+    val volume: Int = 100,
+    val normalize: Boolean = false,
+    val mute: Boolean = false,
+    val mono: Boolean = false,
+    val targetSizeMB: Double? = null,
+    val watermarkText: String? = null,
+    val watermarkImage: Uri? = null,
+    val corner: Corner = Corner.BOTTOM_RIGHT,
+    val subtitles: Uri? = null,
+    val frameEvery: Double = 1.0,
+    val pages: String? = null,
+)
+
+class ConvertException(message: String) : Exception(message)
+
+/** One conversion, observed by the Converter screen. */
+class ConverterJob(val inputs: List<ConvertInput>, val action: ConvertAction, val options: ConvertOptions) {
+    val id: String = UUID.randomUUID().toString()
+    var state by mutableStateOf(ConvertState.QUEUED)
+    var progress by mutableStateOf(0f)
+    var output by mutableStateOf<Uri?>(null)
+    var outputPath by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(null)
+    @Volatile var cancelled = false
+    internal var running: Job? = null
+    internal var stop: (() -> Unit)? = null
+
+    val title: String get() = inputs.first().name + if (inputs.size > 1) " + ${inputs.size - 1}" else ""
+
+    val task: String get() = when (Converter.route(action, inputs.first().name, options.format)) {
+        ConvertAction.COMPRESS -> "Make smaller"
+        ConvertAction.TRIM -> "Cut part"
+        ConvertAction.JOIN -> "Join"
+        ConvertAction.ADD_SOUND -> "Replace the sound"
+        ConvertAction.FRAMES -> "Pictures from video"
+        ConvertAction.PDF_MERGE -> "Merge PDFs"
+        ConvertAction.PDF_SPLIT -> "Split PDF"
+        ConvertAction.PDF_PAGES -> "Keep pages"
+        ConvertAction.PDF_TO_TEXT -> "PDF to text"
+        ConvertAction.PDF_TO_WORD -> "PDF to Word"
+        ConvertAction.PDF_TO_EXCEL -> "PDF to Excel"
+        ConvertAction.IMAGES_TO_PDF -> "Pictures to PDF"
+        ConvertAction.PDF_PAGES_AS_PICTURES -> "Pages as pictures"
+        ConvertAction.CONVERT -> "→ " + Converter.extension(options.format).uppercase() + if (options.format == "mp4-hevc") " (H.265)" else ""
+    }
+
+    internal fun report(p: Float) {
+        val v = p.coerceIn(0f, 1f)
+        if (v - progress >= 0.01f || v >= 1f) progress = v
+    }
+}
+
+object Converter {
+    private val kinds: Map<String, ConvertKind> = buildMap {
+        listOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv", "mpg", "mpeg", "ts", "m2ts", "mts", "3gp", "ogv").forEach { put(it, ConvertKind.VIDEO) }
+        listOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aiff", "aif", "mka", "ac3", "m4r", "amr").forEach { put(it, ConvertKind.AUDIO) }
+        listOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif").forEach { put(it, ConvertKind.IMAGE) }
+        put("pdf", ConvertKind.PDF)
+    }
+
+    fun extOf(name: String) = name.substringAfterLast('.', "").lowercase()
+    fun kindOf(name: String): ConvertKind = kinds[extOf(name)] ?: ConvertKind.OTHER
+
+    val videoTargets = listOf(
+        ConvertTarget("mp4", "MP4 video"), ConvertTarget("mp4-hevc", "MP4 video, H.265 (smaller)"),
+        ConvertTarget("mkv", "MKV video (no re-encoding)"), ConvertTarget("gif", "Animated GIF"),
+    )
+    val audioTargets = listOf(
+        ConvertTarget("mp3", "MP3 sound"), ConvertTarget("m4a", "M4A sound (AAC)"), ConvertTarget("wav", "WAV sound"),
+        ConvertTarget("flac", "FLAC sound (lossless)"), ConvertTarget("ogg", "OGG sound"), ConvertTarget("opus", "Opus sound"),
+        ConvertTarget("wma", "WMA sound"), ConvertTarget("aiff", "AIFF sound"), ConvertTarget("ac3", "AC3 sound (surround)"),
+        ConvertTarget("m4r", "iPhone ringtone (M4R, 40 s)"),
+    )
+    val imageTargets = listOf(
+        ConvertTarget("jpg", "JPG picture"), ConvertTarget("png", "PNG picture"), ConvertTarget("webp", "WebP picture"),
+        ConvertTarget("bmp", "BMP picture"), ConvertTarget("pdf", "PDF document"),
+    )
+    val pdfTargets = listOf(
+        ConvertTarget("txt", "Text (TXT)"), ConvertTarget("docx", "Word document (DOCX, text)"), ConvertTarget("xlsx", "Excel sheet (XLSX, tables)"),
+    )
+    val soundFormats = audioTargets.map { it.format }.toSet()
+
+    fun targets(kind: ConvertKind): List<ConvertTarget> = when (kind) {
+        ConvertKind.VIDEO -> videoTargets + audioTargets
+        ConvertKind.AUDIO -> audioTargets
+        ConvertKind.IMAGE -> imageTargets
+        ConvertKind.PDF -> pdfTargets
+        ConvertKind.OTHER -> emptyList()
+    }
+
+    /** Targets for this file, without its own format. */
+    fun targetsFor(name: String): List<ConvertTarget> {
+        val same = when (val e = extOf(name)) { "jpeg" -> "jpg"; "m4v" -> "mp4"; "aif" -> "aiff"; else -> e }
+        return targets(kindOf(name)).filter { it.format != same }
+    }
+
+    fun extension(format: String) = when (format.lowercase()) { "mp4-hevc" -> "mp4"; "jpeg" -> "jpg"; else -> format.lowercase() }
+
+    fun route(action: ConvertAction, name: String, format: String): ConvertAction {
+        if (action != ConvertAction.CONVERT) return action
+        return when (kindOf(name) to format.lowercase()) {
+            ConvertKind.PDF to "txt" -> ConvertAction.PDF_TO_TEXT
+            ConvertKind.PDF to "docx" -> ConvertAction.PDF_TO_WORD
+            ConvertKind.PDF to "xlsx" -> ConvertAction.PDF_TO_EXCEL
+            ConvertKind.IMAGE to "pdf" -> ConvertAction.IMAGES_TO_PDF
+            else -> action
+        }
+    }
+
+    /** The result's file name: "name.ext", or "name (part).ext" and the like. The Downloads folder picks a free name. */
+    fun resultName(action: ConvertAction, input: String, format: String): String {
+        val stem = input.substringBeforeLast('.')
+        val ext = extOf(input)
+        return when (action) {
+            ConvertAction.COMPRESS -> "$stem (small).${when (kindOf(input)) {
+                ConvertKind.VIDEO -> "mp4"; ConvertKind.AUDIO -> if (ext in setOf("mp3", "m4a", "ogg", "opus")) ext else "mp3"
+                else -> if (ext in setOf("jpg", "webp")) ext else "jpg" }}"
+            ConvertAction.TRIM -> "$stem (part).${when {
+                format.isNotEmpty() -> extension(format)
+                kindOf(input) == ConvertKind.VIDEO -> "mp4"
+                ext in soundFormats -> ext
+                else -> "m4a" }}"
+            ConvertAction.JOIN -> "$stem (joined).${if (format.isNotEmpty()) extension(format) else if (kindOf(input) == ConvertKind.AUDIO) "mp3" else "mp4"}"
+            ConvertAction.ADD_SOUND -> "$stem (new sound).mp4"
+            ConvertAction.FRAMES -> "$stem frames"
+            ConvertAction.PDF_MERGE -> "$stem (merged).pdf"
+            ConvertAction.PDF_PAGES -> "$stem (pages).pdf"
+            ConvertAction.PDF_SPLIT, ConvertAction.PDF_PAGES_AS_PICTURES -> "$stem pages"
+            ConvertAction.PDF_TO_TEXT -> "$stem.txt"
+            ConvertAction.PDF_TO_WORD -> "$stem.docx"
+            ConvertAction.PDF_TO_EXCEL -> "$stem.xlsx"
+            ConvertAction.IMAGES_TO_PDF -> "$stem.pdf"
+            ConvertAction.CONVERT -> "$stem.${extension(format)}"
+        }
+    }
+
+    /** Page numbers from "1-3, 5, 8-" (1-based, in that order, each once), within 1..count. */
+    fun parsePages(text: String?, count: Int): List<Int> {
+        val pages = mutableListOf<Int>()
+        for (part in (text ?: "").split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }) {
+            val range = Regex("""^(\d*)\s*-\s*(\d*)$""").find(part)
+            val (from, to) = when {
+                range != null -> (range.groupValues[1].toIntOrNull() ?: 1) to (range.groupValues[2].toIntOrNull() ?: count)
+                part.toIntOrNull() != null -> part.toInt() to part.toInt()
+                else -> throw ConvertException("“$part” is not a page number or a range like 2-5")
+            }
+            if (from < 1 || to > count || from > to) throw ConvertException("Pages $part: this PDF has $count pages")
+            for (p in from..to) if (p !in pages) pages += p
+        }
+        if (pages.isEmpty()) throw ConvertException("Type which pages to keep, like 1-3, 5")
+        return pages
+    }
+
+    // ---- the queue ----
+
+    val jobs = mutableStateListOf<ConverterJob>()
+    /** Files sent from a download's "Convert" to the Converter screen. */
+    val incoming = mutableStateListOf<ConvertInput>()
+    val working: Int get() = jobs.count { it.state == ConvertState.QUEUED || it.state == ConvertState.CONVERTING }
+
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    private var busy = false
+
+    fun add(context: Context, inputs: List<ConvertInput>, action: ConvertAction, options: ConvertOptions) {
+        jobs.add(0, ConverterJob(inputs, action, options))
+        pump(context.applicationContext)
+    }
+
+    fun cancel(job: ConverterJob) {
+        job.cancelled = true
+        if (job.state == ConvertState.QUEUED) job.state = ConvertState.CANCELLED
+        job.stop?.invoke()
+        job.running?.cancel()
+    }
+
+    fun clearFinished() {
+        jobs.removeAll { it.state == ConvertState.DONE || it.state == ConvertState.FAILED || it.state == ConvertState.CANCELLED }
+    }
+
+    /** One conversion at a time: a phone's encoder and battery are shared with everything else. */
+    private fun pump(context: Context) {
+        if (busy) return
+        val next = jobs.lastOrNull { it.state == ConvertState.QUEUED } ?: return
+        busy = true
+        next.state = ConvertState.CONVERTING
+        next.running = scope.launch {
+            try {
+                val (uri, path) = run(context, next)
+                next.output = uri; next.outputPath = path; next.progress = 1f; next.state = ConvertState.DONE
+            } catch (e: CancellationException) {
+                next.state = ConvertState.CANCELLED
+            } catch (e: ConvertException) {
+                next.state = if (next.cancelled) ConvertState.CANCELLED else ConvertState.FAILED; next.error = e.message
+            } catch (e: Exception) {
+                next.state = if (next.cancelled) ConvertState.CANCELLED else ConvertState.FAILED
+                next.error = e.message ?: "The file could not be converted"
+            } finally {
+                next.stop = null
+                busy = false
+                pump(context)
+            }
+        }
+    }
+
+    /** Does one job in a private working folder; the result is published to Downloads when complete. */
+    private suspend fun run(context: Context, job: ConverterJob): Pair<Uri?, String> {
+        val work = File(context.cacheDir, "convert-${job.id}").apply { mkdirs() }
+        try {
+            val action = route(job.action, job.inputs.first().name, job.options.format)
+            val files = withContext(Dispatchers.IO) {
+                job.inputs.mapIndexed { i, input -> copyIn(context, input.uri, File(work, "in$i.${extOf(input.name).ifEmpty { "bin" }}")) }
+            }
+            val name = resultName(action, job.inputs.first().name, job.options.format)
+            val result: List<File> = when (action) {
+                ConvertAction.PDF_MERGE, ConvertAction.PDF_SPLIT, ConvertAction.PDF_PAGES, ConvertAction.PDF_TO_TEXT,
+                ConvertAction.PDF_TO_WORD, ConvertAction.PDF_TO_EXCEL, ConvertAction.PDF_PAGES_AS_PICTURES ->
+                    withContext(Dispatchers.IO) { PdfEngine.run(context, action, files, job.options, work, name, job) }
+                ConvertAction.IMAGES_TO_PDF -> withContext(Dispatchers.IO) { ImageEngine.toPdf(context, files, job.inputs, work, name, job) }
+                else -> when (kindOf(job.inputs.first().name)) {
+                    ConvertKind.IMAGE -> withContext(Dispatchers.IO) { listOf(ImageEngine.convert(context, files.first(), action, job.options, work, name)) }
+                    else -> if (Media3Engine.handles(action, job.inputs, job.options)) listOf(Media3Engine.run(context, action, files, job, work, name))
+                            else withContext(Dispatchers.IO) { FfmpegEngine.run(context, action, files, job, work, name) }
+                }
+            }
+            if (job.cancelled) throw CancellationException()
+            return withContext(Dispatchers.IO) { publish(context, result, name) }
+        } finally {
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { work.deleteRecursively() }
+        }
+    }
+
+    private fun copyIn(context: Context, uri: Uri, to: File): File {
+        val stream = if (uri.scheme == "file") File(uri.path!!).inputStream() else context.contentResolver.openInputStream(uri)
+        (stream ?: throw ConvertException("The file is no longer there")).use { input -> to.outputStream().use { input.copyTo(it, 256 * 1024) } }
+        return to
+    }
+
+    /** Download/Nexonic/Converted (a folder of its own for results with several files). */
+    private fun publish(context: Context, files: List<File>, name: String): Pair<Uri?, String> {
+        val folder = Environment.DIRECTORY_DOWNLOADS + "/Nexonic/Converted" + if (files.size > 1) "/$name" else ""
+        var first: Uri? = null
+        var shownName = files.firstOrNull()?.name ?: name
+        for (f in files) {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, if (files.size == 1) name else f.name)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime(f.name.takeIf { files.size > 1 } ?: name))
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw ConvertException("The Downloads folder is not available")
+            try {
+                resolver.openOutputStream(uri, "w")!!.use { out -> f.inputStream().use { it.copyTo(out, 256 * 1024) } }
+                resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            if (first == null) {
+                first = uri
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) shownName = c.getString(0) ?: shownName }
+            }
+        }
+        return (if (files.size == 1) first else null) to if (files.size == 1) "Download/Nexonic/Converted/$shownName" else "Download/Nexonic/Converted/$name"
+    }
+
+    fun mime(name: String): String =
+        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extOf(name))
+            ?: when (extOf(name)) { "opus" -> "audio/ogg"; "m4r" -> "audio/mp4"; "ac3" -> "audio/ac3"; "aiff" -> "audio/aiff"; "wma" -> "audio/x-ms-wma"
+                "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; else -> "application/octet-stream" }
+
+    /** Display name of a picked or shared file. */
+    fun nameOf(context: Context, uri: Uri): String =
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+
+    /** "90", "1:30" or "1:02:03.5" as milliseconds; empty or unreadable = not set. */
+    fun timeMs(text: String): Long? {
+        val parts = text.trim().split(':')
+        if (parts.isEmpty() || parts.size > 3 || parts[0].isEmpty()) return null
+        var seconds = 0.0
+        for (p in parts) { val v = p.replace(',', '.').toDoubleOrNull() ?: return null; if (v < 0) return null; seconds = seconds * 60 + v }
+        return (seconds * 1000).toLong()
+    }
+}

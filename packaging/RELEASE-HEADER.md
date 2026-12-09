@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.40.0
+# Nexonic Download Manager 0.41.0
 
-The built-in Converter now comes to the Mac too: right-click a finished download → **Convert**, or open **Converter** in the sidebar to convert and edit videos, sounds, pictures and PDFs, all on your computer. The logo in About now comes alive.
+The Converter comes to Android: a new **Converter** tab converts and edits videos, sounds, pictures and PDFs right on your phone, using its own fast video encoder. Sound-only downloads as MP3, Opus or FLAC work again on Android.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 
