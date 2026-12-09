@@ -41,6 +41,14 @@ object Demo {
                 if (screen == "found") main.postDelayed({ ui.showFound = true }, 6000)
             }
             "settings" -> ui.tab = Tab.SETTINGS
+            "converter" -> {
+                // A picture, a PDF and a text file, to combine into one PDF (only their names are shown).
+                listOf("cover-photo.jpg", "design-handbook.pdf", "meeting-notes.txt").forEach { name ->
+                    com.nexonic.downloadmanager.convert.Converter.incoming.add(
+                        com.nexonic.downloadmanager.convert.ConvertInput(android.net.Uri.parse("file:///sdcard/Download/Nexonic/$name"), name))
+                }
+                ui.tab = Tab.CONVERTER
+            }
         }
     }
 

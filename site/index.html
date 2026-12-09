@@ -31,7 +31,7 @@
   "operatingSystem": "macOS 13 or later, Windows 10, Windows 11, Linux, Android 10 or later",
   "softwareVersion": "__VERSION__",
   "description": "Free, open-source download manager for Mac, Windows, Linux and Android with multi-connection downloads, pause and resume, scheduler, queues, browser integration, video downloads and one-click download of a whole profile.",
-  "featureList": ["Download all photos and videos of an Instagram, TikTok or Facebook profile in one click", "Up to 256 adaptive connections per file", "Pause and resume", "Scheduler and queues", "Speed limiter per download", "Actions when a download completes", "Floating drop target", "Play while downloading", "Video tools: MP4 and sound only without re-encoding", "Rename finished files by pattern", "Android widget and charging-only downloads", "BitTorrent", "Browser extension for Chrome, Edge, Brave, Opera and Firefox", "Video downloads up to 8K"],
+  "featureList": ["Download all photos and videos of an Instagram, TikTok or Facebook profile in one click", "Up to 256 adaptive connections per file", "Pause and resume", "Scheduler and queues", "Speed limiter per download", "Actions when a download completes", "Floating drop target", "Play while downloading", "Video tools: MP4 and sound only without re-encoding", "Rename finished files by pattern", "Android widget and charging-only downloads", "BitTorrent", "Browser extension for Chrome, Edge, Brave, Opera and Firefox", "Video downloads up to 8K", "Built-in offline converter for video, sound, pictures, PDF and Office files", "Cut and split videos with a preview", "PDF tools: delete, insert, split, merge and combine files into one PDF or Word document", "Convert with Nexonic from the browser right-click menu"],
   "url": "https://nexonictechnologies.com/project/ndm/",
   "downloadUrl": "https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest",
   "license": "https://github.com/nexonic-technologies/nexonic-download-manager/blob/main/LICENSE",
@@ -152,6 +152,7 @@ p.sub{color:var(--muted);text-align:center;max-width:700px;margin:0 auto 44px;fo
 .f{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
 .f .ic{width:42px;height:42px;border-radius:11px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:14px}
 .f h3{margin:0 0 6px;font-size:17px}.f p{margin:0;color:var(--muted);font-size:15px}
+.f h3 b{font-size:11px;font-weight:700;background:#2563eb;color:#fff;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;letter-spacing:.02em}
 
 /* split rows */
 .split{display:grid;grid-template-columns:1fr 1.15fr;gap:56px;align-items:center}
@@ -307,7 +308,7 @@ footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-s
   <div class="wrap">
     <div class="hero-grid">
       <div>
-        <a class="pill" href="#features"><span class="dot"></span><b>New in __VERSION__</b> · drop target, play while downloading, video tools</a>
+        <a class="pill" href="#features"><span class="dot"></span><b>New in __VERSION__</b> · built-in Converter: cut, combine, PDF tools, convert from the browser</a>
         <h1>The free download manager <span>for Mac, Windows, Linux and Android</span></h1>
         <p class="lead">Download every photo and video of an Instagram, TikTok or Facebook profile in one click. Up to 256 connections per file, pause and resume anytime, schedule downloads for the night and save videos from 1,000+ sites in the quality you pick. No ads, no account, no tracking.</p>
         <div class="btns">
@@ -443,6 +444,10 @@ footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-s
       <div class="f"><div class="ic"><svg class="i"><use href="#i-dl"/></svg></div><h3>Download all, in one click</h3><p>On an Instagram, TikTok or Facebook profile, click <b>Download all</b> in the extension. Nexonic finds every photo and video in the background, then you pick the folder and quality.</p></div>
       <div class="f"><div class="ic"><svg class="i"><use href="#i-dl"/></svg></div><h3>Drop target</h3><p>A small round window that stays above other windows: drop a link or a .torrent file on it and the download window opens. Mac, Windows and Linux.</p></div>
       <div class="f"><div class="ic"><svg class="i"><use href="#i-video"/></svg></div><h3>Play while downloading</h3><p>Start a video or song in your usual player once its first few MB are there, while the rest keeps downloading.</p></div>
+      <div class="f"><div class="ic"><svg class="i"><use href="#i-refresh"/></svg></div><h3>Built-in Converter <b>New</b></h3><p>Convert videos, sounds, pictures, PDFs and Office files offline on Mac, Windows, Linux and Android: MP4 (H.264 or H.265), MKV, WebM, MP3, FLAC, JPG, PNG, WebP, PDF, Word, Excel and more, with resize, crop, speed, volume, watermark, subtitles or a target size in MB.</p></div>
+      <div class="f"><div class="ic"><svg class="i"><use href="#i-video"/></svg></div><h3>Cut and split videos <b>New</b></h3><p>See the video, set start and end, and keep or take out as many parts as you like. Or split a video or sound every few minutes or at the times you choose.</p></div>
+      <div class="f"><div class="ic"><svg class="i"><use href="#i-grid"/></svg></div><h3>PDF tools and Combine <b>New</b></h3><p>Delete or insert pages, split by ranges, merge PDFs, and combine PDFs, pictures, text and Office files into one PDF or Word document, in the order you choose.</p></div>
+      <div class="f"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>Convert from the browser <b>New</b></h3><p>In Chrome or Firefox, right-click a link, picture or video and choose Convert with Nexonic: get just the MP4, MP3, JPG, PNG or PDF. The original isn't kept.</p></div>
       <div class="f"><div class="ic"><svg class="i"><use href="#i-video"/></svg></div><h3>Video tools</h3><p>Save a finished video as MP4 or keep only its sound, without losing quality. Optionally save each video's picture and cut sponsor segments.</p></div>
       <div class="f"><div class="ic"><svg class="i"><use href="#i-folder"/></svg></div><h3>Rename and notify</h3><p>Rename finished files by a pattern like <code>{site} {date} {name}</code>, and get a notification on your phone when a download finishes. Quick Look on Mac.</p></div>
       <div class="f"><div class="ic"><svg class="i"><use href="#i-video"/></svg></div><h3>Video downloads</h3><p>Save videos from YouTube, Instagram, Facebook, X, TikTok and 1,000+ sites in the quality you pick, up to 4K/8K, or sound only.</p></div>

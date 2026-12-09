@@ -28,6 +28,32 @@ X, TikTok and 1,000+ sites on desktop and Android.
 
 </div>
 
+## New in 0.42: a built-in Converter on every platform
+
+> **Convert, cut and combine files offline, on Mac, Windows, Linux and Android.** Nothing is uploaded; your originals are kept.
+
+- ✂️ **Cut videos and sounds where you want.** See the video, click **Set start** and **Set end**, add as many parts
+  as you like, then keep only those parts or take them out. Or **split into pieces** every few minutes or at set times.
+- 📄 **PDF page tools.** Delete pages, insert files after any page, split by ranges (like 1-3, 4-6) or every few
+  pages, merge, and keep only the pages you need.
+- 🧩 **Combine anything into one file.** PDFs, pictures, text, Word, Excel and PowerPoint files, in the order you
+  choose, into **one PDF** or **one Word document**.
+- 🔄 **Convert to 30+ formats.** MP4 (H.264 or H.265), MKV, WebM, MOV, MP3, FLAC, M4A, JPG, PNG, WebP, PDF, Word,
+  Excel and more, with resize, crop, speed, volume, watermark, subtitles and "make it about 10 MB".
+- 🌐 **Convert with Nexonic, from the browser.** In Chrome or Firefox, right-click a link, picture or video →
+  **Convert with Nexonic** → MP4, MP3, JPG, PNG or PDF. You get only the converted file; the original isn't kept.
+- 🎬 The "Download this video" button now hides in full screen.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/mac-converter.png" alt="The Converter on macOS: combine a picture, a PDF and a text file into one PDF" width="880">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/windows-converter.png" alt="The Converter on Windows" width="560">
+  <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/android-converter.png" alt="The Converter on Android" width="240">
+</p>
+
+See everything in the [changelog](CHANGELOG.md) and the [Converter guide](docs/HELP.md#converting-files).
+
 ## Download
 
 | System | File |
@@ -185,6 +211,8 @@ Open an Instagram, TikTok or Facebook profile in your browser and click **Downlo
   Offline, a few at a time, and the originals are kept. In Chrome and Firefox, right-click → **Convert with Nexonic**
   to get only the converted file.
 - **Video tools.** Optionally save each video's picture and cut sponsor segments.
+- **Convert with Nexonic (Chrome and Firefox).** Right-click a link, picture or video and pick MP4, MP3, JPG, PNG or
+  PDF: the app downloads it to a temporary folder, converts it, and saves only the result.
 - **Rename by pattern** such as `{site} {date} {name}`, and **notify your phone** through a web address when a
   download finishes. Quick Look on Mac.
 - **Android:** download only while charging, pause on low battery, and a home-screen widget with speed, Pause all and

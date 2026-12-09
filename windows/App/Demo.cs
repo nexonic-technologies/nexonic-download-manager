@@ -10,7 +10,7 @@ namespace Nexonic.App;
 /// <summary>
 /// Fills the app with a sample list and saves pictures of its windows, for the README screenshots.
 /// Only active when started with NDM_DEMO=1; NDM_SNAPSHOT=folder saves the pictures and quits,
-/// NDM_SHEET=add|scheduler|batch|info|progress|options opens that window first, NDM_LIVE=link adds one real running download,
+/// NDM_SHEET=add|scheduler|batch|info|progress|options|converter opens that window first, NDM_LIVE=link adds one real running download,
 /// NDM_THEME=light|dark|scheme:Ocean… shows the app in that look.
 /// </summary>
 public static class Demo
@@ -47,6 +47,7 @@ public static class Demo
                 case "scheduler": Dialogs.Scheduler(window, m, NightQueueId); break;
                 case "batch": Dialogs.Batch(window, m, DownloadQueue.MainId); break;
                 case "options": Dialogs.Options(window, m); break;
+                case "converter": window.ShowConverterWith(ConverterFiles(m.Settings.Folder)); break;
                 case "info":
                     DownloadWindows.ShowInfo(m, new DownloadJob("https://example.com/releases/studio-suite-2026-installer.exe")
                         { Size = 1_840_000_000, FromBrowser = true });
@@ -57,6 +58,19 @@ public static class Demo
             }
         };
         open.Start();
+    }
+
+    /// <summary>Files for the Converter picture: a picture, a PDF and a text file, to combine into one PDF.</summary>
+    static IEnumerable<string> ConverterFiles(string folder)
+    {
+        var demo = Path.Combine(folder, "NDM Demo");
+        Directory.CreateDirectory(demo);
+        foreach (var name in new[] { "cover-photo.jpg", "design-handbook.pdf", "meeting-notes.txt" })
+        {
+            var path = Path.Combine(demo, name);
+            if (!File.Exists(path)) File.WriteAllBytes(path, Array.Empty<byte>());
+            yield return path;
+        }
     }
 
     static void Seed(DownloadManager m)
