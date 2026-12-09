@@ -15,6 +15,8 @@
   temporary folder of its own, converts it, and saves only the result in your download folder; the original is deleted.
   If converting fails, the original is saved instead. MP3 from a video website downloads only the sound. Needs the
   0.42.0 app on Mac, Windows or Linux.
+- **Browser extension: the "Download this video" button hides in full screen**, so it no longer sits over the video
+  you're watching. To keep it, turn on **Show the button in full screen** in the extension's Settings. (#274)
 
 ## 0.41.0
 

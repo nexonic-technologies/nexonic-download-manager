@@ -27,10 +27,15 @@
     button.style.cssText = `font-size:${font}px;padding:${pad};background:${look.color}`;
     setLabel();
   }
-  chrome.storage.sync.get({ videoButton: true, ...LOOK }, (s) => { enabled = s.videoButton; applyLook(s); });
+  // Full screen: the button stays out of the way unless asked for (extension menu → Settings).
+  let inFullScreen = false;
+  chrome.storage.sync.get({ videoButton: true, videoButtonFullScreen: false, ...LOOK }, (s) => {
+    enabled = s.videoButton; inFullScreen = s.videoButtonFullScreen; applyLook(s);
+  });
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "sync") return;
     if (c.videoButton) enabled = c.videoButton.newValue;
+    if (c.videoButtonFullScreen) { inFullScreen = c.videoButtonFullScreen.newValue; if (!inFullScreen && fullScreen()) hide(); }
     if (Object.keys(LOOK).some((k) => c[k])) chrome.storage.sync.get(LOOK, applyLook);
   });
 
@@ -67,8 +72,16 @@
       ? ` (${[m.height ? `${m.height}p` : "", m.live ? t("live") : "", t("best quality")].filter(Boolean).join(", ")})`
       : m.size > 0 ? ` (${(m.size / 1048576).toFixed(1)} MB)` : "";
 
+  /** A video (or the page) is full screen: the page's own full screen, or the browser's (F11) over a page-filling video. */
+  function fullScreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    const r = target && target.isConnected ? target.getBoundingClientRect() : null;
+    return !!r && innerWidth >= screen.width - 2 && innerHeight >= screen.height - 2 && r.width >= innerWidth - 2 && r.height >= innerHeight - 2;
+  }
+
   function place() {
     if (!target || !target.isConnected) return hide();
+    if (!inFullScreen && fullScreen()) { host.style.display = "none"; list.hidden = true; return; }
     const r = target.getBoundingClientRect();
     if (r.width < 160 || r.height < 40 || r.bottom < 0 || r.top > innerHeight) return hide();
     host.style.display = "block";
@@ -208,6 +221,8 @@
   };
   addEventListener("scroll", placeSoon, { capture: true, passive: true });
   addEventListener("resize", placeSoon, { passive: true });
+  document.addEventListener("fullscreenchange", placeSoon);
+  document.addEventListener("webkitfullscreenchange", placeSoon);
 
   // Alt+click on a link: the browser downloads that link itself instead of handing it to Nexonic.
   window.addEventListener(
