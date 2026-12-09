@@ -38,6 +38,9 @@ public sealed class MainWindow : Window
     readonly TextBlock detailError = new() { FontSize = 12, Foreground = Ui.Bad, TextWrapping = TextWrapping.Wrap };
     readonly MenuItem moveMenu = new() { Header = "Move to Queue" };
     readonly MenuItem syncMenu = new() { Header = "Keep in Sync" };
+    readonly MenuItem convertMenu = new() { Header = "Convert" };
+    readonly ContentControl converterHost = new() { IsVisible = false };
+    Grid? listArea;
     string filter = "all";
     string sortKey = "added";
     bool sortDescending = true;
@@ -97,6 +100,7 @@ public sealed class MainWindow : Window
         Shortcut(Key.G, KeyModifiers.Control | KeyModifiers.Shift, OpenGrabber);
         Shortcut(Key.I, KeyModifiers.Control | KeyModifiers.Shift, () => _ = Dialogs.Gallery(this, manager));
         Shortcut(Key.K, KeyModifiers.Control | KeyModifiers.Shift, () => _ = Dialogs.LinkGrabber(this, manager));
+        Shortcut(Key.V, KeyModifiers.Control | KeyModifiers.Shift, ShowConverter);
         Shortcut(Key.Q, KeyModifiers.Control, manager.RequestQuit);
         Shortcut(Key.L, KeyModifiers.Control | KeyModifiers.Shift, () => _ = OpenPlaylist(""));
         Shortcut(Key.L, KeyModifiers.Control, OpenLibrary);
@@ -295,6 +299,7 @@ public sealed class MainWindow : Window
             Item("Open _Metalink File…", OpenMetalink),
             Item("Site _Grabber…", OpenGrabber, "Ctrl+Shift+G"),
             Item("_Link Grabber…", () => _ = Dialogs.LinkGrabber(this, manager), "Ctrl+Shift+K"),
+            Item("Con_verter…", ShowConverter, "Ctrl+Shift+V"),
             Item("Download _Images from Page…", () => _ = Dialogs.Gallery(this, manager), "Ctrl+Shift+I"),
             Item("_Profile Batch (profile, channel or playlist)…", () => _ = OpenPlaylist(""), "Ctrl+Shift+L"),
             Item("_RSS Feeds…", () => _ = Dialogs.Feeds(this, manager, feeds, AddFeedItem)),
@@ -404,6 +409,7 @@ public sealed class MainWindow : Window
         Gap();
         Tool(Ui.Icons.Globe, "#1F6FEB", "Grabber", "Download files from a website section (Ctrl+Shift+G)", OpenGrabber);
         Tool(Ui.Icons.Batch, "#9A6700", "Batch", "Download a numbered series of files (Ctrl+Shift+B)", OpenBatch);
+        Tool(Ui.Icons.Convert, "#0E9F9F", "Converter", "Videos, sounds, pictures and PDFs into other formats (Ctrl+Shift+V)", ShowConverter);
         Tool(Ui.Icons.Options, "#6E7781", "Options", "Options", () => _ = OpenOptions());
 
         var top = new DockPanel { LastChildFill = true };
@@ -464,7 +470,8 @@ public sealed class MainWindow : Window
         details.Child = new StackPanel { Children = { detailName, detailUrl, bar, detailInfo, detailError } };
         Grid.SetRow(details, 2);
         center.Children.Add(details);
-        root.Children.Add(center);
+        listArea = center;
+        root.Children.Add(new Grid { Children = { center, converterHost } });
         return root;
     }
 
@@ -713,7 +720,10 @@ public sealed class MainWindow : Window
         }
         Header(L.T("Queues"));
         foreach (var q in manager.Queues) Entry((q.Running ? "▶ " : "⏸ ") + (q.IsMain ? L.T(q.Name) : q.Name), "queue:" + q.Id);
-        sidebar.SelectedItem = sidebar.Items.OfType<ListBoxItem>().FirstOrDefault(i => (string?)i.Tag == filter)
+        Header(L.T("Tools"));
+        Entry(L.T("Converter"), ConverterKey);
+        var current = converterHost.IsVisible ? ConverterKey : filter;
+        sidebar.SelectedItem = sidebar.Items.OfType<ListBoxItem>().FirstOrDefault(i => (string?)i.Tag == current)
                                ?? sidebar.Items.OfType<ListBoxItem>().First(i => (string?)i.Tag == "all");
         rebuilding = false;
         Refilter(force: true);
@@ -734,6 +744,11 @@ public sealed class MainWindow : Window
 
     string CountFor(string key)
     {
+        if (key == ConverterKey)
+        {
+            var working = manager.Conversions.Jobs.Count(j => j.State is ConvertState.Queued or ConvertState.Converting);
+            return working > 0 ? working.ToString() : "";
+        }
         var n = manager.Rows.Count(r => Matches(key, r.Record));
         return n > 0 ? n.ToString() : "";
     }
@@ -743,8 +758,55 @@ public sealed class MainWindow : Window
     void OnFilter()
     {
         if (rebuilding || sidebar.SelectedItem is not ListBoxItem { Tag: string key }) return;
+        var converter = key == ConverterKey;
+        converterHost.IsVisible = converter;
+        if (listArea != null) listArea.IsVisible = !converter;
+        if (converter) { _ = Converter; return; }
         filter = key;
         Refilter(force: true);
+    }
+
+    // ---- converter ----
+
+    const string ConverterKey = "converter";
+
+    ConverterView Converter
+    {
+        get
+        {
+            if (converterHost.Content is not ConverterView view) converterHost.Content = view = new ConverterView(manager.Conversions);
+            return view;
+        }
+    }
+
+    void ShowConverter() => sidebar.SelectedItem = sidebar.Items.OfType<ListBoxItem>().First(i => (string?)i.Tag == ConverterKey);
+
+    /// <summary>The "Convert" menu of finished downloads: the formats these files can become.</summary>
+    void BuildConvertMenu()
+    {
+        convertMenu.Items.Clear();
+        var paths = Selected.Where(r => r.Record.Status == DownloadStatus.Finished && r.Record.SavedPath is { } p && File.Exists(p))
+            .Select(r => r.Record.SavedPath!).ToList();
+        var targets = new List<ConvertTarget>();
+        if (paths.Count > 0)
+        {
+            // With several files selected: the formats every one of them can become.
+            var shared = paths.Select(p => Nexonic.Core.Converter.TargetsFor(p).Select(t => t.Format).ToHashSet())
+                .Aggregate((a, b) => { a.IntersectWith(b); return a; });
+            targets.AddRange(Nexonic.Core.Converter.TargetsFor(paths[0]).Where(t => shared.Contains(t.Format)));
+        }
+        convertMenu.IsVisible = targets.Count > 0;
+        foreach (var t in targets)
+        {
+            var item = new MenuItem { Header = L.T(t.Label) };
+            var format = t.Format;
+            item.Click += (_, _) => { Converter.Start(paths, ConvertAction.Convert, format); ShowConverter(); };
+            convertMenu.Items.Add(item);
+        }
+        convertMenu.Items.Add(new Separator());
+        var more = new MenuItem { Header = L.T("More Options (Open in Converter)…") };
+        more.Click += (_, _) => { Converter.AddFiles(paths); ShowConverter(); };
+        convertMenu.Items.Add(more);
     }
 
     /// <summary>Shows the downloads that match the list and the search, sorted; keeps the selection.</summary>
@@ -982,15 +1044,6 @@ public sealed class MainWindow : Window
         catch { }
     }
 
-    static async Task SaveAs(DownloadRecord r, string kind)
-    {
-        if (r.SavedPath is not { } input) return;
-        if (FFmpeg.Path is not { } ffmpeg) { LinuxSystem.Notify("Video tools", "The video engine's tools are not installed yet."); return; }
-        var output = await MediaTools.ConvertAsync(ffmpeg, input, kind);
-        if (output != null) LinuxSystem.ShowInFolder(output);
-        else LinuxSystem.Notify("Could not convert", Path.GetFileName(input) + ": this file's video or sound can't be copied into that format.");
-    }
-
     ContextMenu BuildContextMenu()
     {
         var menu = new ContextMenu();
@@ -1004,8 +1057,8 @@ public sealed class MainWindow : Window
         Item("Open", () => { if (One?.Record.SavedPath is { } p) LinuxSystem.Open(p); });
         Item("Show in Folder", () => { if (One?.Record.SavedPath is { } p) LinuxSystem.ShowInFolder(p); });
         var play = Item("Play While Downloading", () => { if (One is { } r) Play(r.Record); });
-        var mp4 = Item("Save as MP4", () => { if (One is { } r) _ = SaveAs(r.Record, "mp4"); });
-        var sound = Item("Save Sound Only", () => { if (One is { } r) _ = SaveAs(r.Record, "audio"); });
+        ToolTip.SetTip(convertMenu, "Make a copy in another format; the original is kept");
+        menu.Items.Add(convertMenu);
         Item("Show Progress", () => { if (One is { } r) DownloadWindows.ShowProgress(manager, r); });
         menu.Items.Add(new Separator());
         Item("Resume", () => { foreach (var r in Selected) manager.Resume(r); });
@@ -1029,7 +1082,7 @@ public sealed class MainWindow : Window
             torrentFiles.IsEnabled = One?.Record.Torrent != null;
             var media = One is { Record: { Status: DownloadStatus.Finished } f } && PartialPlay.IsMedia(f.FileName);
             play.IsVisible = media || One is { } p && PartialPlay.Ready(p.Record);
-            mp4.IsVisible = sound.IsVisible = media;
+            BuildConvertMenu();
             recheck.IsEnabled = One?.Record.Torrent is { MetadataPending: false };
             moveMenu.Items.Clear();
             syncMenu.Items.Clear();

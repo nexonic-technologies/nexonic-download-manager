@@ -33,7 +33,7 @@ jobs:
           sudo sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' /etc/apt/sources.list /etc/apt/apt-mirrors.txt 2>/dev/null || true
           echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /tmp/resolv.conf >/dev/null && cat /etc/resolv.conf | sudo tee -a /tmp/resolv.conf >/dev/null && sudo cp /tmp/resolv.conf /etc/resolv.conf
           for try in 1 2 3 4; do
-            timeout 180 sudo apt-get update -qq && timeout 300 sudo apt-get install -y -qq rpm xvfb xauth imagemagick desktop-file-utils zsync squashfs-tools ffmpeg ninja-build pkg-config autoconf automake libtool >/dev/null && exit 0
+            timeout 180 sudo apt-get update -qq && timeout 300 sudo apt-get install -y -qq rpm xvfb xauth imagemagick desktop-file-utils zsync squashfs-tools ffmpeg ninja-build pkg-config autoconf automake libtool nasm cmake meson >/dev/null && exit 0
             echo "Package install failed or stalled (try $try); retrying"; sleep 10
           done
           exit 1

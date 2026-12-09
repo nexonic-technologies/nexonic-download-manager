@@ -6,6 +6,12 @@ The app ships with these open-source parts, used unmodified. Their licences requ
 - SharpCompress (MIT License), Copyright (c) 2014 Adam Hathcock, used to unpack .7z, .rar and .tar archives:
   https://github.com/adamhathcock/sharpcompress
 
+- PdfPig (Apache License 2.0), Copyright (c) Eliot Jones and contributors, used by the Converter to merge PDFs, save
+  their text and pictures, and put pictures into a PDF: https://github.com/UglyToad/PdfPig
+- ffmpeg on Windows, Mac and Linux also includes LAME (GNU LGPL), libvpx and libwebp (BSD 3-Clause) and zlib (zlib
+  License) for the Converter, and on Windows and Linux dav1d (BSD 2-Clause), FreeType (FreeType License) and HarfBuzz
+  (MIT License); their notices are in NOTICE-video-tools-1.txt next to ffmpeg.
+
 Downloaded on first use (not part of the installers):
 
 - DB-IP IP to Country Lite database (Creative Commons Attribution 4.0 International), used offline by Check Server to

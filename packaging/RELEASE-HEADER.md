@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.38.2
+# Nexonic Download Manager 0.39.0
 
-Nexonic can now start with your computer: on Windows and Linux it opens quietly in the tray so downloads and queues carry on, and on the Mac it joins your Login Items.
+A built-in Converter on Windows and Linux: right-click a finished download → **Convert** to turn videos, sounds, pictures and PDFs into other formats, or open the **Converter** tab to make files smaller, cut, join, resize, merge PDFs and more. Everything runs on your computer and the originals are kept.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

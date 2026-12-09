@@ -10,6 +10,8 @@
   <ItemGroup>
     <!-- Unpacks .7z, .rar and .tar archives (MIT licence). -->
     <PackageReference Include="SharpCompress" Version="0.50.8" />
+    <!-- The Converter's PDF tools (merge, text, pictures): managed only, Apache-2.0. -->
+    <PackageReference Include="PdfPig" Version="0.1.11" />
   </ItemGroup>
   <ItemGroup>
     <!-- Translations of the desktop apps (see docs/TRANSLATIONS.md). -->

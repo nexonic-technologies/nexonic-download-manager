@@ -36,6 +36,8 @@ public sealed partial class DownloadManager
     public ObservableCollection<Row> Rows { get; } = new();
     public ObservableCollection<DownloadQueue> Queues { get; } = new();
     public AppSettings Settings { get; private set; }
+    /// <summary>The Converter's jobs (two at a time), with the bundled ffmpeg.</summary>
+    public ConverterQueue Conversions { get; } = new(() => FFmpeg.Path);
     public event Action<DownloadRecord>? Finished;
     public event Action<string, string>? Notify;
     public event Action<string>? ClipboardLink;
