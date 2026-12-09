@@ -301,6 +301,8 @@ public sealed class AppSettings
     // Added in 0.26.0
     /// <summary>The Add and download windows start in the folder used last time (only after another folder was chosen).</summary>
     public bool RememberLastFolder { get; set; } = true;
+    /// <summary>Added in 0.38.2: open in the tray when the computer starts (Windows: the Run list; Linux: autostart).</summary>
+    public bool StartWithComputer { get; set; }
     public string LastFolder { get; set; } = "";
     /// <summary>Download limit: at most this many MB (0 = no limit) every <see cref="DataCapHours"/> hours.</summary>
     public long DataCapMB { get; set; }

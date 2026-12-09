@@ -528,6 +528,7 @@ public static partial class Dialogs
         var sort = Tick(general, "Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", s.SortIntoCategoryFolders);
         var torrents = Tick(general, "Enable experimental torrents (built-in torrent engine)", s.TorrentsEnabled);
         var rememberFolder = Tick(general, "Start the Add window in the folder I used last time", s.RememberLastFolder);
+        var startWithComputer = Tick(general, "Start with the computer (in the tray, so downloads and queues continue)", s.StartWithComputer);
         var notify = Tick(general, "Notifications", s.Notifications);
         var updates = Tick(general, "Check for updates when the app opens", s.CheckForUpdates);
         general.Children.Add(new TextBlock { Text = "Language", Margin = new Thickness(0, 10, 0, 3) });
@@ -981,6 +982,7 @@ public static partial class Dialogs
             s.DataCapMB = Math.Max(0, Ui.Number(capMB.Text));
             s.DataCapHours = Math.Clamp(Ui.Number(capHours.Text, 24), 1, 24 * 31);
             s.RememberLastFolder = rememberFolder.IsChecked == true;
+            s.StartWithComputer = startWithComputer.IsChecked == true;
             if (!s.RememberLastFolder) s.LastFolder = "";
             s.Debrid = new DebridSettings { Service = (DebridService)Math.Max(0, debridService.SelectedIndex), Key = (debridKey.Text ?? "").Trim(), Hosts = (debridHosts.Text ?? "").Trim() };
             s.Proxy = new ProxySettings

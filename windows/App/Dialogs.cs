@@ -588,6 +588,7 @@ public static partial class Dialogs
         var tempFolder = Box(general, "Temporary folder for unfinished downloads (empty: write straight into the folder above)", s.TempFolder);
         var sort = Tick(general, "Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", s.SortIntoCategoryFolders);
         var rememberFolder = Tick(general, "Start the Add window in the folder I used last time", s.RememberLastFolder);
+        var startWithComputer = Tick(general, "Start with Windows (in the tray, so downloads and queues continue)", s.StartWithComputer);
         var notify = Tick(general, "Notifications", s.Notifications);
         var updates = Tick(general, "Check for updates when the app opens", s.CheckForUpdates);
         general.Children.Add(new TextBlock { Text = "Language", Margin = new Thickness(0, 10, 0, 2) });
@@ -1011,6 +1012,7 @@ public static partial class Dialogs
             s.DataCapMB = Math.Max(0, Number(capMB.Text));
             s.DataCapHours = Math.Clamp(Number(capHours.Text, 24), 1, 24 * 31);
             s.RememberLastFolder = rememberFolder.IsChecked == true;
+            s.StartWithComputer = startWithComputer.IsChecked == true;
             if (!s.RememberLastFolder) s.LastFolder = "";
             s.Debrid = new DebridSettings { Service = (DebridService)Math.Max(0, debridService.SelectedIndex), Key = debridKey.Password.Trim(), Hosts = debridHosts.Text.Trim() };
             s.Proxy = new ProxySettings

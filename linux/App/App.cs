@@ -16,6 +16,8 @@ public sealed class App : Application
     /// <summary>Set by Program before the app starts.</summary>
     public static SingleInstance? Single { get; set; }
     public static bool StartedForInbox { get; set; }
+    /// <summary>Opened by the desktop's autostart (Options → General → Start with the computer): tray only.</summary>
+    public static bool StartedAtLogin { get; set; }
     public static App? Instance => Current as App;
 
     DownloadManager? manager;
@@ -93,7 +95,7 @@ public sealed class App : Application
         var window = MainWindow = new MainWindow(m);
         if (!keyring) window.ShowKeyringWarning();
         // Started by the browser helper: stay in the tray unless the user wants the window for browser downloads.
-        if (!StartedForInbox || m.Settings.BringToFrontOnBrowserDownload) window.Show();
+        if (!StartedAtLogin && (!StartedForInbox || m.Settings.BringToFrontOnBrowserDownload)) window.Show();
         m.DownloadDialogRequested += job => DownloadWindows.ShowInfo(m, job);
         m.TorrentRequested += source => { ShowWindow(); _ = Dialogs.Torrent(window, m, source, DownloadQueue.MainId); };
         m.ProgressRequested += row => DownloadWindows.ShowProgress(m, row);
@@ -209,7 +211,12 @@ public sealed class App : Application
             tray.Clicked += (_, _) => ShowWindow();
             TrayIcon.SetIcons(this, new TrayIcons { tray });
         }
-        catch { /* no tray on this desktop: the app menu entry brings the window back */ }
+        catch
+        {
+            // No tray on this desktop: the app menu entry brings the window back. Started at login, the window is
+            // the only way to see the app, so it opens.
+            if (StartedAtLogin && MainWindow is { IsVisible: false } hidden) hidden.Show();
+        }
     }
 
     public void ShowWindow()

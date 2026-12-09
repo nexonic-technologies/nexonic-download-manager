@@ -97,6 +97,31 @@ public class IntegrationTests
     }
 }
 
+public class AutostartTests
+{
+    [Fact]
+    public void StartWithTheComputerAddsAndRemovesTheAutostartEntry()
+    {
+        var home = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var appImage = Path.Combine(home, "My Apps", "Nexonic.AppImage");
+            Directory.CreateDirectory(Path.GetDirectoryName(appImage)!);
+            File.WriteAllText(appImage, "");
+            var i = new Integration(home: home, appDir: "/tmp/.mount_x/", appImage: appImage);
+            Assert.Equal(Path.Combine(home, ".config", "autostart", "nexonic-download-manager.desktop"), i.AutostartFile);
+            i.SetAutostart(true);
+            var text = File.ReadAllText(i.AutostartFile);
+            Assert.Contains($"Exec=\"{appImage}\" --startup\n", text);  // the AppImage itself (its contents move), in the tray
+            Assert.Contains("Type=Application\n", text);
+            i.SetAutostart(false);
+            Assert.False(File.Exists(i.AutostartFile));
+            i.SetAutostart(false);  // already off: nothing to do, no error
+        }
+        finally { Directory.Delete(home, true); }
+    }
+}
+
 public class LinuxSystemTests
 {
     [Fact]

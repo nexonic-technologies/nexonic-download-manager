@@ -81,6 +81,7 @@ public sealed partial class DownloadManager
         limiter.SetLimit(Settings.SpeedLimitKBps * 1024);
         Network.Options = Settings.Network.Clamped();
         Transfer.WorkFolder = Settings.TempFolder;
+        if (Settings.StartWithComputer) LaunchAtLogin.Apply(true);  // follows the app when an update moved it
         Debrid.Settings = Settings.Debrid;
         FileCategories.Custom = CustomCategory.Clean(Settings.CustomCategories);
         Units.Apply(Settings);
@@ -108,6 +109,7 @@ public sealed partial class DownloadManager
         limiter.SetLimit(s.SpeedLimitKBps * 1024);
         Network.Options = s.Network.Clamped();
         Transfer.WorkFolder = s.TempFolder;
+        LaunchAtLogin.Apply(s.StartWithComputer);
         Debrid.Settings = s.Debrid;
         FileCategories.Custom = CustomCategory.Clean(s.CustomCategories);
         Units.Apply(s);

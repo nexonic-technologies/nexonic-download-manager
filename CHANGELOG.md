@@ -1,3 +1,11 @@
+## 0.38.2
+
+- **Start with the computer.** Windows: Options → General → **Start with Windows**; Linux: **Start with the computer**.
+  The app opens in the tray without a window, so downloads and scheduled queues carry on after a restart. It follows
+  the app after updates (and the AppImage if you move it); the Microsoft Store edition starts through its own alias.
+  Linux without a tray icon opens the window instead. Mac: Settings → General → **Open at login** adds Nexonic to
+  System Settings → Login Items. Suggested by @Gfldkdkf (#268), thank you.
+
 ## 0.38.1
 
 - **Remote control can't choose the folder (Windows, Linux).** A download added from a phone or another computer
