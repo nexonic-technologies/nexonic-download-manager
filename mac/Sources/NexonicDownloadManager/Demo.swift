@@ -3,7 +3,7 @@ import NexonicCore
 
 /// Fills the app with a sample list and saves pictures of its windows, for the README screenshots.
 /// Only active when started with NDM_DEMO=1; NDM_SNAPSHOT=<folder> saves the pictures and quits,
-/// NDM_SHEET=add|scheduler|batch|info|progress|profile opens that window first, NDM_LIVE=<link> adds one real running download.
+/// NDM_SHEET=add|scheduler|batch|info|progress|profile|converter opens that window first, NDM_LIVE=<link> adds one real running download.
 @MainActor
 enum Demo {
     static let nightQueueID = "demo-night"
@@ -112,6 +112,17 @@ enum Demo {
         night.days = [1, 2, 3, 4, 5]
         night.afterDone = .sleep
         m.loadDemo(records, queues: [night])
+    }
+
+    /// Files for the Converter picture: a picture, a PDF and a text file, to combine into one PDF.
+    static func converterFiles() -> [String] {
+        let demo = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0].appendingPathComponent("NDM Demo")
+        try? FileManager.default.createDirectory(at: demo, withIntermediateDirectories: true)
+        return ["cover-photo.jpg", "design-handbook.pdf", "meeting-notes.txt"].map { name in
+            let path = demo.appendingPathComponent(name).path
+            if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: Data()) }
+            return path
+        }
     }
 
     static let profileURL = "https://www.instagram.com/nexonic.demo/"

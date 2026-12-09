@@ -234,6 +234,13 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>The Converter with these files added (the README screenshot).</summary>
+    internal void ShowConverterWith(IEnumerable<string> paths)
+    {
+        Converter.AddFiles(paths);
+        ShowConverter();
+    }
+
     void ShowConverter() => Sidebar.SelectedItem = Sidebar.Items.OfType<ListBoxItem>().First(i => (string?)i.Tag == ConverterKey);
 
     void OnConverter(object s, RoutedEventArgs e) => ShowConverter();

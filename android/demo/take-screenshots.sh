@@ -36,6 +36,7 @@ shot add add 9
 shot browser browser 14
 shot found found 16
 shot settings settings 7
+shot converter converter 8
 adb shell cmd uimode night yes
 shot main-dark downloads 10
 adb shell cmd uimode night no

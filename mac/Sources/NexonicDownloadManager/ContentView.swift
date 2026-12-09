@@ -206,6 +206,9 @@ struct ContentView: View {
                 case "batch": sheet = .batch
                 case "info": DownloadInfoWindow.show(Demo.infoJob, manager: manager)
                 case "profile": MediaWindows.showPlaylist(Demo.profileURL)
+                case "converter":
+                    ConverterQueue.shared.incoming = Demo.converterFiles()
+                    filter = .converter
                 case "progress":
                     if let r = manager.items.first(where: { $0.fileName == Demo.liveName }) { ProgressWindow.show(r.id, manager: manager) }
                 default: break

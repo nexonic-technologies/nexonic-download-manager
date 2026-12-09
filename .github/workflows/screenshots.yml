@@ -37,7 +37,7 @@ jobs:
           python3 scripts/demo-server.py 8099 &
           sleep 1
           APP="build/Nexonic Download Manager.app/Contents/MacOS/NexonicDownloadManager"
-          for shot in "main::light" "add:add:light" "scheduler:scheduler:light" "batch:batch:light" "info:info:light" "progress:progress:light" "profile:profile:light" "main-dark::dark"; do
+          for shot in "main::light" "add:add:light" "scheduler:scheduler:light" "batch:batch:light" "info:info:light" "progress:progress:light" "profile:profile:light" "converter:converter:light" "main-dark::dark"; do
             IFS=: read -r name sheet look <<< "$shot"
             rm -rf "$HOME/Library/Application Support/Nexonic Download Manager"
             NDM_DEMO=1 NDM_SNAPSHOT="$PWD/shots" NDM_NAME="mac-$name" NDM_SHEET="$sheet" NDM_APPEARANCE="$look" \
@@ -69,7 +69,7 @@ jobs:
           $server = Start-Process python -ArgumentList "scripts/demo-server.py", "8099" -PassThru -WindowStyle Hidden
           Start-Sleep 1
           New-Item -ItemType Directory shots | Out-Null
-          foreach ($shot in @("main::", "add:add:", "scheduler:scheduler:", "batch:batch:", "info:info:", "progress:progress:", "options:options:", "ocean::scheme:Ocean")) {
+          foreach ($shot in @("main::", "add:add:", "scheduler:scheduler:", "batch:batch:", "info:info:", "progress:progress:", "options:options:", "converter:converter:", "ocean::scheme:Ocean")) {
             $name, $sheet, $theme = $shot -split ":", 3
             $env:NDM_THEME = $theme
             Remove-Item "$env:LOCALAPPDATA\Nexonic Download Manager" -Recurse -Force -ErrorAction SilentlyContinue
