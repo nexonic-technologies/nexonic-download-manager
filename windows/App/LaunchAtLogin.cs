@@ -18,7 +18,7 @@ public static class LaunchAtLogin
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)) return null;
         if (exe.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase))
-            exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "NexonicDownloadManager.exe");
+            exe = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "NexonicDownloadManager.exe");
         return $"\"{exe}\" --startup";
     }
 
