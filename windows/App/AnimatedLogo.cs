@@ -1,0 +1,148 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
+
+namespace Nexonic.App;
+
+/// <summary>
+/// The logo in About: it pops in, floats, breathes a soft glow, catches a light sweep every few seconds, leans towards
+/// the pointer and spins with a ripple when clicked. Still when Windows animations are turned off.
+/// </summary>
+sealed class AnimatedLogo : Grid
+{
+    readonly ScaleTransform scale = new(0.6, 0.6), spinScale = new(1, 1), glowScale = new(1, 1), rippleScale = new(0.9, 0.9);
+    readonly SkewTransform skew = new();
+    readonly TranslateTransform move = new(), sweepMove = new(-1.2, 0);
+    readonly Grid holder;
+    readonly Ellipse ripple;
+    readonly DropShadowEffect shadow = new() { Color = Color.FromRgb(0x80, 0x40, 0xC0), Opacity = 0.25, BlurRadius = 12, ShadowDepth = 4, Direction = 270 };
+    readonly bool motion = SystemParameters.ClientAreaAnimation;
+    readonly DateTime start = DateTime.UtcNow;
+    DateTime last = DateTime.UtcNow;
+    double tiltX, tiltY, targetX, targetY, hover, hoverTarget, appear, spin, spinTarget, press, pressTarget, rippleT = 1;
+
+    public AnimatedLogo(ImageSource icon, double size = 132, double logo = 96)
+    {
+        Width = size; Height = size;
+        Background = Brushes.Transparent;
+        Cursor = Cursors.Hand;
+        Margin = new Thickness(0, 0, 0, 6);
+        AutomationProperties.SetName(this, "Nexonic Download Manager");
+
+        var glow = new Ellipse
+        {
+            Width = size, Height = size, IsHitTestVisible = false,
+            Fill = new RadialGradientBrush
+            {
+                GradientStops = new GradientStopCollection
+                {
+                    new GradientStop(Color.FromArgb(115, 89, 115, 255), 0),
+                    new GradientStop(Color.FromArgb(38, 191, 77, 255), 0.6),
+                    new GradientStop(Colors.Transparent, 1),
+                },
+            },
+            RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = glowScale,
+            Effect = new BlurEffect { Radius = 6 },
+        };
+        ripple = new Ellipse
+        {
+            Width = logo, Height = logo, StrokeThickness = 3, Opacity = 0, IsHitTestVisible = false,
+            Stroke = new LinearGradientBrush(Color.FromRgb(0x3B, 0x82, 0xF6), Color.FromRgb(0xA8, 0x55, 0xF7), 0),
+            RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = rippleScale,
+        };
+        var image = new Image { Source = icon, Width = logo, Height = logo };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        // The light sweep, masked by the icon so it only shines on the logo itself.
+        var sweep = new Rectangle
+        {
+            Width = logo, Height = logo, IsHitTestVisible = false,
+            Fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0.35), EndPoint = new Point(1, 0.65), RelativeTransform = sweepMove,
+                GradientStops = new GradientStopCollection
+                {
+                    new GradientStop(Colors.Transparent, 0.38),
+                    new GradientStop(Color.FromArgb(95, 255, 255, 255), 0.5),
+                    new GradientStop(Colors.Transparent, 0.62),
+                },
+            },
+            OpacityMask = new ImageBrush(icon),
+        };
+        holder = new Grid
+        {
+            Width = logo, Height = logo, RenderTransformOrigin = new Point(0.5, 0.5), Effect = shadow,
+            RenderTransform = new TransformGroup { Children = { skew, spinScale, scale, move } },
+        };
+        holder.Children.Add(image);
+        if (motion) holder.Children.Add(sweep);
+        Children.Add(glow);
+        Children.Add(ripple);
+        Children.Add(holder);
+
+        if (!motion)
+        {
+            scale.ScaleX = scale.ScaleY = 1;
+            return;
+        }
+        holder.Opacity = 0;
+        Loaded += (_, _) => { last = DateTime.UtcNow; CompositionTarget.Rendering += Tick; };
+        Unloaded += (_, _) => CompositionTarget.Rendering -= Tick;
+        MouseMove += (_, e) =>
+        {
+            var p = e.GetPosition(this);
+            targetX = Math.Clamp(p.X / ActualWidth - 0.5, -0.5, 0.5);
+            targetY = Math.Clamp(p.Y / ActualHeight - 0.5, -0.5, 0.5);
+            hoverTarget = 1;
+        };
+        MouseLeave += (_, _) => { targetX = targetY = 0; hoverTarget = 0; pressTarget = 0; };
+        MouseLeftButtonDown += (_, e) => { pressTarget = 1; e.Handled = true; };
+        MouseLeftButtonUp += (_, e) =>
+        {
+            pressTarget = 0;
+            spinTarget += 360;
+            rippleT = 0;
+            e.Handled = true;
+        };
+    }
+
+    static double Approach(double value, double target, double rate, double dt) => value + (target - value) * (1 - Math.Exp(-rate * dt));
+
+    // Ease-out with a little overshoot, so the logo pops in.
+    static double Pop(double a) { var x = a - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; }
+
+    void Tick(object? sender, EventArgs e)
+    {
+        var now = DateTime.UtcNow;
+        var dt = Math.Min((now - last).TotalSeconds, 0.1);
+        last = now;
+        var t = (now - start).TotalSeconds;
+
+        appear = Approach(appear, 1, 5, dt);
+        tiltX = Approach(tiltX, targetX, 12, dt);
+        tiltY = Approach(tiltY, targetY, 12, dt);
+        hover = Approach(hover, hoverTarget, 10, dt);
+        press = Approach(press, pressTarget, 25, dt);
+        spin = Approach(spin, spinTarget, 4.5, dt);
+        rippleT = Approach(rippleT, 1, 3.5, dt);
+
+        var s = (0.6 + 0.4 * Pop(appear)) * (1 - 0.08 * press) * (1 + 0.05 * hover);
+        scale.ScaleX = scale.ScaleY = s;
+        holder.Opacity = Math.Min(1, appear * 1.4);
+        // A turn around the vertical axis, drawn as a horizontal squeeze; the lean towards the pointer as a slight skew.
+        spinScale.ScaleX = Math.Cos(spin * Math.PI / 180) * (1 - Math.Abs(tiltX) * 0.12);
+        spinScale.ScaleY = 1 - Math.Abs(tiltY) * 0.12;
+        skew.AngleY = tiltX * 10;
+        skew.AngleX = -tiltY * 10;
+        move.Y = Math.Sin(t * 1.6) * 4;
+        glowScale.ScaleX = glowScale.ScaleY = 1 + 0.06 * Math.Sin(t * 1.1) + 0.08 * hover;
+        sweepMove.X = t % 4.5 / 4.5 * 2.4 - 1.2;
+        shadow.Opacity = 0.25 + 0.2 * hover;
+        shadow.BlurRadius = 12 + 8 * hover;
+        rippleScale.ScaleX = rippleScale.ScaleY = 0.9 + 0.55 * rippleT;
+        ripple.Opacity = 0.9 * (1 - rippleT);
+    }
+}

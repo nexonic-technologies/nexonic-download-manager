@@ -78,6 +78,7 @@ jobs:
         with:
           name: nexonic-download-manager
           path: build/*.dmg
+          retention-days: 3
   ffmpeg-windows:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -94,12 +95,14 @@ jobs:
         with:
           name: ffmpeg-windows
           path: .ffmpeg-cache/windows
+          retention-days: 3
       - name: Video engine for Windows
         run: bash scripts/fetch-video-tools.sh windows .tools-cache/windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tools-windows
           path: .tools-cache/windows
+          retention-days: 3
   windows:
     # The x64 job keeps the name "windows": branch protection requires a check with that name.
     name: ${{ matrix.rid == 'win-x64' && 'windows' || 'windows-arm64' }}
@@ -187,6 +190,7 @@ jobs:
         with:
           name: nexonic-download-manager-${{ matrix.rid }}
           path: build/*.exe
+          retention-days: 3
   extension:
     runs-on: ubuntu-latest
     steps:

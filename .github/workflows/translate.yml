@@ -81,6 +81,7 @@ jobs:
           name: translations-${{ matrix.shard }}
           path: cache/
           if-no-files-found: ignore
+          retention-days: 3
 
   apply:
     needs: translate

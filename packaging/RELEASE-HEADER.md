@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.39.0
+# Nexonic Download Manager 0.40.0
 
-A built-in Converter on Windows and Linux: right-click a finished download → **Convert** to turn videos, sounds, pictures and PDFs into other formats, or open the **Converter** tab to make files smaller, cut, join, resize, merge PDFs and more. Everything runs on your computer and the originals are kept.
+The built-in Converter now comes to the Mac too: right-click a finished download → **Convert**, or open **Converter** in the sidebar to convert and edit videos, sounds, pictures and PDFs, all on your computer. The logo in About now comes alive.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

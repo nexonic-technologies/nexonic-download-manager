@@ -81,12 +81,14 @@ jobs:
         with:
           name: NexonicDownloadManager-iOS
           path: out/*
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: shots-ios
           if-no-files-found: ignore
           path: shots/*.png
+          retention-days: 3
       - name: Save screenshots to the screenshots branch
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: bash scripts/publish-screenshots.sh shots "iPhone and iPad screenshots" 'ios-*.png' 'ipad-*.png'

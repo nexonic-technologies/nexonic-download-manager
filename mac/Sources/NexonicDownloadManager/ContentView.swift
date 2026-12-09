@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 enum SidebarFilter: Hashable {
     case all, active, unfinished, finished, category(FileCategory), queue(String)
     case unfinishedIn(FileCategory), finishedIn(FileCategory)  // a type inside Unfinished or Finished
+    case converter  // Tools → Converter (not a list of downloads)
 
     @MainActor func title(_ m: DownloadManager) -> String {
         switch self {
@@ -18,6 +19,7 @@ enum SidebarFilter: Hashable {
         case .unfinishedIn(let c): return "Unfinished · \(c.label)"
         case .finishedIn(let c): return "Finished · \(c.label)"
         case .queue(let id): return m.queueName(id)
+        case .converter: return "Converter"
         }
     }
 
@@ -31,6 +33,7 @@ enum SidebarFilter: Hashable {
         case .unfinishedIn(let c): return r.status != .finished && r.category == c
         case .finishedIn(let c): return r.status == .finished && r.category == c
         case .queue(let id): return r.queue == id
+        case .converter: return false
         }
     }
 }
@@ -71,6 +74,7 @@ struct ContentView: View {
     @AppStorage(Units.dateKey) private var dateStyle = "absolute"
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject var manager: DownloadManager
+    @ObservedObject private var converter = ConverterQueue.shared
     @State private var filter: SidebarFilter = .all
     @State private var selection = Set<UUID>()
     @State private var sheet: Sheet?
@@ -132,10 +136,16 @@ struct ContentView: View {
                             .badge(count(.queue(q.id))).tag(SidebarFilter.queue(q.id))
                     }
                 }
+                Section("Tools") {
+                    Label("Converter", systemImage: "arrow.triangle.2.circlepath").badge(converter.working).tag(SidebarFilter.converter)
+                }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
+              if filter == .converter {
+                ConverterView()
+              } else {
                 if showToolbar {
                     MainToolbar(hasSelection: !selection.isEmpty, hasItems: !shown.isEmpty, allSelected: allSelected,
                                 queueName: manager.queueName(currentQueue), perform: perform)
@@ -152,6 +162,7 @@ struct ContentView: View {
                 }
                 Divider()
                 StatusBar()
+              }
             }
             .searchable(text: $search, placement: .toolbar, prompt: "Search downloads")
             .navigationTitle(filter.title(manager))
@@ -333,6 +344,7 @@ struct ContentView: View {
         case .showInFinder: if let one { manager.reveal(one) }
         case .properties:
             if let one { sheet = manager.items.first(where: { $0.id == one })?.torrent != nil ? .torrentSettings(one) : .properties(one) }
+        case .converter: filter = .converter
         }
     }
 
@@ -379,6 +391,37 @@ struct ContentView: View {
         (current == hours ? "✓ " : "") + DownloadSync.describe(hours)
     }
 
+    /// Convert: the formats the selected finished files can become, and More Options in the Converter.
+    @ViewBuilder private func convertMenu(_ ids: Set<UUID>) -> some View {
+        let paths: [String] = manager.items.filter { ids.contains($0.id) && $0.status == .finished }.compactMap(\.savedPath)
+            .filter { FileManager.default.fileExists(atPath: $0) }
+        let targets: [ConvertTarget] = convertTargets(paths)
+        if !targets.isEmpty {
+            Menu("Convert") {
+                ForEach(targets, id: \.self) { (t: ConvertTarget) in
+                    Button(t.label) {
+                        var o = ConvertOptions()
+                        o.format = t.format
+                        for p in paths { converter.add([p], .convert, o) }
+                        filter = .converter
+                    }
+                }
+                Divider()
+                Button("More Options (Open in Converter)…") {
+                    converter.incoming = paths
+                    filter = .converter
+                }
+            }
+        }
+    }
+
+    /// With several files selected: the formats every one of them can become.
+    private func convertTargets(_ paths: [String]) -> [ConvertTarget] {
+        guard let first = paths.first else { return [] }
+        let shared: Set<String> = paths.map { Set(Converter.targets(for: $0).map(\.format)) }.reduce(Set(Converter.targets(for: first).map(\.format))) { $0.intersection($1) }
+        return Converter.targets(for: first).filter { shared.contains($0.format) }
+    }
+
     @ViewBuilder private func rowMenu(_ ids: Set<UUID>) -> some View {
         if ids.count == 1, let id = ids.first {
             Button("Open") { manager.open(id) }
@@ -386,17 +429,13 @@ struct ContentView: View {
             Button("Quick Look") { manager.quickLook(id) }.keyboardShortcut("y", modifiers: .command)
             if let r = manager.items.first(where: { $0.id == id }) {
                 if PartialPlay.ready(r) { Button("Play While Downloading") { manager.playPartial(id) } }
-                if r.status == .finished, PartialPlay.isMedia(r.fileName) {
-                    Menu("Video Tools") {
-                        Button("Save as MP4") { manager.convert(id, to: "mp4") }
-                        Button("Save Sound Only") { manager.convert(id, to: "audio") }
-                    }
-                }
             }
+            convertMenu(ids)
             Button("Show Progress") { ProgressWindow.show(id, manager: manager) }
             Button("Check Server…") { sheet = .diagnostics(manager.items.first { $0.id == id }?.url.absoluteString ?? "") }
             Divider()
         }
+        if ids.count > 1 { convertMenu(ids) }
         Button("Resume") { ids.forEach(manager.resume) }
         Button("Stop") { ids.forEach(manager.pause) }
         syncMenu(ids)
@@ -500,6 +539,7 @@ struct ContentView: View {
         case .finished: return "checkmark.circle"
         case .category(let c), .unfinishedIn(let c), .finishedIn(let c): return c.symbol
         case .queue: return "list.bullet"
+        case .converter: return "arrow.triangle.2.circlepath"
         }
     }
 }

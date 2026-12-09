@@ -145,12 +145,14 @@ jobs:
         with:
           name: android-test-reports
           path: android/app/build/reports
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: NexonicDownloadManager-Android
           path: |
             out/*.apk
             out/android-components.txt
+            retention-days: 3
   ffmpeg-on-android:
     # The app's FFmpeg is cross-built like the release one (x86_64 here, because the emulator runs it at full speed) and
     # must do on a real Android system what yt-dlp asks of it.

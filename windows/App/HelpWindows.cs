@@ -167,9 +167,7 @@ public static class HelpWindows
         catch { }
         if (icon != null)
         {
-            var image = new Image { Source = icon, Width = 80, Height = 80, Margin = new Thickness(0, 0, 0, 10) };
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-            p.Children.Add(image);
+            p.Children.Add(new AnimatedLogo(icon));
         }
         p.Children.Add(new TextBlock { Text = "Nexonic Download Manager", FontSize = 20, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
         p.Children.Add(new TextBlock { Text = $"Version {Version}", Foreground = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });

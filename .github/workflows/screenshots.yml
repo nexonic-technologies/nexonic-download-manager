@@ -51,6 +51,7 @@ jobs:
         with:
           name: shots-mac
           path: shots/*.png
+          retention-days: 3
   windows:
     permissions:
       contents: write
@@ -83,6 +84,7 @@ jobs:
         with:
           name: shots-windows
           path: shots/*.png
+          retention-days: 3
   publish:
     permissions:
       contents: write

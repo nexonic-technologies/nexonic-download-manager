@@ -57,15 +57,15 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 ## Converting Files
 
-**From the list (Windows and Linux).** Right-click a finished download › Convert and pick a format. Videos can become MP4 (H.264, or H.265 for about half the size), MKV, WebM, MOV, AVI, WMV, FLV, 3GP, an animated GIF or sound only; sounds MP3, M4A, WAV, FLAC, OGG, Opus, WMA, AIFF, AC3 or an iPhone ringtone (M4R); pictures JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF; a PDF can become text, a Word document (its text) or an Excel sheet (its tables). Select several downloads to convert them together.
+**From the list.** Right-click a finished download › Convert and pick a format. Videos can become MP4 (H.264, or H.265 for about half the size), MKV, WebM, MOV, AVI, WMV, FLV, 3GP, an animated GIF or sound only; sounds MP3, M4A, WAV, FLAC, OGG, Opus, WMA, AIFF, AC3 or an iPhone ringtone (M4R); pictures JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF; a PDF can become text, a Word document (its text) or an Excel sheet (its tables). Select several downloads to convert them together.
 
-**The Converter tab.** Click Converter in the sidebar (or Tasks › Converter…, Ctrl+Shift+V), drop files on it or click Add Files…, choose what to do, then Convert. Besides converting you can make files smaller, cut a part (type From and To, like 1:30), join videos or sounds, replace a video's sound with another file's, save pictures from a video every few seconds, merge or split PDFs, keep only some pages (like 1-3, 5), put pictures into one PDF or save the pictures inside a PDF. Word, Excel, PowerPoint and OpenDocument files become PDFs with LibreOffice (free) or Microsoft Office, if one is installed.
+**The Converter tab.** Click Converter in the sidebar (or Tasks › Converter…: Ctrl+Shift+V on Windows and Linux, ⇧⌘E on the Mac), drop files on it or click Add Files…, choose what to do, then Convert. Besides converting you can make files smaller, cut a part (type From and To, like 1:30), join videos or sounds, replace a video's sound with another file's, save pictures from a video every few seconds, merge or split PDFs, keep only some pages (like 1-3, 5), put pictures into one PDF or save the pictures inside a PDF. Word, Excel, PowerPoint and OpenDocument files become PDFs with LibreOffice (free) or Microsoft Office, if one is installed.
 
 **Edit and more options.** Resize, cut off the edges, turn, flip, black and white, fix interlaced lines; change the speed, fade in and out, change the frame rate; change the volume, even out loudness, mono or remove the sound; add a text or a logo in a corner; add subtitles (.srt, .vtt or .ass) as a track players can turn on, or drawn into the picture; or type a size in MB to get a file about that big (for example 10 for Discord, 25 for email).
 
 **Your originals are kept.** Results are saved next to the original (or in the folder you chose) under a new name, never over another file. A cancelled or failed conversion leaves nothing behind. Everything runs on your computer.
 
-**H.264 and H.265.** Windows and Mac use the computer's own encoder. For H.265 on Windows, install HEVC Video Extensions from the Microsoft Store. On Linux, install ffmpeg from your software center for H.264 and H.265; without it, MP4 files use the older MPEG-4 Part 2.
+**H.264 and H.265.** Windows and Mac use the computer's own encoder. On the Mac, text and subtitles are drawn by macOS. For H.265 on Windows, install HEVC Video Extensions from the Microsoft Store. On Linux, install ffmpeg from your software center for H.264 and H.265; without it, MP4 files use the older MPEG-4 Part 2.
 
 ## Queues and Scheduler
 
