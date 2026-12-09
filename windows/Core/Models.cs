@@ -45,6 +45,10 @@ public sealed class DownloadRecord
     public DateTime? Finished { get; set; }
     public string? Error { get; set; }
     public string? SavedPath { get; set; }
+    // Added in 0.42.0: downloaded from the extension's "Convert with Nexonic" into a temporary folder, to be converted into
+    // this format and saved in ConvertFolder (cleared once converted)
+    public string? ConvertTo { get; set; }
+    public string? ConvertFolder { get; set; }
     // Added in 0.2.0
     public string? QueueId { get; set; }
     public string? Username { get; set; }

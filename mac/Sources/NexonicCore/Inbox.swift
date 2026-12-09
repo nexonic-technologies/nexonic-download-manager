@@ -28,6 +28,16 @@ public struct DownloadJob: Codable, Equatable, Sendable {
     public var profile: Bool?
     // Added in 0.31.0: with profile, the posts and videos on the page (the extension's Download all)
     public var links: [String]?
+    // Added in 0.42.0: the extension's "Convert with Nexonic": download into a temporary folder, convert into this format
+    // ("mp4", "mp3", "jpg", "png", "pdf"), keep only the result
+    public var convert: String?
+
+    /// What the extension may ask "Convert with Nexonic" for.
+    public static let convertFormats = ["mp4", "mp3", "jpg", "png", "pdf"]
+    public static func convertFormat(_ requested: String?) -> String? {
+        guard let f = requested?.trimmingCharacters(in: .whitespaces).lowercased(), convertFormats.contains(f) else { return nil }
+        return f
+    }
 
     public init(url: String, fileName: String? = nil, referrer: String? = nil, cookies: String? = nil, userAgent: String? = nil) {
         self.url = url

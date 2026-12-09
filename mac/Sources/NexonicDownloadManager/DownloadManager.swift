@@ -384,6 +384,7 @@ final class DownloadManager: ObservableObject {
         var browserJob = false
         for job in jobs {
             if job.fromBrowser == true { browserJob = true }
+            if addForConversion(job) { continue }  // the extension's "Convert with Nexonic"
             if let dup = items.first(where: { $0.url.absoluteString == job.url && ($0.status.isActive || $0.status == .queued) }) {
                 if settings.showProgressWindow && job.fromBrowser == true { ProgressWindow.show(dup.id, manager: self) }
                 continue
@@ -749,7 +750,7 @@ final class DownloadManager: ObservableObject {
         }
         if before != rec.status, [.finished, .failed, .paused, .queued].contains(rec.status) {
             transfers.removeValue(forKey: rec.id)
-            if rec.status == .finished, rec.torrent == nil { finished(rec) }
+            if rec.status == .finished, rec.torrent == nil, !convertFinished(rec) { finished(rec) }
             if rec.status == .failed, GalleryDl.throttled(rec.error ?? ""), (siteRetries[rec.id] ?? 0) < 3 {
                 // The site refused for a while: tried again by itself after a pause (5, 10, then 15 minutes).
                 let n = (siteRetries[rec.id] ?? 0) + 1, id = rec.id
@@ -1325,4 +1326,100 @@ extension DownloadManager: RemoteControl {
     func remoteRemove(_ id: UUID) -> Bool { guard has(id) else { return false }; remove(id); return true }
     func remoteStartQueue(_ id: String) -> Bool { guard queues.contains(where: { $0.id == id }) else { return false }; startQueue(id); return true }
     func remoteStopQueue(_ id: String) -> Bool { guard queues.contains(where: { $0.id == id }) else { return false }; stopQueue(id); return true }
+}
+
+// MARK: the extension's "Convert with Nexonic"
+
+/// Downloads into a temporary folder of the app's own, converts, and keeps only the result in the usual download folder.
+/// The original is deleted once the result is saved; if converting fails, the original is moved there instead.
+extension DownloadManager {
+    private static var convertJobs = [UUID: UUID]()  // conversion job → download
+    private static var convertWatched = false
+
+    private static var convertRoot: URL { AppPaths.support.appendingPathComponent("Converting", isDirectory: true) }
+
+    func addForConversion(_ j: DownloadJob) -> Bool {
+        guard let format = DownloadJob.convertFormat(j.convert) else { return false }
+        watchConversions()
+        let folder = Self.convertRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var job = j
+        job.convert = nil; job.fromBrowser = nil; job.start = true; job.folder = folder.path
+        if format == "mp3", j.site == true || (URL(string: j.url).map(SiteVideo.isSupported) ?? false) { job.audioOnly = true }
+        let siteFolder = URL(string: j.url).flatMap { HostProfiles.match(settings.hostProfiles, $0) }?.folder ?? ""
+        let keep = siteFolder.isEmpty ? settings.folder : URL(fileURLWithPath: siteFolder, isDirectory: true)
+        guard let id = add(job) else { return true }
+        update(id) { $0.convertTo = format; $0.convertFolder = keep }
+        return true
+    }
+
+    private func watchConversions() {
+        guard !Self.convertWatched else { return }
+        Self.convertWatched = true
+        ConverterQueue.shared.onFinished = { [weak self] job in self?.conversionFinished(job) }
+        // Downloads that finished while the app was closed, before they were converted.
+        for rec in items where rec.convertTo != nil && rec.status == .finished { _ = convertFinished(rec) }
+    }
+
+    /// A finished download that is to be converted (true): its usual after-download steps wait for the result.
+    func convertFinished(_ rec: DownloadRecord) -> Bool {
+        guard let format = rec.convertTo else { return false }
+        watchConversions()
+        guard let source = rec.savedPath, FileManager.default.fileExists(atPath: source) else {
+            update(rec.id) { $0.convertTo = nil }
+            return false
+        }
+        if Self.convertJobs.values.contains(rec.id) { return true }
+        let folder = rec.convertFolder ?? settings.folder
+        let ext = URL(fileURLWithPath: source).pathExtension.lowercased()
+        if ext == format || (ext == "jpeg" && format == "jpg") {
+            if let moved = moveKeeping(source, to: folder) { converted(rec.id, source: source, output: moved) }
+            return true
+        }
+        var o = ConvertOptions()
+        o.format = format
+        o.folder = folder.path
+        let job = ConverterQueue.shared.add([source], .convert, o)
+        Self.convertJobs[job.id] = rec.id
+        return true
+    }
+
+    private func conversionFinished(_ job: ConverterJob) {
+        guard let id = Self.convertJobs.removeValue(forKey: job.id), let rec = items.first(where: { $0.id == id }) else { return }
+        let source = job.inputs[0]
+        if job.state == .done, let output = job.output { converted(id, source: source, output: output); return }
+        // Not converted: the original is kept in the download folder instead.
+        let kept = moveKeeping(source, to: rec.convertFolder ?? settings.folder)
+        cleanConvertFolder(source)
+        update(id) { r in
+            if let kept { r.savedPath = kept; r.folder = URL(fileURLWithPath: kept).deletingLastPathComponent(); r.fileName = URL(fileURLWithPath: kept).lastPathComponent }
+            r.convertTo = nil
+        }
+        post("Not converted", "\(rec.fileName): \(job.error ?? "cancelled"). The original was saved instead.")
+    }
+
+    private func converted(_ id: UUID, source: String, output: String) {
+        if source != output { cleanConvertFolder(source) }
+        update(id) { r in
+            r.savedPath = output
+            r.folder = URL(fileURLWithPath: output).deletingLastPathComponent()
+            r.fileName = URL(fileURLWithPath: output).lastPathComponent
+            r.convertTo = nil
+        }
+        if let rec = items.first(where: { $0.id == id }) { finished(rec) }
+    }
+
+    private func moveKeeping(_ file: String, to folder: URL) -> String? {
+        guard FileManager.default.fileExists(atPath: file) else { return nil }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = FileNames.unique(URL(fileURLWithPath: file).lastPathComponent, in: folder)
+        return (try? FileManager.default.moveItem(at: URL(fileURLWithPath: file), to: target)) != nil ? target.path : nil
+    }
+
+    /// Deletes the temporary folder (and the original in it); never anything outside the app's own Converting folder.
+    private func cleanConvertFolder(_ file: String) {
+        let folder = URL(fileURLWithPath: file).deletingLastPathComponent().standardizedFileURL
+        guard folder.deletingLastPathComponent().path == Self.convertRoot.standardizedFileURL.path else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
 }

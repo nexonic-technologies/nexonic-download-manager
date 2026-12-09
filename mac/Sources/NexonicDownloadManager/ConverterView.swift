@@ -44,6 +44,13 @@ struct ConverterView: View {
     @State private var burn = false
     // PDF
     @State private var pages = ""
+    @State private var splitEvery = ""
+    @State private var insertAfter = "0"
+    // Cut and split
+    @State private var parts = [MediaPart]()
+    @State private var removeParts = false
+    @State private var splitMinutes = ""
+    @State private var splitAt = ""
     @State private var selectedJobs = Set<UUID>()
     @State private var alert: String?
 
@@ -61,7 +68,7 @@ struct ConverterView: View {
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 filesBox
                 form
-                if editable || choice?.action == .pdfPages { options }
+                if editable || pageTask { options }
                 Button("Convert", action: convert).buttonStyle(.borderedProminent).controlSize(.large)
                     .disabled(files.isEmpty || choice == nil)
                 Divider().padding(.vertical, 4)
@@ -107,6 +114,10 @@ struct ConverterView: View {
                         Image(systemName: icon(f)).foregroundStyle(.secondary)
                         Text((f as NSString).lastPathComponent).lineLimit(1).truncationMode(.middle)
                         Spacer()
+                        if files.count > 1 {
+                            Button { move(f, -1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Move up (order for combining)")
+                            Button { move(f, 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.plain).foregroundStyle(.secondary).help("Move down")
+                        }
                         Button { files.removeAll { $0 == f }; refresh() } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove")
                     }
@@ -117,6 +128,13 @@ struct ConverterView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.04)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
+
+    private func move(_ f: String, _ by: Int) {
+        guard let i = files.firstIndex(of: f), files.indices.contains(i + by) else { return }
+        files.swapAt(i, i + by)
+    }
+
+    private var pageTask: Bool { [.pdfPages, .pdfDelete, .pdfSplit, .pdfInsert].contains(choice?.action ?? .convert) }
 
     private func icon(_ f: String) -> String {
         switch Converter.kind(f) {
@@ -160,6 +178,10 @@ struct ConverterView: View {
         func all(_ k: [ConvertKind]) -> Bool { kinds.allSatisfy(k.contains) }
         if all([.video, .audio, .image]) { c.append(Choice(label: "Make smaller (same format)", action: .compress, format: "")) }
         if all([.video, .audio]) {
+            if files.count == 1 {
+                c.append(Choice(label: "Cut: keep or take out parts", action: .cut, format: ""))
+                c.append(Choice(label: "Split into pieces (every few minutes or at times)", action: .splitMedia, format: ""))
+            }
             c.append(Choice(label: "Cut part (choose From and To)", action: .trim, format: ""))
             if files.count > 1 {
                 let sound = all([.audio])
@@ -173,9 +195,15 @@ struct ConverterView: View {
         if all([.image]), files.count > 1 { c.append(Choice(label: "Put all pictures into one PDF", action: .imagesToPdf, format: "pdf")) }
         if all([.pdf]) {
             if files.count > 1 { c.append(Choice(label: "Merge into one PDF", action: .pdfMerge, format: "pdf")) }
-            c.append(Choice(label: "Split into one PDF per page", action: .pdfSplit, format: ""))
+            c.append(Choice(label: "Split (per page, every few pages or by ranges)", action: .pdfSplit, format: ""))
             c.append(Choice(label: "Keep only some pages", action: .pdfPages, format: "pdf"))
+            c.append(Choice(label: "Delete pages", action: .pdfDelete, format: "pdf"))
             c.append(Choice(label: "Save each page as a picture", action: .pdfPagesAsPictures, format: ""))
+        }
+        if files.count > 1, all([.pdf, .image, .document]) {
+            if kinds[0] == .pdf { c.append(Choice(label: "Insert the other files into the first PDF", action: .pdfInsert, format: "pdf")) }
+            c.append(Choice(label: "Combine all into one PDF (in the list's order)", action: .combine, format: "pdf"))
+            c.append(Choice(label: "Combine all into one Word document", action: .combine, format: "docx"))
         }
         return c
     }
@@ -189,13 +217,14 @@ struct ConverterView: View {
     private var toSound: Bool { Converter.soundFormats.contains(choice?.format ?? "") }
     private var editable: Bool {
         guard media, let a = choice?.action else { return false }
-        return [.convert, .trim, .compress, .join, .frames].contains(a)
+        return [.convert, .trim, .compress, .join, .frames, .cut, .splitMedia].contains(a)
     }
 
     private var hint: String {
         if files.isEmpty { return "Add files to see what they can become." }
         guard let c = choice else { return "These files can't be converted together. Add files of one kind." }
-        if kinds.contains(.document) { return "Uses LibreOffice (free), if installed." }
+        if c.action == .combine && c.format == "docx" { return "Keeps the layout and pictures with LibreOffice (free), if installed; otherwise the text only." }
+        if kinds.contains(.document), files.contains(where: { !$0.lowercased().hasSuffix(".txt") }) { return "Office files use LibreOffice (free), if installed." }
         switch c.format {
         case "docx": return "The text, page by page (the layout is not kept)."
         case "xlsx": return "Text in rows and columns, one sheet per page."
@@ -240,8 +269,20 @@ struct ConverterView: View {
     }
 
     private var options: some View {
-        DisclosureGroup("Edit and more options", isExpanded: Binding(get: { showMore || choice?.action == .pdfPages }, set: { showMore = $0 })) {
+        DisclosureGroup("Edit and more options", isExpanded: Binding(get: { showMore || pageTask || choice?.action == .cut || choice?.action == .splitMedia }, set: { showMore = $0 })) {
             VStack(alignment: .leading, spacing: 10) {
+                if choice?.action == .cut, let file = files.first {
+                    section("Parts") { CutEditor(file: file, parts: $parts, remove: $removeParts) }
+                }
+                if choice?.action == .splitMedia {
+                    section("Pieces") {
+                        HStack {
+                            Text("A new piece every"); TextField("10", text: $splitMinutes).frame(width: 60)
+                            Text("minutes, or at"); TextField("1:30, 5:00", text: $splitAt).frame(width: 200)
+                            Text("(times like 1:30, 5:00)").foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if picture && !toSound && editable {
                     section("Picture") {
                         HStack {
@@ -325,13 +366,29 @@ struct ConverterView: View {
                         }
                     }
                 }
-                if choice?.action == .pdfPages {
-                    section("Pages") {
-                        HStack { Text("Pages to keep"); TextField("1-3, 5", text: $pages).frame(width: 160); Text("(like 1-3, 5, 8-)").foregroundStyle(.secondary) }
-                    }
-                }
+                if pageTask { pagesSection }
             }
             .padding(.top, 6)
+        }
+    }
+
+    private var pagesSection: some View {
+        section("Pages") {
+            if choice?.action == .pdfInsert {
+                HStack {
+                    Text("Put them in after page"); TextField("0", text: $insertAfter).frame(width: 50)
+                    Text("(0 = before the first page; the first file is the PDF, the others go in, in the list's order)").foregroundStyle(.secondary)
+                }
+            } else {
+                HStack {
+                    Text(choice?.action == .pdfDelete ? "Pages to delete" : choice?.action == .pdfSplit ? "One file per range" : "Pages to keep")
+                    TextField("1-3, 5", text: $pages).frame(width: 160)
+                    Text(choice?.action == .pdfSplit ? "(like 1-3, 4-6, 7-; empty: one page per file)" : "(like 1-3, 5, 8-)").foregroundStyle(.secondary)
+                }
+                if choice?.action == .pdfSplit {
+                    HStack { Text("or every"); TextField("", text: $splitEvery).frame(width: 50); Text("pages a new file") }
+                }
+            }
         }
     }
 
@@ -372,11 +429,24 @@ struct ConverterView: View {
         guard let c = choice, !files.isEmpty else { return }
         if c.action == .trim, time(start) == nil, time(end) == nil { alert = "Type where the part starts (From) or ends (To), like 1:30."; return }
         if c.action == .pdfPages, pages.trimmingCharacters(in: .whitespaces).isEmpty { alert = "Type which pages to keep, like 1-3, 5."; return }
+        if c.action == .pdfDelete, pages.trimmingCharacters(in: .whitespaces).isEmpty { alert = "Type which pages to delete, like 2, 5-7."; return }
+        if c.action == .cut, parts.isEmpty { alert = "Add at least one part: set its start and end, then Add Part."; return }
+        if c.action == .splitMedia {
+            let times: [Double]
+            do { times = try Converter.parseTimes(splitAt) } catch { alert = error.localizedDescription; return }
+            if times.isEmpty, (number(splitMinutes) ?? 0) <= 0 { alert = "Type how many minutes each piece is, or the times to split at."; return }
+        }
         var o = ConvertOptions()
         o.format = c.format
         o.quality = quality
         o.folder = folder.trimmingCharacters(in: .whitespaces).isEmpty ? nil : folder.trimmingCharacters(in: .whitespaces)
         o.pages = pages
+        o.splitEvery = c.action == .pdfSplit ? max(0, Int(splitEvery.trimmingCharacters(in: .whitespaces)) ?? 0) : 0
+        o.insertAfter = max(0, Int(insertAfter.trimmingCharacters(in: .whitespaces)) ?? 0)
+        o.parts = c.action == .cut ? parts : []
+        o.removeParts = removeParts
+        o.splitMinutes = number(splitMinutes) ?? 0
+        o.splitAt = splitAt
         if editable {
             if picture && !toSound {
                 o.maxWidth = size > 0 ? size : nil
@@ -384,7 +454,7 @@ struct ConverterView: View {
                 o.rotate = rotate; o.flipHorizontal = flipH; o.flipVertical = flipV; o.grayscale = gray; o.deinterlace = video && deinterlace
             }
             if sound {
-                o.start = time(start); o.end = time(end)
+                if c.action != .cut && c.action != .splitMedia { o.start = time(start); o.end = time(end) }
                 o.speed = speed
                 o.fadeIn = number(fadeIn) ?? 0; o.fadeOut = number(fadeOut) ?? 0
                 o.frameRate = fps > 0 ? fps : nil
@@ -402,9 +472,10 @@ struct ConverterView: View {
                 if video && !subtitles.isEmpty { o.subtitles = subtitles; o.burnSubtitles = burn }
             }
         }
-        if [.join, .pdfMerge, .imagesToPdf, .addSound].contains(c.action) { queue.add(files, c.action, o) }
+        if [.join, .pdfMerge, .imagesToPdf, .addSound, .pdfInsert, .combine].contains(c.action) { queue.add(files, c.action, o) }
         else { for f in files { queue.add([f], c.action, o) } }
         files = []
+        parts = []
         refresh()
     }
 

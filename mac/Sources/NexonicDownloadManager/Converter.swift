@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import Foundation
 import NexonicCore
 import PDFKit
@@ -13,6 +14,13 @@ enum ConvertKind { case video, audio, image, pdf, document, other }
 enum ConvertAction: String {
     case convert, compress, trim, join, pdfMerge, pdfToText, imagesToPdf, pdfPagesAsPictures, frames, addSound
     case pdfSplit, pdfPages, pdfToWord, pdfToExcel, officeToPdf
+    case pdfDelete, pdfInsert, combine, cut, splitMedia
+}
+
+/// A part of a video or sound, in seconds.
+struct MediaPart: Equatable {
+    var start: Double
+    var end: Double
 }
 
 enum ConvertQuality: String, CaseIterable { case best, balanced, small }
@@ -55,6 +63,16 @@ struct ConvertOptions {
     var frameEvery = 1.0
     var pages: String?
     var folder: String?
+    /// pdfSplit: pages per file (0 = by pages, or one page per file).
+    var splitEvery = 0
+    /// pdfInsert: the page after which the other files go in (0 = at the start).
+    var insertAfter = 0
+    /// cut: the parts to keep (or to take out, with removeParts).
+    var parts = [MediaPart]()
+    var removeParts = false
+    /// splitMedia: a piece every this many minutes, or pieces starting at these times ("1:30, 5:00").
+    var splitMinutes = 0.0
+    var splitAt: String?
 }
 
 struct MediaInfo {
@@ -85,7 +103,7 @@ enum Converter {
         for e in ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aiff", "aif", "mka", "ac3", "m4r", "m4b"] { k[e] = .audio }
         for e in ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "ico", "heic"] { k[e] = .image }
         k["pdf"] = .pdf
-        for e in ["doc", "docx", "odt", "rtf", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp"] { k[e] = .document }
+        for e in ["doc", "docx", "odt", "rtf", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp", "txt"] { k[e] = .document }
         return k
     }()
 
@@ -753,22 +771,89 @@ enum Converter {
         case .pdfSplit: return ("", "pages")
         case .frames: return ("", "frames")
         case .convert: return (fileExtension(o.format), nil)
+        case .pdfDelete, .pdfInsert: return ("pdf", "(edited)")
+        case .combine: return (o.format.lowercased() == "docx" ? "docx" : "pdf", "(combined)")
+        case .cut: return (o.format.isEmpty ? ext : fileExtension(o.format), "(edited)")
+        case .splitMedia: return ("", "parts")
         }
     }
 
+    // ---- times, parts and page ranges ----
+
+    /// "90", "1:30" or "1:02:03.5" as seconds; empty or unreadable = nil.
+    static func parseTime(_ text: String?) -> Double? {
+        let parts = (text ?? "").trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".").split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard (1...3).contains(parts.count), !parts[0].isEmpty else { return nil }
+        var total = 0.0
+        for p in parts { guard let v = Double(p), v >= 0 else { return nil }; total = total * 60 + v }
+        return total
+    }
+
+    /// Times from "1:30, 5:00 10:15", in order, each once.
+    static func parseTimes(_ text: String?) throws -> [Double] {
+        var list = [Double]()
+        for part in (text ?? "").split(whereSeparator: { $0 == "," || $0 == ";" || $0 == " " || $0 == "\n" }).map(String.init) where !part.isEmpty {
+            guard let t = parseTime(part) else { throw ConvertError("“\(part)” is not a time like 1:30") }
+            if !list.contains(t) { list.append(t) }
+        }
+        return list.sorted()
+    }
+
+    /// The parts to keep: the given ones (clipped, overlaps merged, in time order), or with remove, what is left once they are taken out.
+    static func keepSegments(_ parts: [MediaPart], remove: Bool, whole: Double) -> [MediaPart] {
+        var merged = [MediaPart]()
+        for p in parts.map({ MediaPart(start: max(0, $0.start), end: min(whole, $0.end)) }).filter({ $0.end - $0.start >= 0.1 }).sorted(by: { $0.start < $1.start }) {
+            if let last = merged.last, p.start <= last.end { merged[merged.count - 1].end = max(last.end, p.end) } else { merged.append(p) }
+        }
+        guard remove else { return merged }
+        var keep = [MediaPart](), at = 0.0
+        for p in merged { if p.start - at >= 0.1 { keep.append(MediaPart(start: at, end: p.start)) }; at = p.end }
+        if whole - at >= 0.1 { keep.append(MediaPart(start: at, end: whole)) }
+        return keep
+    }
+
+    /// Pieces of the whole: every so many minutes, or starting at the given times.
+    static func splitSegments(whole: Double, minutes: Double, at: [Double]) throws -> [MediaPart] {
+        var cuts = [Double]()
+        if !at.isEmpty { cuts = at.filter { $0 > 0 && $0 < whole } }
+        else if minutes > 0 {
+            let step = minutes * 60
+            guard step >= 1 else { throw ConvertError("Pieces must be at least a second long") }
+            guard whole / step <= 1000 else { throw ConvertError("That would make more than 1000 pieces") }
+            var t = step
+            while t < whole - 0.5 { cuts.append(t); t += step }
+        }
+        var pieces = [MediaPart](), from = 0.0
+        for c in Array(Set(cuts)).sorted() { if c - from >= 0.1 { pieces.append(MediaPart(start: from, end: c)) }; from = c }
+        if pieces.isEmpty { return [] }
+        pieces.append(MediaPart(start: from, end: whole))
+        return pieces
+    }
+
+    /// Page numbers per file for pdfSplit: every n pages, or one file per range ("1-3, 4-6, 8-"), or one per page.
+    static func ranges(_ text: String?, every: Int, count: Int) throws -> [[Int]] {
+        if every > 0 { return stride(from: 1, through: count, by: every).map { Array($0...min(count, $0 + every - 1)) } }
+        let typed = (text ?? "").split(whereSeparator: { $0 == "," || $0 == ";" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if typed.isEmpty { return (1...max(1, count)).map { [$0] } }
+        return try typed.map { try pages($0, count: count) }
+    }
+
     /// Does one job; returns the result's path (a folder for frames and split pages).
-    static func convert(_ job: ConverterJob) throws -> String {
-        let inputs = job.inputs, o = job.options
+    static func convert(_ job: ConverterJob) throws -> String { try convert(job, job.inputs, job.action, job.options) }
+
+    static func convert(_ job: ConverterJob, _ inputs: [String], _ requested: ConvertAction, _ o: ConvertOptions) throws -> String {
         for i in inputs where !FileManager.default.fileExists(atPath: i) { throw ConvertError("\((i as NSString).lastPathComponent) is no longer there") }
-        let action = route(job.action, inputs[0], o.format)
+        let action = route(requested, inputs[0], o.format)
         let (format, suffix) = try resultFormat(action, inputs[0], o)
         if let f = o.folder { try? FileManager.default.createDirectory(atPath: f, withIntermediateDirectories: true) }
         switch action {
-        case .pdfMerge, .pdfToText, .pdfToWord, .pdfToExcel, .imagesToPdf, .pdfSplit, .pdfPages, .pdfPagesAsPictures, .officeToPdf:
+        case .pdfMerge, .pdfToText, .pdfToWord, .pdfToExcel, .imagesToPdf, .pdfSplit, .pdfPages, .pdfPagesAsPictures, .officeToPdf,
+             .pdfDelete, .pdfInsert, .combine:
             return try DocumentTools.run(action, inputs, o, output: outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix), job: job)
         default: break
         }
         guard let ffmpeg = FFmpeg.path else { throw ConvertError("The converter's tools are not installed yet") }
+        if action == .cut || action == .splitMedia { return try pieces(job, action, inputs[0], o, ffmpeg: ffmpeg, format: format, suffix: suffix) }
         let enc = encoders(ffmpeg)
         let folderResult = action == .frames
         var final = outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix)
@@ -831,6 +916,63 @@ enum Converter {
         return final
     }
 
+    /// cut (keep or take out parts, then join what is kept) and splitMedia (pieces into a folder): each piece is cut with
+    /// the single-file path (so every editing option and the format apply), in a working folder, then joined or moved.
+    static func pieces(_ job: ConverterJob, _ action: ConvertAction, _ input: String, _ o: ConvertOptions, ffmpeg: String, format: String, suffix: String?) throws -> String {
+        guard let whole = probe(ffmpeg, input).duration else { throw ConvertError("The length of \((input as NSString).lastPathComponent) can't be read") }
+        let list: [MediaPart]
+        if action == .cut { list = keepSegments(o.parts, remove: o.removeParts, whole: whole) }
+        else {
+            let times = try parseTimes(o.splitAt)
+            list = try splitSegments(whole: whole, minutes: o.splitMinutes, at: times)
+        }
+        if list.isEmpty { throw ConvertError(action == .cut ? "Nothing would be left: choose the parts to keep or take out" : "Choose where to split") }
+        let dir = o.folder ?? (input as NSString).deletingLastPathComponent
+        let work = (dir as NSString).appendingPathComponent(".nexonic-pieces-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: work); job.span = (0, 1) }
+        let share = action == .cut && list.count > 1 ? 0.7 : 1.0
+        var made = [String]()
+        for (i, piece) in list.enumerated() {
+            if job.cancelRequested { throw CancellationError() }
+            var p = o
+            p.start = piece.start > 0 ? piece.start : nil
+            p.end = piece.end < whole ? piece.end : nil
+            p.parts = []
+            p.folder = work
+            if action == .cut && list.count > 1 { p.fadeIn = 0; p.fadeOut = 0; p.targetSizeMB = nil }
+            job.span = (Double(i) / Double(list.count) * share, Double(i + 1) / Double(list.count) * share)
+            made.append(try convert(job, [input], .trim, p))
+        }
+        if action == .splitMedia {
+            let stem = ((input as NSString).lastPathComponent as NSString).deletingPathExtension
+            let parts = (work as NSString).appendingPathComponent("parts")
+            try FileManager.default.createDirectory(atPath: parts, withIntermediateDirectories: true)
+            for (i, m) in made.enumerated() {
+                try FileManager.default.moveItem(atPath: m, toPath: (parts as NSString).appendingPathComponent("\(stem) - part \(i + 1).\((m as NSString).pathExtension)"))
+            }
+            let final = outputPath(input, ext: "", folder: o.folder, suffix: suffix)
+            try FileManager.default.moveItem(atPath: parts, toPath: final)
+            job.span = (0, 1)
+            job.report(1)
+            return final
+        }
+        var result = made[0]
+        if made.count > 1 {
+            var j = ConvertOptions()
+            j.quality = o.quality; j.mute = o.mute; j.fadeIn = o.fadeIn; j.fadeOut = o.fadeOut; j.targetSizeMB = o.targetSizeMB
+            j.folder = work
+            j.format = (made[0] as NSString).pathExtension
+            job.span = (share, 1)
+            result = try convert(job, made, .join, j)
+        }
+        let target = outputPath(input, ext: (result as NSString).pathExtension, folder: o.folder, suffix: suffix)
+        try FileManager.default.moveItem(atPath: result, toPath: target)
+        job.span = (0, 1)
+        job.report(1)
+        return target
+    }
+
     /// The logo with the watermark text under it, as one picture.
     static func combine(_ logo: NSImage, _ text: NSImage, to path: String) -> Bool {
         let w = max(logo.size.width, text.size.width), h = logo.size.height + text.size.height
@@ -867,17 +1009,61 @@ enum DocumentTools {
             return try save(output) { picked.write(to: URL(fileURLWithPath: $0)) }
         case .pdfSplit:
             let doc = try open(inputs[0])
-            guard doc.pageCount > 1 else { throw ConvertError("This PDF has only one page") }
+            let groups = try Converter.ranges(o.pages, every: o.splitEvery, count: doc.pageCount)
+            guard doc.pageCount > 1 || groups.count > 1 else { throw ConvertError("This PDF has only one page") }
             let stem = ((inputs[0] as NSString).lastPathComponent as NSString).deletingPathExtension
             return try saveFolder(output) { folder in
-                for i in 0..<doc.pageCount {
+                for (i, g) in groups.enumerated() {
                     if job.cancelRequested { throw CancellationError() }
                     let one = PDFDocument()
-                    if let p = doc.page(at: i) { one.insert(p, at: 0) }
-                    _ = one.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent("\(stem) - page \(i + 1).pdf")))
-                    job.report(Double(i + 1) / Double(doc.pageCount))
+                    for n in g { if let p = doc.page(at: n - 1)?.copy() as? PDFPage { one.insert(p, at: one.pageCount) } }
+                    let consecutive = zip(g, g.dropFirst()).allSatisfy { $1 == $0 + 1 }
+                    let name = g.count == 1 ? "\(stem) - page \(g[0]).pdf" : consecutive ? "\(stem) - pages \(g[0])-\(g[g.count - 1]).pdf" : "\(stem) - part \(i + 1).pdf"
+                    _ = one.write(to: URL(fileURLWithPath: (folder as NSString).appendingPathComponent(name)))
+                    job.report(Double(i + 1) / Double(groups.count))
                 }
             }
+        case .pdfDelete:
+            let doc = try open(inputs[0])
+            guard let typed = o.pages, !typed.trimmingCharacters(in: .whitespaces).isEmpty else { throw ConvertError("Type which pages to delete, like 2, 5-7") }
+            let gone = Set(try Converter.pages(typed, count: doc.pageCount))
+            guard gone.count < doc.pageCount else { throw ConvertError("That would delete every page") }
+            let kept = PDFDocument()
+            for i in 0..<doc.pageCount where !gone.contains(i + 1) { if let p = doc.page(at: i)?.copy() as? PDFPage { kept.insert(p, at: kept.pageCount) } }
+            return try save(output) { kept.write(to: URL(fileURLWithPath: $0)) }
+        case .pdfInsert:
+            guard inputs.count >= 2 else { throw ConvertError("Add the PDF first, then the files to put into it") }
+            guard Converter.kind(inputs[0]) == .pdf else { throw ConvertError("The first file must be the PDF the pages go into") }
+            let main = try open(inputs[0])
+            guard (0...main.pageCount).contains(o.insertAfter) else { throw ConvertError("Page \(o.insertAfter): this PDF has \(main.pageCount) pages (0 puts them before the first page)") }
+            let result = PDFDocument()
+            for i in 0..<o.insertAfter { if let p = main.page(at: i)?.copy() as? PDFPage { result.insert(p, at: result.pageCount) } }
+            for (i, path) in inputs.dropFirst().enumerated() {
+                if job.cancelRequested { throw CancellationError() }
+                let part = try asPdf(path, job: job)
+                for n in 0..<part.pageCount { if let p = part.page(at: n)?.copy() as? PDFPage { result.insert(p, at: result.pageCount) } }
+                job.report(Double(i + 1) / Double(inputs.count) * 0.9)
+            }
+            for i in o.insertAfter..<main.pageCount { if let p = main.page(at: i)?.copy() as? PDFPage { result.insert(p, at: result.pageCount) } }
+            return try save(output) { result.write(to: URL(fileURLWithPath: $0)) }
+        case .combine:
+            guard inputs.count >= 2 else { throw ConvertError("Add at least two files to combine") }
+            let result = PDFDocument()
+            for (i, path) in inputs.enumerated() {
+                if job.cancelRequested { throw CancellationError() }
+                let part = try asPdf(path, job: job)
+                for n in 0..<part.pageCount { if let p = part.page(at: n)?.copy() as? PDFPage { result.insert(p, at: result.pageCount) } }
+                job.report(Double(i + 1) / Double(inputs.count) * 0.85)
+            }
+            if o.format.lowercased() != "docx" { return try save(output) { result.write(to: URL(fileURLWithPath: $0)) } }
+            // Word keeps the layout and pictures when LibreOffice is installed (its PDF import); otherwise the text, page by page.
+            let work = (NSTemporaryDirectory() as NSString).appendingPathComponent("nexonic-combine-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(atPath: work) }
+            let pdf = (work as NSString).appendingPathComponent("combined.pdf")
+            guard result.write(to: URL(fileURLWithPath: pdf)) else { throw ConvertError("The files could not be combined") }
+            if let docx = try? pdfToWordLayout(pdf, output: output) { return docx }
+            return try run(.pdfToWord, [pdf], o, output: output, job: job)
         case .pdfPagesAsPictures:
             let doc = try open(inputs[0])
             let stem = ((inputs[0] as NSString).lastPathComponent as NSString).deletingPathExtension
@@ -964,6 +1150,73 @@ enum DocumentTools {
         default:
             throw ConvertError("Not a document task")
         }
+    }
+
+    /// A file as PDF pages: a PDF as it is, a picture on its own page, text on A4 pages, an Office file through LibreOffice.
+    static func asPdf(_ path: String, job: ConverterJob) throws -> PDFDocument {
+        switch Converter.kind(path) {
+        case .pdf: return try open(path)
+        case .image:
+            guard let image = NSImage(contentsOfFile: path), let page = PDFPage(image: image) else {
+                throw ConvertError("\((path as NSString).lastPathComponent) is not a picture that can be read")
+            }
+            let doc = PDFDocument()
+            doc.insert(page, at: 0)
+            return doc
+        case .document:
+            let work = (NSTemporaryDirectory() as NSString).appendingPathComponent("nexonic-part-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(atPath: work) }
+            let target = (work as NSString).appendingPathComponent("part.pdf")
+            let made: String
+            if (path as NSString).pathExtension.lowercased() == "txt" { made = try textToPdf(path, output: target) }
+            else { made = try office(path, output: target, job: job) }
+            // Read into memory before the working folder goes.
+            guard let data = FileManager.default.contents(atPath: made), let doc = PDFDocument(data: data) else { throw ConvertError("\((path as NSString).lastPathComponent) could not be made into a PDF") }
+            return doc
+        default:
+            throw ConvertError("\((path as NSString).lastPathComponent) can't be put into a PDF (PDFs, pictures, text and Office files can)")
+        }
+    }
+
+    /// A text file on A4 pages (Core Text picks a font for every language), long lines wrapped.
+    static func textToPdf(_ input: String, output: String) throws -> String {
+        let text = (try? String(contentsOfFile: input, encoding: .utf8)) ?? (try? String(contentsOfFile: input, encoding: .isoLatin1)) ?? ""
+        let attributed = NSAttributedString(string: text.isEmpty ? " " : text, attributes: [.font: NSFont.systemFont(ofSize: 11)])
+        let setter = CTFramesetterCreateWithAttributedString(attributed)
+        return try save(output) { path in
+            var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+            guard let context = CGContext(URL(fileURLWithPath: path) as CFURL, mediaBox: &box, nil) else { return false }
+            var at = 0
+            repeat {
+                context.beginPDFPage(nil)
+                let frame = CTFramesetterCreateFrame(setter, CFRange(location: at, length: 0), CGPath(rect: box.insetBy(dx: 56, dy: 56), transform: nil), nil)
+                CTFrameDraw(frame, context)
+                let shown = CTFrameGetVisibleStringRange(frame)
+                context.endPDFPage()
+                if shown.length == 0 { break }
+                at += shown.length
+            } while at < attributed.length
+            context.closePDF()
+            return true
+        }
+    }
+
+    /// A PDF as a Word document that keeps its layout and pictures, with LibreOffice's PDF import.
+    static func pdfToWordLayout(_ pdf: String, output: String) throws -> String {
+        guard let soffice = libreOffice else { throw ConvertError("LibreOffice is not installed") }
+        let work = (NSTemporaryDirectory() as NSString).appendingPathComponent("nexonic-office-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: work) }
+        let copy = (work as NSString).appendingPathComponent("in.pdf")
+        try FileManager.default.copyItem(atPath: pdf, toPath: copy)
+        let profile = URL(fileURLWithPath: (work as NSString).appendingPathComponent("profile")).absoluteString
+        let out = (work as NSString).appendingPathComponent("out")
+        let r = Converter.run(soffice, ["--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo", "-env:UserInstallation=" + profile,
+                                        "--infilter=writer_pdf_import", "--convert-to", "docx:MS Word 2007 XML", "--outdir", out, copy], workDir: work)
+        let docx = (out as NSString).appendingPathComponent("in.docx")
+        guard r.code == 0, FileManager.default.fileExists(atPath: docx) else { throw ConvertError("LibreOffice could not make the Word document") }
+        return try save(output) { try FileManager.default.copyItem(atPath: docx, toPath: $0); return true }
     }
 
     static func open(_ path: String) throws -> PDFDocument {
@@ -1062,6 +1315,7 @@ enum DocumentTools {
     }
 
     static func office(_ input: String, output: String, job: ConverterJob) throws -> String {
+        if (input as NSString).pathExtension.lowercased() == "txt" { return try textToPdf(input, output: output) }
         guard let soffice = libreOffice else { throw ConvertError("To turn Office files into PDF, install LibreOffice (free) and try again") }
         let work = (NSTemporaryDirectory() as NSString).appendingPathComponent("nexonic-office-\(UUID().uuidString)")
         try FileManager.default.createDirectory(atPath: work, withIntermediateDirectories: true)
@@ -1154,6 +1408,11 @@ final class ConverterJob: ObservableObject, Identifiable {
         case .imagesToPdf: return "Pictures to PDF"
         case .pdfPagesAsPictures: return "Pages as pictures"
         case .officeToPdf: return "Office to PDF"
+        case .pdfDelete: return "Delete pages"
+        case .pdfInsert: return "Insert pages"
+        case .combine: return options.format == "docx" ? "Combine into Word" : "Combine into PDF"
+        case .cut: return "Cut"
+        case .splitMedia: return "Split into pieces"
         case .convert:
             let r = Converter.route(.convert, inputs[0], options.format)
             if r != .convert { return ConverterJob(inputs: inputs, action: r, options: options).task }
@@ -1161,8 +1420,12 @@ final class ConverterJob: ObservableObject, Identifiable {
         }
     }
 
+    /// The part of the whole job a step reports into (cut and split run several steps).
+    var span: (Double, Double) = (0, 1)
+
     func report(_ p: Double) {
-        DispatchQueue.main.async { if p - self.progress >= 0.01 || p >= 1 { self.progress = p } }
+        let v = span.0 + min(1, max(0, p)) * (span.1 - span.0)
+        DispatchQueue.main.async { if v - self.progress >= 0.01 || v >= 1 { self.progress = v } }
     }
 
     func cancel() {
@@ -1182,13 +1445,19 @@ final class ConverterQueue: ObservableObject {
 
     var working: Int { jobs.filter { $0.state == .queued || $0.state == .converting }.count }
 
-    func add(_ inputs: [String], _ action: ConvertAction, _ options: ConvertOptions) {
-        jobs.insert(ConverterJob(inputs: inputs, action: action, options: options), at: 0)
+    /// Called on the main thread when a job is done, failed or cancelled (the extension's "Convert with Nexonic" waits for it).
+    var onFinished: ((ConverterJob) -> Void)?
+
+    @discardableResult
+    func add(_ inputs: [String], _ action: ConvertAction, _ options: ConvertOptions) -> ConverterJob {
+        let job = ConverterJob(inputs: inputs, action: action, options: options)
+        jobs.insert(job, at: 0)
         pump()
+        return job
     }
 
     func cancel(_ job: ConverterJob) {
-        if job.state == .queued { job.state = .cancelled; objectWillChange.send() } else { job.cancel() }
+        if job.state == .queued { job.state = .cancelled; objectWillChange.send(); onFinished?(job) } else { job.cancel() }
     }
 
     private func finished(_ job: ConverterJob, output: String?, failure: String?, cancelled: Bool) {
@@ -1197,6 +1466,7 @@ final class ConverterQueue: ObservableObject {
         else { job.error = failure ?? "The file could not be converted"; job.state = .failed }
         running -= 1
         objectWillChange.send()
+        onFinished?(job)
         pump()
     }
 

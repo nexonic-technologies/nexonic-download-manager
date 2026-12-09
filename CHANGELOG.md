@@ -1,3 +1,23 @@
+## 0.42.0
+
+- **Cut videos and sounds where you want (all platforms).** The new **Cut** task shows the video at the slider's spot
+  (a player on the Mac), with **Set start** and **Set end**: add as many parts as you like, then keep only those parts
+  or take them out; the rest is joined. **Split into pieces** cuts a video or sound every few minutes or at the times
+  you type (like 1:30, 5:00).
+- **PDF pages:** delete pages, insert other files after any page (or before the first), split every few pages or by
+  ranges (like 1-3, 4-6, 7-), not only one page per file.
+- **Combine different files into one:** PDFs, pictures, text files and (on computers) Word, Excel and PowerPoint files,
+  in the order you set with ↑ ↓, into one PDF, or one Word document. On computers the Word document keeps the layout and
+  pictures when LibreOffice (or Microsoft Word on Windows) is installed; otherwise, and on Android, it has the text.
+- **Text files** convert to PDF.
+- **Browser extension (Chrome and Firefox): Convert with Nexonic.** Right-click a link, picture, video or sound (or a
+  page with a video) → **Convert with Nexonic** → MP4, MP3, JPG, PNG or PDF. The app downloads the file into a
+  temporary folder of its own, converts it, and saves only the result in your download folder; the original is deleted.
+  If converting fails, the original is saved instead. MP3 from a video website downloads only the sound. Needs the
+  0.42.0 app on Mac, Windows or Linux.
+- **Browser extension: the "Download this video" button hides in full screen**, so it no longer sits over the video
+  you're watching. To keep it, turn on **Show the button in full screen** in the extension's Settings. (#274)
+
 ## 0.41.0
 
 - **Converter on Android.** A new **Converter** tab, and **Convert** in a finished download's details. Videos become

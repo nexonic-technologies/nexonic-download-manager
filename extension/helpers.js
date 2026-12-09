@@ -6,6 +6,8 @@ export const DEFAULTS = {
   enabled: true, minSizeMB: 1, skipTypes: "", skipSites: "", pausedUntil: 0, videoButton: true,
   // The "Download this video" button: corner of the player, size, colour and whether it shows its text.
   videoButtonCorner: "top-right", videoButtonSize: "normal", videoButtonColor: "#008f9e", videoButtonText: true,
+  // Off: the button is hidden while a video plays full screen (added in 0.42.0).
+  videoButtonFullScreen: false,
 };
 
 

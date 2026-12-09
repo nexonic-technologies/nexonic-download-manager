@@ -67,6 +67,13 @@
     "Show the button's text (off = arrow only)": "Prikaži besedilo gumba (izklopljeno = samo puščica)",
     "Opens Nexonic with every video and photo on this page, to choose the folder and quality. On an Instagram, TikTok, X or similar profile, Nexonic also finds the rest in the background with this browser's sign-in (a request every 1–2 seconds; nothing is liked, followed or posted) and adds them the same way.": "Opens Nexonic with every video and photo on this page, to choose the folder and quality. On an Instagram, TikTok, X or similar profile, Nexonic also finds the rest in the background with this browser's sign-in (a request every 1–2 seconds; nothing is liked, followed or posted) and adds them the same way.",
     "Download all": "Download all",
-    "Opened in Nexonic with {count} from this page; choose the folder and quality there": "Opened in Nexonic with {count} from this page; choose the folder and quality there"
+    "Opened in Nexonic with {count} from this page; choose the folder and quality there": "Opened in Nexonic with {count} from this page; choose the folder and quality there",
+    "Show the button in full screen": "Show the button in full screen",
+    "Convert with Nexonic": "Convert with Nexonic",
+    "MP4 video": "MP4 video",
+    "MP3 sound": "MP3 sound",
+    "JPG picture": "JPG picture",
+    "PNG picture": "PNG picture",
+    "PDF document": "PDF document"
   }
 }

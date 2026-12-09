@@ -87,6 +87,11 @@ public sealed record DownloadJob(string Url, string? FileName = null, string? Re
     public bool? Profile { get; init; }
     /// <summary>With Profile: the posts and videos on the page (the extension's Download all; added in 0.31.0).</summary>
     public string[]? Links { get; init; }
+    /// <summary>
+    /// The extension's "Convert with Nexonic": download into a temporary folder, convert into this format ("mp4", "mp3",
+    /// "jpg", "png", "pdf"), keep only the result (added in 0.42.0).
+    /// </summary>
+    public string? Convert { get; init; }
 
     /// <summary>Only plain web links are accepted.</summary>
     public bool IsValid => Uri.TryCreate(Url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https");

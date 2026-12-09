@@ -59,6 +59,10 @@ public struct DownloadRecord: Codable, Identifiable, Sendable {
     public var finished: Date?
     public var error: String?
     public var savedPath: String?
+    // Added in 0.42.0: downloaded from the extension's "Convert with Nexonic" into a temporary folder, to be converted
+    // into this format and saved in convertFolder (cleared once converted)
+    public var convertTo: String?
+    public var convertFolder: URL?
     // Added in 0.2.0 (optional so older lists still load)
     public var queueID: String?
     public var username: String?

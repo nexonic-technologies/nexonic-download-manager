@@ -75,4 +75,29 @@ class ConverterTest {
         ))
         assertEquals(listOf(listOf("Name", "Price"), listOf("Apple pie", "3.50")), rows)
     }
+
+    @Test fun partsAreKeptOrTakenOut() {
+        val keep = Converter.keepSegments(listOf(MediaPart(50_000, 70_000), MediaPart(10_000, 20_000), MediaPart(15_000, 30_000)), false, 100_000)
+        assertEquals(listOf(MediaPart(10_000, 30_000), MediaPart(50_000, 70_000)), keep)
+        val rest = Converter.keepSegments(listOf(MediaPart(0, 10_000), MediaPart(40_000, 60_000)), true, 100_000)
+        assertEquals(listOf(MediaPart(10_000, 40_000), MediaPart(60_000, 100_000)), rest)
+        assertEquals(emptyList<MediaPart>(), Converter.keepSegments(listOf(MediaPart(0, 100_000)), true, 100_000))
+        assertEquals("clip (edited).mp4", Converter.resultName(ConvertAction.CUT, "clip.mkv", ""))
+        assertEquals("song (edited).flac", Converter.resultName(ConvertAction.CUT, "song.flac", ""))
+    }
+
+    @Test fun piecesFollowMinutesOrTimes() {
+        assertEquals(listOf(0L, 60_000L, 120_000L), Converter.splitSegments(150_000, 1.0, emptyList()).map { it.startMs })
+        assertEquals(listOf(MediaPart(0, 30_000), MediaPart(30_000, 100_000)), Converter.splitSegments(100_000, 0.0, Converter.parseTimes("0:30, 3:00")))
+        assertEquals(listOf(30_000L, 90_000L), Converter.parseTimes("1:30 0:30, 1:30"))
+        assertTrue(Converter.splitSegments(100_000, 0.0, emptyList()).isEmpty())
+    }
+
+    @Test fun pageRangesBecomeFiles() {
+        assertEquals(listOf(listOf(1, 2), listOf(3, 4), listOf(5)), Converter.parseRanges(null, 2, 5))
+        assertEquals(listOf(listOf(1, 2, 3), listOf(4, 5, 6)), Converter.parseRanges("1-3, 4-", 0, 6))
+        assertEquals(3, Converter.parseRanges("", 0, 3).size)
+        assertEquals(ConvertAction.TEXT_TO_PDF, Converter.route(ConvertAction.CONVERT, "notes.txt", "pdf"))
+        assertEquals("a (combined).docx", Converter.resultName(ConvertAction.COMBINE, "a.pdf", "docx"))
+    }
 }

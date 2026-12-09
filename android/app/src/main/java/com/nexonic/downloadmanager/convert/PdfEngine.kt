@@ -11,6 +11,12 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
@@ -45,15 +51,64 @@ object PdfEngine {
                 listOf(out)
             }
             ConvertAction.PDF_SPLIT -> open(files[0], names[0]).use { doc ->
-                if (doc.numberOfPages < 2) throw ConvertException("This PDF has only one page")
-                (0 until doc.numberOfPages).map { i ->
+                val groups = Converter.parseRanges(o.pages, o.splitEvery, doc.numberOfPages)
+                if (doc.numberOfPages < 2 && groups.size < 2) throw ConvertException("This PDF has only one page")
+                groups.mapIndexed { i, g ->
                     if (job.cancelled) throw kotlinx.coroutines.CancellationException()
-                    val f = File(work, "$stem - page ${i + 1}.pdf")
-                    PDDocument().use { one -> one.importPage(doc.getPage(i)); one.save(f) }
-                    progress(job, (i + 1f) / doc.numberOfPages)
+                    val consecutive = g.zipWithNext().all { (a, b) -> b == a + 1 }
+                    val f = File(work, when {
+                        g.size == 1 -> "$stem - page ${g[0]}.pdf"
+                        consecutive -> "$stem - pages ${g.first()}-${g.last()}.pdf"
+                        else -> "$stem - part ${i + 1}.pdf"
+                    })
+                    PDDocument().use { one -> g.forEach { one.importPage(doc.getPage(it - 1)) }; one.save(f) }
+                    progress(job, (i + 1f) / groups.size)
                     f
                 }
             }
+            ConvertAction.PDF_DELETE -> open(files[0], names[0]).use { doc ->
+                if (o.pages.isNullOrBlank()) throw ConvertException("Type which pages to delete, like 2, 5-7")
+                val gone = Converter.parsePages(o.pages, doc.numberOfPages).toSet()
+                if (gone.size >= doc.numberOfPages) throw ConvertException("That would delete every page")
+                val out = File(work, "result.pdf")
+                PDDocument().use { kept -> (1..doc.numberOfPages).filter { it !in gone }.forEach { kept.importPage(doc.getPage(it - 1)) }; kept.save(out) }
+                listOf(out)
+            }
+            ConvertAction.PDF_INSERT -> {
+                if (files.size < 2) throw ConvertException("Add the PDF first, then the files to put into it")
+                if (Converter.kindOf(names[0]) != ConvertKind.PDF) throw ConvertException("The first file must be the PDF the pages go into")
+                val parts = files.drop(1).mapIndexed { i, f -> asPdf(context, f, names[i + 1], File(work, "part$i").apply { mkdirs() }, job) }
+                val out = File(work, "result.pdf")
+                val opened = mutableListOf<PDDocument>()
+                try {
+                    val main = open(files[0], names[0]).also { opened += it }
+                    val count = main.numberOfPages
+                    if (o.insertAfter !in 0..count) throw ConvertException("Page ${o.insertAfter}: this PDF has $count pages (0 puts them before the first page)")
+                    PDDocument().use { result ->
+                        for (n in 0 until o.insertAfter) result.importPage(main.getPage(n))
+                        parts.forEachIndexed { i, f -> open(f, names[i + 1]).also { opened += it }.let { d -> for (n in 0 until d.numberOfPages) result.importPage(d.getPage(n)) } }
+                        for (n in o.insertAfter until count) result.importPage(main.getPage(n))
+                        result.save(out)
+                    }
+                } finally { opened.forEach { runCatching { it.close() } } }
+                listOf(out)
+            }
+            ConvertAction.COMBINE -> {
+                if (files.size < 2) throw ConvertException("Add at least two files to combine")
+                val parts = files.mapIndexed { i, f ->
+                    if (job.cancelled) throw kotlinx.coroutines.CancellationException()
+                    asPdf(context, f, names[i], File(work, "part$i").apply { mkdirs() }, job).also { progress(job, (i + 1f) / files.size * 0.85f) }
+                }
+                val pdf = File(work, "combined.pdf")
+                val m = PDFMergerUtility()
+                parts.forEach { m.addSource(it) }
+                m.destinationFileName = pdf.absolutePath
+                try { m.mergeDocuments(MemoryUsageSetting.setupTempFileOnly()) } catch (e: Exception) { throw ConvertException("The files could not be combined: ${e.message}") }
+                // Word: the text, page by page (phones have no Office engine to keep the layout).
+                if (o.format == "docx") run(context, ConvertAction.PDF_TO_WORD, listOf(pdf), o, File(work, "word").apply { mkdirs() }, name, job)
+                else listOf(pdf)
+            }
+            ConvertAction.TEXT_TO_PDF -> listOf(textToPdf(files[0], File(work, "result.pdf")))
             ConvertAction.PDF_PAGES -> open(files[0], names[0]).use { doc ->
                 val wanted = Converter.parsePages(o.pages, doc.numberOfPages)
                 val out = File(work, "result.pdf")
@@ -162,6 +217,56 @@ object PdfEngine {
             }
             else -> throw ConvertException("Not a PDF task")
         }
+    }
+
+    /** A file as a PDF: a PDF as it is, a picture on its own page, text on A4 pages. */
+    private fun asPdf(context: Context, file: File, name: String, work: File, job: ConverterJob): File = when (Converter.kindOf(name)) {
+        ConvertKind.PDF -> file
+        ConvertKind.IMAGE -> ImageEngine.toPdf(context, listOf(file), listOf(ConvertInput(android.net.Uri.fromFile(file), name)), work, name, ConverterJob(emptyList(), ConvertAction.IMAGES_TO_PDF, ConvertOptions())).single()
+        ConvertKind.TEXT -> textToPdf(file, File(work, "text.pdf"))
+        else -> throw ConvertException("$name can't be put into a PDF here (PDFs, pictures and text can; Word, Excel and PowerPoint need a computer)")
+    }
+
+    /** A text file on A4 pages in the phone's own font (most languages show), long lines wrapped. */
+    fun textToPdf(input: File, out: File): File {
+        val text = input.readText().replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ")
+        PDDocument().use { doc ->
+            val system = listOf("/system/fonts/NotoSans-Regular.ttf", "/system/fonts/Roboto-Regular.ttf", "/system/fonts/DroidSans.ttf").map(::File).firstOrNull { it.exists() }
+            val font: PDFont = system?.let { runCatching { PDType0Font.load(doc, it) }.getOrNull() } ?: PDType1Font.HELVETICA
+            val size = 11f; val leading = 15f; val margin = 56f
+            val box = PDRectangle.A4
+            val room = box.width - 2 * margin
+            fun safe(s: String): String = try { font.getStringWidth(s); s } catch (e: Exception) { s.map { c -> if (runCatching { font.getStringWidth(c.toString()) }.isSuccess) c else '?' }.joinToString("") }
+            fun width(s: String) = font.getStringWidth(s) / 1000f * size
+            val lines = mutableListOf<String>()
+            for (raw in text.split('\n')) {
+                var line = safe(raw.trimEnd())
+                while (line.isNotEmpty() && width(line) > room) {
+                    var lo = 1; var hi = line.length
+                    while (lo < hi) { val mid = (lo + hi + 1) / 2; if (width(line.substring(0, mid)) <= room) lo = mid else hi = mid - 1 }
+                    var cut = line.lastIndexOf(' ', lo - 1)
+                    if (cut <= 0) cut = lo
+                    lines += line.substring(0, cut).trimEnd()
+                    line = line.substring(cut).trimStart()
+                }
+                lines += line
+            }
+            val perPage = ((box.height - 2 * margin) / leading).toInt().coerceAtLeast(1)
+            lines.chunked(perPage).ifEmpty { listOf(listOf("")) }.forEach { chunk ->
+                val page = PDPage(box)
+                doc.addPage(page)
+                PDPageContentStream(doc, page).use { cs ->
+                    cs.beginText()
+                    cs.setFont(font, size)
+                    cs.setLeading(leading)
+                    cs.newLineAtOffset(margin, box.height - margin - size)
+                    chunk.forEach { l -> if (l.isNotEmpty()) cs.showText(l); cs.newLine() }
+                    cs.endText()
+                }
+            }
+            doc.save(out)
+        }
+        return out
     }
 
     private fun pages(doc: PDDocument, job: ConverterJob): List<String> = (1..doc.numberOfPages).map { n ->

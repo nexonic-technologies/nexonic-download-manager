@@ -365,6 +365,7 @@ public sealed partial class DownloadManager
         foreach (var j in new Inbox().Collect())
         {
             if (j.FromBrowser == true) browser = true;
+            if (AddForConversion(j)) continue;  // the extension's "Convert with Nexonic"
             if (Rows.FirstOrDefault(r => r.Record.Url == j.Url && (r.Record.IsActive || r.Record.Status == DownloadStatus.Queued)) is { } dup)
             {
                 if (Settings.ShowProgressWindow && j.FromBrowser == true) ProgressRequested?.Invoke(dup);
@@ -735,7 +736,7 @@ public sealed partial class DownloadManager
         if (rec.Status is not (DownloadStatus.Finished or DownloadStatus.Failed or DownloadStatus.Paused)) return;
         transfers.Remove(rec.Id);
         rec.Manual = null;
-        if (rec.Status == DownloadStatus.Finished && rec.Torrent == null) AfterDownload(rec);
+        if (rec.Status == DownloadStatus.Finished && rec.Torrent == null && !ConvertFinished(rec)) AfterDownload(rec);
         // A temporary problem is retried by itself: no "failed" alert for it (only when it gives up for good).
         if (rec.Status == DownloadStatus.Failed && !AutoRetry.Waiting(rec)) { Notify?.Invoke("Download failed", $"{rec.FileName}: {rec.Error}"); FinishNotice.Send(Settings.Finish.NotifyUrl, rec.FileName, false); PlaySound(Sounds.Event.Failed); }
         if (rec.Status == DownloadStatus.Paused && rec.AwaitingRefresh == true) Notify?.Invoke("The link has expired", $"{rec.FileName}: click the download again in your browser, or use Refresh Link, to continue");

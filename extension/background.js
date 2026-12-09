@@ -10,7 +10,15 @@ const MENUS = [
   ["nexonic-download", "Download with Nexonic"],
   ["nexonic-page-video", "Download this page's video with Nexonic"],
   ["nexonic-all", "Download all links with Nexonic"],
+  ["nexonic-convert", "Convert with Nexonic"],
+  ["nexonic-convert-mp4", "MP4 video"],
+  ["nexonic-convert-mp3", "MP3 sound"],
+  ["nexonic-convert-jpg", "JPG picture"],
+  ["nexonic-convert-png", "PNG picture"],
+  ["nexonic-convert-pdf", "PDF document"],
 ];
+// "Convert with Nexonic": the app downloads the file into a temporary folder, converts it and keeps only the result.
+const CONVERT_PREFIX = "nexonic-convert-";
 async function useLanguage() {
   const { language = "" } = await chrome.storage.sync.get("language");
   const { code, strings } = await loadStrings(language);
@@ -100,8 +108,17 @@ chrome.downloads.onCreated.addListener(async (item) => {
 
 chrome.runtime.onInstalled.addListener(async () => {
   await useLanguage();
-  const contexts = { "nexonic-download": ["link", "video", "audio"], "nexonic-page-video": ["page", "video"], "nexonic-all": ["page", "selection"] };
-  for (const [id, title] of MENUS) chrome.contextMenus.create({ id, title: say(title), contexts: contexts[id] }, () => void chrome.runtime.lastError);
+  const media = ["link", "video", "audio", "page"];
+  const contexts = {
+    "nexonic-download": ["link", "video", "audio"], "nexonic-page-video": ["page", "video"], "nexonic-all": ["page", "selection"],
+    "nexonic-convert": ["link", "image", "video", "audio", "page"],
+    "nexonic-convert-mp4": media, "nexonic-convert-mp3": media,
+    "nexonic-convert-jpg": ["link", "image"], "nexonic-convert-png": ["link", "image"], "nexonic-convert-pdf": ["link", "image"],
+  };
+  for (const [id, title] of MENUS) {
+    const parentId = id.startsWith(CONVERT_PREFIX) ? "nexonic-convert" : undefined;
+    chrome.contextMenus.create({ id, title: say(title), contexts: contexts[id], ...(parentId ? { parentId } : {}) }, () => void chrome.runtime.lastError);
+  }
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -109,6 +126,14 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "nexonic-all" && tab) {
     const links = await pageLinks(tab.id, !!info.selectionText);
     for (const url of links) await send(url, { referrer });
+    return;
+  }
+  if (typeof info.menuItemId === "string" && info.menuItemId.startsWith(CONVERT_PREFIX)) {
+    const convert = info.menuItemId.slice(CONVERT_PREFIX.length);
+    const link = info.linkUrl || info.srcUrl;
+    // A link or a file shown on the page; otherwise (or a video without its own address) the page's video.
+    if (link && /^https?:\/\//i.test(link)) send(link, { referrer, convert });
+    else if (convert === "mp4" || convert === "mp3") send(info.pageUrl || (tab && tab.url), { site: true, convert });
     return;
   }
   if (info.menuItemId === "nexonic-page-video") {

@@ -67,6 +67,13 @@
     "Show the button's text (off = arrow only)": "Hiển thị chữ của nút (tắt = chỉ mũi tên)",
     "Opens Nexonic with every video and photo on this page, to choose the folder and quality. On an Instagram, TikTok, X or similar profile, Nexonic also finds the rest in the background with this browser's sign-in (a request every 1–2 seconds; nothing is liked, followed or posted) and adds them the same way.": "Mở Nexonic với mọi video và ảnh trên trang này để bạn chọn thư mục và chất lượng. Trên hồ sơ Instagram, TikTok, X hoặc tương tự, Nexonic cũng tìm phần còn lại ở chế độ nền bằng thông tin đăng nhập của trình duyệt này (một yêu cầu mỗi 1–2 giây; không thích, không theo dõi, không đăng gì) và thêm chúng theo cách tương tự.",
     "Download all": "Tải xuống tất cả",
-    "Opened in Nexonic with {count} from this page; choose the folder and quality there": "Đã mở trong Nexonic với {count} mục từ trang này; hãy chọn thư mục và chất lượng tại đó"
+    "Opened in Nexonic with {count} from this page; choose the folder and quality there": "Đã mở trong Nexonic với {count} mục từ trang này; hãy chọn thư mục và chất lượng tại đó",
+    "Show the button in full screen": "Show the button in full screen",
+    "Convert with Nexonic": "Convert with Nexonic",
+    "MP4 video": "MP4 video",
+    "MP3 sound": "MP3 sound",
+    "JPG picture": "JPG picture",
+    "PNG picture": "PNG picture",
+    "PDF document": "PDF document"
   }
 }

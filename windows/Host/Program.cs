@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Nexonic.Core;
 
 // Browser helper (native messaging) and the ndm command line: both hand downloads to the app through the inbox.
-const string Version = "0.41.0";
+const string Version = "0.42.0";
 
 // Optional MCP server for assistant apps: `ndm --mcp` (see docs/API.md). Adding goes through the inbox like `ndm`.
 if (args is ["--mcp"])
@@ -139,6 +139,7 @@ while (NativeMessaging.Read(input) is { } msg)
                   FromBrowser = msg["browser"]?.GetValue<bool>() == true ? true : null,
                   Gallery = msg["gallery"]?.GetValue<bool>() == true ? true : null,
                   Profile = msg["profile"]?.GetValue<bool>() == true ? true : null,
+                  Convert = msg["convert"] is System.Text.Json.Nodes.JsonValue cv && cv.TryGetValue<string>(out var cf) ? BrowserConvert.Format(cf) : null,
                   Links = msg["links"] is System.Text.Json.Nodes.JsonArray la && la.Count > 0
                       ? la.Select(x => x is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var s) ? s : null).OfType<string>().Take(1000).ToArray() : null };
             if (!job.IsValid)

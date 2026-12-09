@@ -25,7 +25,10 @@ static class PdfTools
             ConvertAction.PdfToText => Text(inputs[0], output, progress, ct),
             ConvertAction.ImagesToPdf => FromImages(inputs, output, ffmpeg, progress, ct),
             ConvertAction.PdfImages => Pictures(inputs[0], output, progress, ct),
-            ConvertAction.PdfSplit => Split(inputs[0], output, progress, ct),
+            ConvertAction.PdfSplit => Split(inputs[0], o, output, progress, ct),
+            ConvertAction.PdfDelete => Delete(inputs[0], o.Pages, output, ct),
+            ConvertAction.PdfInsert => Insert(inputs, o.InsertAfter, output, ffmpeg, progress, ct),
+            ConvertAction.Combine => Combine(inputs, o.Format, output, ffmpeg, progress, ct),
             ConvertAction.PdfPages => Pages(inputs[0], o.Pages, output, ct),
             ConvertAction.PdfToWord => Word(inputs[0], output, progress, ct),
             ConvertAction.PdfToExcel => Excel(inputs[0], output, progress, ct),
@@ -58,25 +61,176 @@ static class PdfTools
         }
     }
 
-    /// <summary>Each page as its own PDF ("name - page 1.pdf"…) in a new folder.</summary>
-    static string Split(string input, string output, Action<double>? progress, CancellationToken ct)
+    /// <summary>
+    /// The PDF in pieces, in a new folder: one page per file ("name - page 1.pdf"…), every n pages, or one file per range
+    /// ("name - pages 1-3.pdf"…).
+    /// </summary>
+    static string Split(string input, ConvertOptions o, string output, Action<double>? progress, CancellationToken ct)
     {
         using var pdf = Open(input, "");
         var count = pdf.NumberOfPages;
-        if (count < 2) throw new ConvertException("This PDF has only one page");
+        var groups = Converter.ParseRanges(o.Pages, o.SplitEvery, count);
+        if (count < 2 && groups.Count < 2) throw new ConvertException("This PDF has only one page");
         var stem = Path.GetFileNameWithoutExtension(input);
         return SaveFolder(output, folder =>
         {
-            for (var n = 1; n <= count; n++)
+            for (var i = 0; i < groups.Count; i++)
             {
                 ct.ThrowIfCancellationRequested();
                 using var b = new PdfDocumentBuilder();
-                b.AddPage(pdf, n);
-                File.WriteAllBytes(Path.Combine(folder, $"{stem} - page {n}.pdf"), b.Build());
-                progress?.Invoke(n / (double)count);
+                foreach (var n in groups[i]) b.AddPage(pdf, n);
+                var g = groups[i];
+                var name = g.Count == 1 ? $"{stem} - page {g[0]}.pdf"
+                    : g.Zip(g.Skip(1)).All(z => z.Second == z.First + 1) ? $"{stem} - pages {g[0]}-{g[^1]}.pdf" : $"{stem} - part {i + 1}.pdf";
+                File.WriteAllBytes(Path.Combine(folder, name), b.Build());
+                progress?.Invoke((i + 1) / (double)groups.Count);
             }
-            return count;
+            return groups.Count;
         });
+    }
+
+    /// <summary>The PDF without the chosen pages.</summary>
+    static string Delete(string input, string? pages, string output, CancellationToken ct)
+    {
+        using var pdf = Open(input, "");
+        var count = pdf.NumberOfPages;
+        if (string.IsNullOrWhiteSpace(pages)) throw new ConvertException("Type which pages to delete, like 2, 5-7");
+        var gone = Converter.ParsePages(pages, count).ToHashSet();
+        if (gone.Count >= count) throw new ConvertException("That would delete every page");
+        using var b = new PdfDocumentBuilder();
+        for (var n = 1; n <= count; n++) { ct.ThrowIfCancellationRequested(); if (!gone.Contains(n)) b.AddPage(pdf, n); }
+        var bytes = b.Build();
+        return Save(output, s => s.Write(bytes));
+    }
+
+    /// <summary>The first PDF with the other files (each made into PDF pages first) put in after page "after".</summary>
+    static string Insert(IReadOnlyList<string> inputs, int after, string output, string? ffmpeg, Action<double>? progress, CancellationToken ct)
+    {
+        if (inputs.Count < 2) throw new ConvertException("Add the PDF first, then the files to put into it");
+        if (Converter.KindOf(inputs[0]) != ConvertKind.Pdf) throw new ConvertException("The first file must be the PDF the pages go into");
+        var work = Work();
+        try
+        {
+            var parts = new List<string>();
+            for (var i = 1; i < inputs.Count; i++) { parts.Add(AsPdf(inputs[i], work, ffmpeg, ct)); progress?.Invoke(i / (double)inputs.Count * 0.8); }
+            using var main = Open(inputs[0], "");
+            var count = main.NumberOfPages;
+            if (after < 0 || after > count) throw new ConvertException($"Page {after}: this PDF has {count} pages (0 puts them before the first page)");
+            var opened = parts.Select(p => Open(p, "")).ToList();
+            try
+            {
+                using var b = new PdfDocumentBuilder();
+                for (var n = 1; n <= after; n++) b.AddPage(main, n);
+                foreach (var d in opened) for (var n = 1; n <= d.NumberOfPages; n++) { ct.ThrowIfCancellationRequested(); b.AddPage(d, n); }
+                for (var n = after + 1; n <= count; n++) b.AddPage(main, n);
+                var bytes = b.Build();
+                progress?.Invoke(1);
+                return Save(output, s => s.Write(bytes));
+            }
+            finally { foreach (var d in opened) d.Dispose(); }
+        }
+        finally { try { Directory.Delete(work, true); } catch { } }
+    }
+
+    /// <summary>Every file, in order, as PDF pages in one PDF; or, for "docx", that PDF made into a Word document.</summary>
+    static string Combine(IReadOnlyList<string> inputs, string format, string output, string? ffmpeg, Action<double>? progress, CancellationToken ct)
+    {
+        if (inputs.Count < 2) throw new ConvertException("Add at least two files to combine");
+        var work = Work();
+        try
+        {
+            var parts = new List<string>();
+            for (var i = 0; i < inputs.Count; i++) { parts.Add(AsPdf(inputs[i], work, ffmpeg, ct)); progress?.Invoke((i + 1) / (double)inputs.Count * 0.85); }
+            var pdf = Path.Combine(work, "combined.pdf");
+            try { using (var f = File.Create(pdf)) PdfMerger.Merge(f, parts.ToArray()); }
+            catch (Exception e) when (e is not ConvertException and not OperationCanceledException and not IOException)
+            {
+                throw new ConvertException($"The files could not be combined: {e.Message}");
+            }
+            ct.ThrowIfCancellationRequested();
+            if (!format.Equals("docx", StringComparison.OrdinalIgnoreCase)) return Save(output, s => { using var f = File.OpenRead(pdf); f.CopyTo(s); });
+            // Word keeps the layout and pictures when LibreOffice or Microsoft Word can open PDFs; else the text, page by page.
+            return OfficeTools.PdfToWord(pdf, output, ct) ?? Word(pdf, output, null, ct);
+        }
+        finally { try { Directory.Delete(work, true); } catch { } }
+    }
+
+    static string Work()
+    {
+        var work = Path.Combine(Path.GetTempPath(), "nexonic-pdf-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(work);
+        return work;
+    }
+
+    /// <summary>A file as a PDF in the working folder (a PDF as it is): pictures one per page, text on A4 pages, Office files through OfficeTools.</summary>
+    static string AsPdf(string input, string work, string? ffmpeg, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var target = Path.Combine(work, $"{Guid.NewGuid():N}.pdf");
+        switch (Converter.KindOf(input))
+        {
+            case ConvertKind.Pdf: return input;
+            case ConvertKind.Image: return FromImages(new[] { input }, target, ffmpeg, null, ct);
+            case ConvertKind.Document when Path.GetExtension(input).Equals(".txt", StringComparison.OrdinalIgnoreCase): return TextToPdf(input, target, ct);
+            case ConvertKind.Document: return OfficeTools.ToPdf(input, target, ct);
+            default: throw new ConvertException($"{Path.GetFileName(input)} can't be put into a PDF (PDFs, pictures, text and Office files can)");
+        }
+    }
+
+    /// <summary>A text file on A4 pages, in a system font (so most languages show), long lines wrapped.</summary>
+    internal static string TextToPdf(string input, string output, CancellationToken ct)
+    {
+        var text = File.ReadAllText(input).Replace("\r\n", "\n").Replace('\r', '\n').Replace("\t", "    ");
+        using var b = new PdfDocumentBuilder();
+        PdfDocumentBuilder.AddedFont? font = null;
+        var standard = false;
+        if (Converter.FindFont() is { } path)
+            try { font = b.AddTrueTypeFont(File.ReadAllBytes(path)); } catch (Exception e) when (e is not OperationCanceledException) { }
+        if (font == null) { font = b.AddStandard14Font(UglyToad.PdfPig.Fonts.Standard14Fonts.Standard14Font.Helvetica); standard = true; }
+        const double width = 595, height = 842, margin = 56, size = 11, leading = 15;
+        PdfPageBuilder? page = null;
+        var y = 0.0;
+        string Safe(string line) => standard ? new string(line.Select(c => c < 127 ? c : '?').ToArray()) : line;
+        double Measure(string t)
+        {
+            if (t.Length == 0 || page == null) return 0;
+            var letters = page.MeasureText(t, size, new PdfPoint(0, 0), font);
+            return letters.Count == 0 ? 0 : letters[^1].EndBaseLine.X - letters[0].StartBaseLine.X;
+        }
+        void NewPage() { page = b.AddPage(width, height); y = height - margin - size; }
+        void Write(string line)
+        {
+            if (page == null || y < margin) NewPage();
+            if (line.Length > 0)
+                try { page!.AddText(line, size, new PdfPoint(margin, y), font); }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // A character the font has no shape for: shown as "?".
+                    var plain = new string(line.Select(c => c < 127 ? c : '?').ToArray());
+                    try { page!.AddText(plain, size, new PdfPoint(margin, y), font); } catch (Exception x) when (x is not OperationCanceledException) { }
+                }
+            y -= leading;
+        }
+        NewPage();
+        foreach (var raw in text.Split('\n'))
+        {
+            ct.ThrowIfCancellationRequested();
+            var line = Safe(raw.TrimEnd());
+            var room = width - 2 * margin;
+            while (line.Length > 0 && Measure(line) > room)
+            {
+                // The longest start of the line that fits, broken at a space when there is one.
+                int lo = 1, hi = line.Length;
+                while (lo < hi) { var mid = (lo + hi + 1) / 2; if (Measure(line[..mid]) <= room) lo = mid; else hi = mid - 1; }
+                var cut = line.LastIndexOf(' ', Math.Max(0, lo - 1), lo);
+                if (cut <= 0) cut = lo;
+                Write(line[..cut].TrimEnd());
+                line = line[cut..].TrimStart();
+            }
+            Write(line);
+        }
+        var bytes = b.Build();
+        return Save(output, s => s.Write(bytes));
     }
 
     /// <summary>The chosen pages, in the order typed, as a new PDF.</summary>

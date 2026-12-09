@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.41.0
+# Nexonic Download Manager 0.42.0
 
-The Converter comes to Android: a new **Converter** tab converts and edits videos, sounds, pictures and PDFs right on your phone, using its own fast video encoder. Sound-only downloads as MP3, Opus or FLAC work again on Android.
+The Converter gets a **Cut** editor (see the video, set start and end, keep or take out parts), **Split into pieces**, PDF **delete pages**, **insert pages** and split by ranges, and **Combine** PDFs, pictures, text and Office files into one PDF or Word document, on every platform. In Chrome and Firefox, right-click → **Convert with Nexonic** to get just the MP4, MP3, JPG, PNG or PDF; the original is not kept.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

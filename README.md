@@ -178,9 +178,12 @@ Open an Instagram, TikTok or Facebook profile in your browser and click **Downlo
 - **Converter (Mac, Windows, Linux and Android).** Right-click a finished download → **Convert**, or use the **Converter** tab: video
   to MP4 (H.264 or H.265), MKV, WebM, MOV, AVI, WMV, FLV, 3GP, GIF or sound only; sound to MP3, M4A, WAV, FLAC, OGG,
   Opus, WMA, AIFF, AC3 or an iPhone ringtone; pictures to JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF; PDF to text, Word
-  or Excel, plus merge, split and pick pages; Office files to PDF (with LibreOffice or Microsoft Office). Resize, crop,
-  rotate, cut, join, change speed and volume, fade, add a watermark or subtitles, or make a file a chosen size.
-  Offline, a few at a time, and the originals are kept.
+  or Excel, plus merge, split (by page, every few pages or by ranges), pick, delete and insert pages; Office and text
+  files to PDF (Office with LibreOffice or Microsoft Office); combine PDFs, pictures, text and Office files into one PDF
+  or Word document. Cut with a preview (set start and end, keep or take out parts), split into pieces, resize, crop,
+  rotate, join, change speed and volume, fade, add a watermark or subtitles, or make a file a chosen size.
+  Offline, a few at a time, and the originals are kept. In Chrome and Firefox, right-click → **Convert with Nexonic**
+  to get only the converted file.
 - **Video tools.** Optionally save each video's picture and cut sponsor segments.
 - **Rename by pattern** such as `{site} {date} {name}`, and **notify your phone** through a web address when a
   download finishes. Quick Look on Mac.
