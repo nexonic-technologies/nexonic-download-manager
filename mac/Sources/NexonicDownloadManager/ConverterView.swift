@@ -13,19 +13,33 @@ struct ConverterView: View {
     @State private var showMore = false
     // Picture
     @State private var size = 0
-    @State private var cropLeft = "", cropTop = "", cropRight = "", cropBottom = ""
+    @State private var cropLeft = ""
+    @State private var cropTop = ""
+    @State private var cropRight = ""
+    @State private var cropBottom = ""
     @State private var rotate = 0
-    @State private var flipH = false, flipV = false, gray = false, deinterlace = false
+    @State private var flipH = false
+    @State private var flipV = false
+    @State private var gray = false
+    @State private var deinterlace = false
     // Time
-    @State private var start = "", end = "", fadeIn = "", fadeOut = "", every = "1"
+    @State private var start = ""
+    @State private var end = ""
+    @State private var fadeIn = ""
+    @State private var fadeOut = ""
+    @State private var every = "1"
     @State private var speed = 1.0
     @State private var fps = 0
     // Sound
     @State private var volume = 100
-    @State private var normalize = false, mono = false, mute = false
+    @State private var normalize = false
+    @State private var mono = false
+    @State private var mute = false
     @State private var targetSize = ""
     // Add
-    @State private var watermarkText = "", logo = "", subtitles = ""
+    @State private var watermarkText = ""
+    @State private var logo = ""
+    @State private var subtitles = ""
     @State private var corner = Corner.bottomRight
     @State private var burn = false
     // PDF

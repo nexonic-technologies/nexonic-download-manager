@@ -466,6 +466,7 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
             }) { Text(tr("Share the latest crash report")) }
 
             Section("About")
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { AnimatedLogo() }
             Text("Nexonic Download Manager ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
             Hint("Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.")
             TextButton(onClick = { openLink(context, "https://nexonictechnologies.com/project/ndm/") }) { Text(tr("Website")) }

@@ -6,8 +6,9 @@
   pictures from a video, and PDF merge, split, pick pages, to text, Word or Excel, pictures to PDF and each page as a
   picture. H.264 and H.265 come from the Mac's own encoder; text and subtitles are drawn by the Mac. The old Video
   Tools menu is replaced by Convert.
-- **About window:** the Nexonic logo comes alive: it floats, catches a light sweep, leans towards the pointer and spins
-  with a ripple when clicked. It stays still when Reduce Motion is on.
+- **About, on every platform:** the Nexonic logo comes alive: it floats, catches a light sweep, leans towards the
+  pointer (or your finger on Android) and spins with a ripple when clicked. It stays still when Reduce Motion (Mac),
+  Windows animations or Android animations are turned off.
 - **CI storage:** build artifacts are kept for 3 days instead of 90 (release downloads are unaffected).
 
 ## 0.39.0
