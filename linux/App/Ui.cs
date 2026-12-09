@@ -121,6 +121,8 @@ public static class Ui
         public const string Help = "F1 " + Ring + "M9,7 H15 V9 H9 Z M13,9 H15 V12 H13 Z M11,11 H15 V13 H11 Z M11,13 H13 V14.5 H11 Z M11,16 H13 V18 H11 Z";
         public const string Info = "F1 " + Ring + "M11,10 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z";
         public const string Search = "F1 M10,3 A7,7 0 1 1 9.99,3 Z M10,5 A5,5 0 1 0 10.01,5 Z M14.5,16 L16,14.5 L21,19.5 L19.5,21 Z";
+        /// <summary>Converter: two arrows, one each way.</summary>
+        public const string Convert = "F1 M4,6 H15 V3 L20.5,7.5 L15,12 V9 H4 Z M20,15 H9 V12 L3.5,16.5 L9,21 V18 H20 Z";
         public const string Download = "F1 M11,3 H13 V13 L16.5,9.5 L18,11 L12,17 L6,11 L7.5,9.5 L11,13 Z M4,19 H20 V21 H4 Z";
     }
 

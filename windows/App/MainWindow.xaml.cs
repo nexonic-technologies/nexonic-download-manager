@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         Shortcut(Key.G, ModifierKeys.Control | ModifierKeys.Shift, OnGrabber);
         Shortcut(Key.I, ModifierKeys.Control | ModifierKeys.Shift, OnGallery);
         Shortcut(Key.K, ModifierKeys.Control | ModifierKeys.Shift, OnLinkGrabber);
+        Shortcut(Key.V, ModifierKeys.Control | ModifierKeys.Shift, OnConverter);
         // Screen readers announce each toolbar button by its name and tooltip, also when the names under the icons are hidden.
         foreach (var b in Toolbar.Children.OfType<Button>())
             if (b.Content is StackPanel p && p.Children.OfType<TextBlock>().LastOrDefault() is { } caption)
@@ -145,7 +146,10 @@ public partial class MainWindow : Window
         }
         Header(L.T("Queues"));
         foreach (var q in manager.Queues) Entry((q.Running ? "▶ " : "⏸ ") + (q.IsMain ? L.T(q.Name) : q.Name), "queue:" + q.Id);
-        Sidebar.SelectedItem = Sidebar.Items.OfType<ListBoxItem>().FirstOrDefault(i => (string?)i.Tag == filter)
+        Header(L.T("Tools"));
+        Entry(L.T("Converter"), ConverterKey);
+        var current = ConverterHost.Visibility == Visibility.Visible ? ConverterKey : filter;
+        Sidebar.SelectedItem = Sidebar.Items.OfType<ListBoxItem>().FirstOrDefault(i => (string?)i.Tag == current)
                                ?? Sidebar.Items.OfType<ListBoxItem>().First(i => (string?)i.Tag == "all");
         rebuilding = false;
         ApplyFilter();
@@ -166,6 +170,11 @@ public partial class MainWindow : Window
 
     string CountFor(string key)
     {
+        if (key == ConverterKey)
+        {
+            var working = manager.Conversions.Jobs.Count(j => j.State is ConvertState.Queued or ConvertState.Converting);
+            return working > 0 ? working.ToString() : "";
+        }
         var n = manager.Rows.Count(r => Matches(key, r.Record));
         return n > 0 ? n.ToString() : "";
     }
@@ -204,8 +213,57 @@ public partial class MainWindow : Window
     void OnFilter(object s, SelectionChangedEventArgs e)
     {
         if (rebuilding || Sidebar.SelectedItem is not ListBoxItem { Tag: string key }) return;
+        var converter = key == ConverterKey;
+        ListArea.Visibility = converter ? Visibility.Collapsed : Visibility.Visible;
+        ConverterHost.Visibility = converter ? Visibility.Visible : Visibility.Collapsed;
+        if (converter) { ConverterHost.Content ??= new ConverterView(manager.Conversions); return; }
         filter = key;
         ApplyFilter();
+    }
+
+    // ---- converter ----
+
+    const string ConverterKey = "converter";
+
+    ConverterView Converter
+    {
+        get
+        {
+            if (ConverterHost.Content is not ConverterView view) ConverterHost.Content = view = new ConverterView(manager.Conversions);
+            return view;
+        }
+    }
+
+    void ShowConverter() => Sidebar.SelectedItem = Sidebar.Items.OfType<ListBoxItem>().First(i => (string?)i.Tag == ConverterKey);
+
+    void OnConverter(object s, RoutedEventArgs e) => ShowConverter();
+
+    /// <summary>The "Convert ›" menu of a finished download: the formats this kind of file can become.</summary>
+    void BuildConvertMenu()
+    {
+        ConvertMenu.Items.Clear();
+        var paths = Selected.Where(r => r.Record.Status == DownloadStatus.Finished && r.Record.SavedPath is { } p && System.IO.File.Exists(p))
+            .Select(r => r.Record.SavedPath!).ToList();
+        var targets = new List<ConvertTarget>();
+        if (paths.Count > 0)
+        {
+            // With several files selected: the formats every one of them can become.
+            var shared = paths.Select(p => Nexonic.Core.Converter.TargetsFor(p).Select(t => t.Format).ToHashSet())
+                .Aggregate((a, b) => { a.IntersectWith(b); return a; });
+            targets.AddRange(Nexonic.Core.Converter.TargetsFor(paths[0]).Where(t => shared.Contains(t.Format)));
+        }
+        ConvertMenu.Visibility = targets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var t in targets)
+        {
+            var item = new MenuItem { Header = L.T(t.Label) };
+            var format = t.Format;
+            item.Click += (_, _) => { Converter.Start(paths, ConvertAction.Convert, format); ShowConverter(); };
+            ConvertMenu.Items.Add(item);
+        }
+        ConvertMenu.Items.Add(new Separator());
+        var more = new MenuItem { Header = L.T("More Options (Open in Converter)…") };
+        more.Click += (_, _) => { Converter.AddFiles(paths); ShowConverter(); };
+        ConvertMenu.Items.Add(more);
     }
 
     void ApplyFilter()
@@ -539,18 +597,6 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    void OnSaveMp4(object s, RoutedEventArgs e) => ConvertVideo("mp4");
-    void OnSaveSound(object s, RoutedEventArgs e) => ConvertVideo("audio");
-
-    async void ConvertVideo(string kind)
-    {
-        if (One is not { Record: { Status: DownloadStatus.Finished, SavedPath: { } input } }) return;
-        if (FFmpeg.Path is not { } ffmpeg) { MessageBox.Show(this, L.T("The video engine's tools are not installed yet."), "Nexonic"); return; }
-        var output = await MediaTools.ConvertAsync(ffmpeg, input, kind);
-        if (output != null) Process.Start("explorer.exe", $"/select,\"{output}\"");
-        else MessageBox.Show(this, L.T("This file's video or sound can't be copied into that format."), "Nexonic");
-    }
-
     void OnShowProgress(object s, RoutedEventArgs e) { if (One is { } r) DownloadWindows.ShowProgress(manager, r); }
     void OnGallery(object s, RoutedEventArgs e) => Dialogs.Gallery(this, manager);
     void OnLinkGrabber(object s, RoutedEventArgs e) => Dialogs.LinkGrabber(this, manager);
@@ -602,7 +648,7 @@ public partial class MainWindow : Window
         SyncMenu.Items.Add(now);
         RecheckItem.IsEnabled = One?.Record.Torrent is { MetadataPending: false };
         PlayItem.Visibility = One is { } pr && (PartialPlay.Ready(pr.Record) || pr.Record.Status == DownloadStatus.Finished && PartialPlay.IsMedia(pr.Record.FileName)) ? Visibility.Visible : Visibility.Collapsed;
-        VideoToolsMenu.Visibility = One is { Record: { Status: DownloadStatus.Finished } vr } && PartialPlay.IsMedia(vr.FileName) ? Visibility.Visible : Visibility.Collapsed;
+        BuildConvertMenu();
         foreach (var q in manager.Queues)
         {
             var item = new MenuItem { Header = q.Name };

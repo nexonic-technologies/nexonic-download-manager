@@ -1,3 +1,30 @@
+## 0.39.0
+
+- **Converter (Windows and Linux).** Right-click a finished download → **Convert** and pick a format, or open the new
+  **Converter** tab (sidebar → Tools → Converter, Tasks → Converter…, Ctrl+Shift+V, or the toolbar button) and drop
+  files on it. Everything runs on your computer, offline; the original is never changed or replaced.
+  - **Video:** MP4 (H.264), MP4 (H.265, about half the size), MKV, WebM, MOV, AVI, WMV, FLV, 3GP or an animated GIF;
+    or the sound only.
+  - **Sound:** MP3, M4A, WAV, FLAC, OGG, Opus, WMA, AIFF, AC3 and iPhone ringtones (M4R).
+  - **Pictures:** JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF.
+  - **PDF:** to text, to Word (the text, page by page) or to Excel (tables, one sheet per page); merge, split into
+    pages, keep only some pages, save the pictures inside, and put pictures into one PDF.
+  - **Office files to PDF** (Word, Excel, PowerPoint, OpenDocument), with LibreOffice or Microsoft Office when installed.
+- **Edit while converting:** resize (4K to 320), crop, rotate, flip, black and white, fix interlaced lines; cut a part,
+  change the speed (0.25× to 4×, sound keeps its pitch), fade in and out, change the frame rate; change the volume,
+  even out loudness, mono, or remove the sound; add a text or logo watermark in a corner; add subtitles (.srt, .vtt,
+  .ass) as a track or drawn into the picture; make a file about a chosen size (e.g. 10 MB for Discord, 25 MB for email).
+- **More tasks:** make smaller, join videos or sounds, replace a video's sound with another file's, and save pictures
+  from a video every few seconds. Several conversions run at a time, each with progress, Cancel and Open.
+- Streams that already fit the new format are copied without re-encoding. Results get a free name
+  (`name (2).mp3`), are written under a temporary name first and are removed if cancelled or failed.
+- **H.264 and H.265:** made by the computer's own encoder (Windows, Mac). On Linux, a system ffmpeg is used for these
+  formats when one is installed; otherwise MP4 uses MPEG-4 Part 2. If the computer's encoder fails, the next one is used.
+- The bundled ffmpeg (Windows, Mac, Linux) now includes encoders for these formats (LAME for MP3, libvpx for WebM,
+  libwebp for WebP, and ffmpeg's own AAC, FLAC, Opus, Vorbis, AC3, WMA, WMV, FLV, PNG, JPG, BMP, TIFF and GIF encoders),
+  plus dav1d to read AV1 videos and FreeType and HarfBuzz for text on videos (Windows, Linux). All are LGPL-compatible;
+  their notices travel with ffmpeg. PDFs are handled by PdfPig (Apache License 2.0).
+
 ## 0.38.2
 
 - **Start with the computer.** Windows: Options → General → **Start with Windows**; Linux: **Start with the computer**.

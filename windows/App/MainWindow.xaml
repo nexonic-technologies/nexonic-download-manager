@@ -75,6 +75,7 @@
         <MenuItem Header="Add _Batch Download…" InputGestureText="Ctrl+Shift+B" Click="OnBatch" />
         <MenuItem Header="_Import Download List…" Click="OnImportList" ToolTip="A list saved by another download manager, a list of links, a JSON list or a bookmarks file: its downloads wait in the current queue" />
         <MenuItem Header="Open _Metalink File…" Click="OnMetalink" ToolTip="A .meta4 or .metalink file: each file is downloaded from all its mirrors at once and checked when done" />
+        <MenuItem Header="Con_verter…" InputGestureText="Ctrl+Shift+V" Click="OnConverter" ToolTip="Convert videos, sounds, pictures and PDFs" />
         <MenuItem Header="Verify _Checksum…" InputGestureText="Ctrl+Shift+C" Click="OnChecksum" ToolTip="Calculate and compare file checksums (MD5, SHA-1, SHA-256, SHA-512)" />
         <MenuItem Header="Site _Grabber…" InputGestureText="Ctrl+Shift+G" Click="OnGrabber" />
         <MenuItem Header="_Link Grabber…" InputGestureText="Ctrl+Shift+K" Click="OnLinkGrabber" />
@@ -175,6 +176,9 @@
         <Button Style="{StaticResource ToolButton}" Click="OnBatch" ToolTip="Download a numbered series of files">
           <StackPanel><TextBlock Style="{StaticResource Glyph}" Foreground="#9A6700" Text="&#xE8FD;" /><TextBlock Style="{StaticResource Caption}" Text="Batch" /></StackPanel>
         </Button>
+        <Button Style="{StaticResource ToolButton}" Click="OnConverter" ToolTip="Converter: videos, sounds, pictures and PDFs into other formats (Ctrl+Shift+V)">
+          <StackPanel><TextBlock Style="{StaticResource Glyph}" Foreground="#0E9F9F" Text="&#xE8AB;" /><TextBlock Style="{StaticResource Caption}" Text="Converter" /></StackPanel>
+        </Button>
         <Button Style="{StaticResource ToolButton}" Click="OnSettings" ToolTip="Options">
           <StackPanel><TextBlock Style="{StaticResource Glyph}" Foreground="{DynamicResource Win.Faint}" Text="&#xE713;" /><TextBlock Style="{StaticResource Caption}" Text="Options" /></StackPanel>
         </Button>
@@ -202,7 +206,8 @@
       </Grid.ColumnDefinitions>
       <ListBox x:Name="Sidebar" AutomationProperties.Name="Categories and queues" Grid.Column="0" BorderThickness="0" Background="{DynamicResource Win.Side}" SelectionChanged="OnFilter" Padding="0,6" />
       <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="{DynamicResource Win.Line}" />
-      <Grid Grid.Column="2">
+      <ContentControl x:Name="ConverterHost" Grid.Column="2" Visibility="Collapsed" />
+      <Grid x:Name="ListArea" Grid.Column="2">
         <Grid.RowDefinitions>
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
@@ -217,10 +222,7 @@
               <MenuItem Header="Show in Folder" Click="OnShowInFolder" />
               <MenuItem Header="Open With…" Click="OnOpenWith" />
               <MenuItem x:Name="PlayItem" Header="Play While Downloading" Click="OnPlay" ToolTip="Opens the part already downloaded in your video or music player" />
-              <MenuItem x:Name="VideoToolsMenu" Header="Video Tools">
-                <MenuItem Header="Save as MP4" Click="OnSaveMp4" />
-                <MenuItem Header="Save Sound Only" Click="OnSaveSound" />
-              </MenuItem>
+              <MenuItem x:Name="ConvertMenu" Header="Convert" ToolTip="Make a copy of this file in another format; the original is kept" />
               <MenuItem Header="Show Progress" Click="OnShowProgress" />
               <Separator />
               <MenuItem Header="Resume" Click="OnResume" />

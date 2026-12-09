@@ -16,7 +16,7 @@ jobs:
           path: .ffmpeg-cache/mac
           key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg.sh') }}
       - name: Native torrent build tools
-        run: brew list ninja pkgconf >/dev/null 2>&1 || brew install ninja pkgconf
+        run: brew list ninja pkgconf nasm >/dev/null 2>&1 || brew install ninja pkgconf nasm
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -89,7 +89,7 @@ jobs:
           path: .ffmpeg-cache/windows
           key: ffmpeg-windows-${{ hashFiles('scripts/build-ffmpeg.sh') }}
       - if: steps.cache.outputs.cache-hit != 'true'
-        run: sudo apt-get install -y -qq mingw-w64 && bash scripts/build-ffmpeg.sh windows .ffmpeg-cache/windows
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 nasm cmake meson && bash scripts/build-ffmpeg.sh windows .ffmpeg-cache/windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ffmpeg-windows
