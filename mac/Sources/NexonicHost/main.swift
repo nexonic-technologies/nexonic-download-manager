@@ -2,7 +2,7 @@ import Foundation
 import NexonicCore
 
 // Browser helper (native messaging) and the `ndm` command line: both hand downloads to the app through the inbox.
-let version = "0.41.0"
+let version = "0.42.0"
 
 func openApp(_ url: String) {
     let p = Process()
@@ -108,6 +108,7 @@ while let message = try? NativeMessaging.read(from: input) {
         if let gallery = message["gallery"] as? Bool, gallery { job.gallery = true }
         if let profile = message["profile"] as? Bool, profile { job.profile = true }
         if let links = message["links"] as? [String], !links.isEmpty { job.links = Array(links.prefix(1000)) }
+        if let convert = DownloadJob.convertFormat(message["convert"] as? String) { job.convert = convert }
         guard job.validURL != nil else {
             reply(["ok": false, "error": "Only http and https links can be downloaded"])
             continue

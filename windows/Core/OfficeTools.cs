@@ -36,6 +36,7 @@ public static class OfficeTools
 
     public static string ToPdf(string input, string output, CancellationToken ct)
     {
+        if (Path.GetExtension(input).Equals(".txt", StringComparison.OrdinalIgnoreCase)) return PdfTools.TextToPdf(input, output, ct);
         var work = Path.Combine(Path.GetTempPath(), "nexonic-office-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         try
@@ -53,15 +54,72 @@ public static class OfficeTools
         finally { try { Directory.Delete(work, true); } catch { } }
     }
 
+    /// <summary>
+    /// A PDF as a Word document that keeps its layout and pictures, with LibreOffice (its PDF import) or Microsoft Word;
+    /// null when neither is installed or it fails (the caller then saves the text only).
+    /// </summary>
+    public static string? PdfToWord(string pdf, string output, CancellationToken ct)
+    {
+        var work = Path.Combine(Path.GetTempPath(), "nexonic-office-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(work);
+        try
+        {
+            string? made = null;
+            try
+            {
+                if (LibreOffice() is { } soffice) made = WithLibreOffice(soffice, pdf, work, ct, "docx:MS Word 2007 XML", "writer_pdf_import");
+                else if (OperatingSystem.IsWindows()) made = WordFromPdf(pdf, Path.Combine(work, "out.docx"), ct);
+            }
+            catch (ConvertException) { made = null; }
+            if (made == null) return null;
+            var temp = Path.Combine(Path.GetDirectoryName(output)!, $".{Path.GetFileName(output)}.converting-{Guid.NewGuid():N}");
+            File.Move(made, temp);
+            var final = File.Exists(output) ? Converter.OutputPath(output, "docx") : output;
+            File.Move(temp, final);
+            return final;
+        }
+        finally { try { Directory.Delete(work, true); } catch { } }
+    }
+
+    /// <summary>Microsoft Word opens the PDF (it converts it to a document) and saves it as DOCX.</summary>
+    static string? WordFromPdf(string pdf, string docx, CancellationToken ct)
+    {
+        var type = Type.GetTypeFromProgID("Word.Application");
+        if (type == null) return null;
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            dynamic? word = null;
+            try
+            {
+                word = Activator.CreateInstance(type)!;
+                word.Visible = false;
+                word.DisplayAlerts = 0;
+                var doc = word.Documents.Open(pdf, false, true);  // FileName, ConfirmConversions, ReadOnly
+                doc.SaveAs2(docx, 16);                            // wdFormatDocumentDefault
+                doc.Close(false);
+            }
+            catch (Exception e) { failure = e; }
+            finally { try { word?.Quit(); } catch { } }
+        });
+        if (OperatingSystem.IsWindows()) thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        while (!thread.Join(200)) ct.ThrowIfCancellationRequested();
+        return failure == null && File.Exists(docx) ? docx : null;
+    }
+
     /// <summary>LibreOffice without a window, with its own settings folder so an open LibreOffice doesn't get in the way.</summary>
-    static string WithLibreOffice(string soffice, string input, string work, CancellationToken ct)
+    static string WithLibreOffice(string soffice, string input, string work, CancellationToken ct, string to = "pdf", string? filter = null)
     {
         var copy = Path.Combine(work, "in" + Path.GetExtension(input).ToLowerInvariant());  // a plain name: no surprises in its options
         File.Copy(input, copy);
         var psi = new ProcessStartInfo(soffice) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = work };
-        foreach (var a in new[] { "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo",
-                     "-env:UserInstallation=" + new Uri(Path.Combine(work, "profile")).AbsoluteUri, "--convert-to", "pdf", "--outdir", work, copy })
-            psi.ArgumentList.Add(a);
+        var args = new List<string> { "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo",
+            "-env:UserInstallation=" + new Uri(Path.Combine(work, "profile")).AbsoluteUri };
+        if (filter != null) args.Add("--infilter=" + filter);
+        args.AddRange(new[] { "--convert-to", to, "--outdir", Path.Combine(work, "out"), copy });
+        foreach (var a in args) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi) ?? throw new ConvertException("LibreOffice could not start");
         using (ct.Register(() => { try { p.Kill(true); } catch { } }))
         {
@@ -69,7 +127,7 @@ public static class OfficeTools
             p.StandardOutput.ReadToEnd();
             if (!p.WaitForExit(TimeSpan.FromMinutes(10))) { try { p.Kill(true); } catch { } throw new ConvertException("LibreOffice took too long"); }
             ct.ThrowIfCancellationRequested();
-            var pdf = Path.Combine(work, "in.pdf");
+            var pdf = Path.Combine(work, "out", "in." + to.Split(':')[0]);
             if (p.ExitCode != 0 || !File.Exists(pdf))
                 throw new ConvertException("LibreOffice could not convert this file" + (err.Result.Trim().Length > 0 ? ": " + err.Result.Trim().Split('\n')[^1] : ""));
             return pdf;

@@ -41,7 +41,20 @@ public enum ConvertAction
     PdfToExcel,
     /// <summary>A Word, Excel, PowerPoint or OpenDocument file as a PDF (with LibreOffice or Microsoft Office).</summary>
     OfficeToPdf,
+    /// <summary>The PDF without the pages in Options.Pages.</summary>
+    PdfDelete,
+    /// <summary>The first PDF with the other files (PDFs, pictures, text, Office files) put in after page Options.InsertAfter (0 = before the first page).</summary>
+    PdfInsert,
+    /// <summary>PDFs, pictures, text and Office files, in the order given, into one PDF (or one Word document when Options.Format is "docx").</summary>
+    Combine,
+    /// <summary>A video or sound with only the parts in Options.Parts kept (or, with Options.RemoveParts, those parts taken out), joined.</summary>
+    Cut,
+    /// <summary>A video or sound in pieces: every Options.SplitMinutes, or at the times in Options.SplitAt, into a folder.</summary>
+    SplitMedia,
 }
+
+/// <summary>A part of a video or sound, from Start to End.</summary>
+public sealed record MediaPart(TimeSpan Start, TimeSpan End);
 
 public enum ConvertQuality { Best, Balanced, Small }
 
@@ -102,13 +115,29 @@ public sealed class ConvertOptions
     public bool BurnSubtitles { get; set; }
     /// <summary>For Frames: one picture every this many seconds.</summary>
     public double FrameEvery { get; set; } = 1;
-    /// <summary>For PdfPages: which pages, like "1-3, 5, 8-".</summary>
+    /// <summary>For PdfPages and PdfDelete: which pages, like "1-3, 5, 8-". For PdfSplit: one file per range ("1-3, 4-6, 7-").</summary>
     public string? Pages { get; set; }
+    /// <summary>For PdfSplit: this many pages per file (0 = by Pages, or one page per file).</summary>
+    public int SplitEvery { get; set; }
+    /// <summary>For PdfInsert: the page after which the other files go in (0 = at the start).</summary>
+    public int InsertAfter { get; set; }
+    /// <summary>For Cut: the parts to keep (or to take out, with RemoveParts).</summary>
+    public List<MediaPart> Parts { get; set; } = new();
+    public bool RemoveParts { get; set; }
+    /// <summary>For SplitMedia: a piece every this many minutes…</summary>
+    public double SplitMinutes { get; set; }
+    /// <summary>…or pieces starting at these times ("1:30, 5:00").</summary>
+    public string? SplitAt { get; set; }
     /// <summary>Where the result goes; null = next to the (first) original.</summary>
     public string? Folder { get; set; }
 
     /// <summary>A copy, so jobs made from the same choices don't share one object.</summary>
-    public ConvertOptions Clone() => (ConvertOptions)MemberwiseClone();
+    public ConvertOptions Clone()
+    {
+        var c = (ConvertOptions)MemberwiseClone();
+        c.Parts = Parts.ToList();
+        return c;
+    }
 }
 
 /// <summary>What ffmpeg reports about a media file.</summary>
@@ -150,6 +179,7 @@ public static class Converter
         [".doc"] = ConvertKind.Document, [".docx"] = ConvertKind.Document, [".odt"] = ConvertKind.Document, [".rtf"] = ConvertKind.Document,
         [".xls"] = ConvertKind.Document, [".xlsx"] = ConvertKind.Document, [".ods"] = ConvertKind.Document, [".csv"] = ConvertKind.Document,
         [".ppt"] = ConvertKind.Document, [".pptx"] = ConvertKind.Document, [".odp"] = ConvertKind.Document,
+        [".txt"] = ConvertKind.Document,
     };
 
     public static ConvertKind KindOf(string path) => Kinds.TryGetValue(Path.GetExtension(path), out var k) ? k : ConvertKind.Other;
@@ -865,6 +895,10 @@ public static class Converter
             ConvertAction.PdfImages => ("", "pictures"),
             ConvertAction.PdfSplit => ("", "pages"),
             ConvertAction.Frames => ("", "frames"),
+            ConvertAction.PdfDelete or ConvertAction.PdfInsert => ("pdf", "(edited)"),
+            ConvertAction.Combine => (o.Format.Equals("docx", StringComparison.OrdinalIgnoreCase) ? "docx" : "pdf", "(combined)"),
+            ConvertAction.Cut => (string.IsNullOrEmpty(o.Format) ? ext : Extension(o.Format), "(edited)"),
+            ConvertAction.SplitMedia => ("", "parts"),
             _ => (Extension(o.Format.TrimStart('.')), null),
         };
     }
@@ -977,7 +1011,7 @@ public static class Converter
             if (!string.IsNullOrWhiteSpace(extra) && !File.Exists(extra)) throw new ConvertException($"{Path.GetFileName(extra)} is no longer there");
         action = Route(action, inputs[0], o.Format);
         var (format, suffix) = ResultFormat(action, inputs[0], o);
-        var folderResult = action is ConvertAction.PdfImages or ConvertAction.PdfSplit or ConvertAction.Frames;
+        var folderResult = action is ConvertAction.PdfImages or ConvertAction.PdfSplit or ConvertAction.Frames or ConvertAction.SplitMedia;
         if (string.IsNullOrEmpty(format) && !folderResult) throw new ConvertException("Choose a format to convert to");
         var folder = string.IsNullOrEmpty(o.Folder) ? null : o.Folder;
         if (folder != null) Directory.CreateDirectory(folder);
@@ -986,11 +1020,12 @@ public static class Converter
         {
             case ConvertAction.PdfMerge: case ConvertAction.PdfToText: case ConvertAction.PdfImages: case ConvertAction.ImagesToPdf:
             case ConvertAction.PdfSplit: case ConvertAction.PdfPages: case ConvertAction.PdfToWord: case ConvertAction.PdfToExcel:
-            case ConvertAction.OfficeToPdf:
+            case ConvertAction.OfficeToPdf: case ConvertAction.PdfDelete: case ConvertAction.PdfInsert: case ConvertAction.Combine:
                 return await Task.Run(() => PdfTools.Run(action, inputs, o, OutputPath(inputs[0], format, folder, suffix), ffmpeg, progress, ct), ct);
         }
 
         if (string.IsNullOrEmpty(ffmpeg)) throw new ConvertException("The converter's tools are not installed yet");
+        if (action is ConvertAction.Cut or ConvertAction.SplitMedia) return await PiecesAsync(action, inputs[0], o, ffmpeg, format, folder, suffix, progress, ct);
         var hevc = o.Format.Equals("mp4-hevc", StringComparison.OrdinalIgnoreCase);
         var video = KindOf(inputs[0]) == ConvertKind.Video;
         var (tool, enc) = await PickFfmpegAsync(ffmpeg, video && NeedsH264(format) && !hevc, video && hevc, ct);
@@ -1044,6 +1079,167 @@ public static class Converter
             try { if (File.Exists(temp)) File.Delete(temp); else if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
             try { Directory.Delete(work, true); } catch { }
         }
+    }
+
+    /// <summary>
+    /// Cut (keep or take out parts, then join what is kept) and SplitMedia (pieces into a folder): each piece is cut with
+    /// the single-file path (so every editing option and the format apply), in a working folder, then joined or moved.
+    /// </summary>
+    static async Task<string> PiecesAsync(ConvertAction action, string input, ConvertOptions o, string ffmpeg, string format, string? folder,
+        string? suffix, Action<double>? progress, CancellationToken ct)
+    {
+        var info = await ProbeAsync(ffmpeg, input, ct);
+        var whole = info.Duration ?? throw new ConvertException($"The length of {Path.GetFileName(input)} can't be read");
+        var pieces = action == ConvertAction.Cut ? KeepSegments(o.Parts, o.RemoveParts, whole) : SplitSegments(whole, o.SplitMinutes, ParseTimes(o.SplitAt));
+        if (pieces.Count == 0) throw new ConvertException(action == ConvertAction.Cut ? "Nothing would be left: choose the parts to keep or take out" : "Choose where to split");
+        var work = Path.Combine(Path.GetDirectoryName(OutputPath(input, format.Length > 0 ? format : "x", folder))!, $".nexonic-pieces-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(work);
+        try
+        {
+            var made = new List<string>();
+            var share = action == ConvertAction.Cut && pieces.Count > 1 ? 0.7 : 1.0;
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                var p = o.Clone();
+                p.Start = pieces[i].Start > TimeSpan.Zero ? pieces[i].Start : null;
+                p.End = pieces[i].End < whole ? pieces[i].End : null;
+                p.Parts = new();
+                p.Folder = work;
+                if (action == ConvertAction.Cut && pieces.Count > 1) { p.FadeIn = 0; p.FadeOut = 0; p.TargetSizeMB = null; }
+                var n = i;
+                made.Add(await ConvertAsync(ConvertAction.Trim, new[] { input }, p, ffmpeg,
+                    x => progress?.Invoke((n + x) / pieces.Count * share), ct));
+            }
+            if (action == ConvertAction.SplitMedia)
+            {
+                var stem = Path.GetFileNameWithoutExtension(input);
+                var parts = Path.Combine(work, "parts");
+                Directory.CreateDirectory(parts);
+                for (var i = 0; i < made.Count; i++)
+                    File.Move(made[i], Path.Combine(parts, $"{stem} - part {i + 1}{Path.GetExtension(made[i])}"));
+                var final = OutputPath(input, "", folder, suffix);
+                Directory.Move(parts, final);
+                progress?.Invoke(1);
+                return final;
+            }
+            string result;
+            if (made.Count == 1) result = made[0];
+            else
+            {
+                var j = o.Clone();
+                j.Start = null; j.End = null; j.Parts = new(); j.Folder = work;
+                // Only what the pieces don't already have: no resizing, cropping, speed or text twice.
+                j.MaxWidth = null; j.Rotate = 0; j.FlipHorizontal = j.FlipVertical = false; j.CropLeft = j.CropTop = j.CropRight = j.CropBottom = 0;
+                j.Grayscale = j.Deinterlace = false; j.Speed = 1; j.FrameRate = null; j.Volume = 100; j.Normalize = false; j.Channels = null;
+                j.WatermarkText = null; j.WatermarkImage = null; j.Subtitles = null;
+                j.Format = Path.GetExtension(made[0]).TrimStart('.');
+                result = await ConvertAsync(ConvertAction.Join, made, j, ffmpeg, x => progress?.Invoke(share + x * (1 - share)), ct);
+            }
+            var target = OutputPath(input, Path.GetExtension(result).TrimStart('.'), folder, suffix);
+            File.Move(result, target);
+            progress?.Invoke(1);
+            return target;
+        }
+        finally { try { Directory.Delete(work, true); } catch { } }
+    }
+
+    /// <summary>"90", "1:30" or "1:02:03.5" (hours:minutes:seconds); empty or unreadable = null.</summary>
+    public static TimeSpan? ParseTime(string? text)
+    {
+        var parts = (text ?? "").Trim().Replace(',', '.').Split(':');
+        if (parts.Length is 0 or > 3 || parts[0].Length == 0) return null;
+        double seconds = 0;
+        foreach (var p in parts)
+        {
+            if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || n < 0) return null;
+            seconds = seconds * 60 + n;
+        }
+        return TimeSpan.FromSeconds(seconds);
+    }
+
+    /// <summary>Times from "1:30, 5:00 10:15" (in order, each once); an unreadable one is an error.</summary>
+    public static List<TimeSpan> ParseTimes(string? text)
+    {
+        var list = new List<TimeSpan>();
+        foreach (var part in (text ?? "").Split(new[] { ';', ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                     .SelectMany(p => p.Split(',', StringSplitOptions.RemoveEmptyEntries)).Select(p => p.Trim()).Where(p => p.Length > 0))
+            list.Add(ParseTime(part) ?? throw new ConvertException($"“{part}” is not a time like 1:30"));
+        return list.Distinct().OrderBy(t => t).ToList();
+    }
+
+    /// <summary>
+    /// The parts to keep: the given ones (clipped to the length, overlaps merged, in time order), or with remove, what is
+    /// left of the whole once they are taken out. Pieces shorter than a tenth of a second are dropped.
+    /// </summary>
+    public static List<MediaPart> KeepSegments(IEnumerable<MediaPart> parts, bool remove, TimeSpan whole)
+    {
+        var tiny = TimeSpan.FromMilliseconds(100);
+        var merged = new List<MediaPart>();
+        foreach (var p in parts.Select(p => new MediaPart(p.Start < TimeSpan.Zero ? TimeSpan.Zero : p.Start, p.End > whole ? whole : p.End))
+                     .Where(p => p.End - p.Start >= tiny).OrderBy(p => p.Start))
+        {
+            if (merged.Count > 0 && p.Start <= merged[^1].End) merged[^1] = merged[^1] with { End = p.End > merged[^1].End ? p.End : merged[^1].End };
+            else merged.Add(p);
+        }
+        if (!remove) return merged;
+        var keep = new List<MediaPart>();
+        var at = TimeSpan.Zero;
+        foreach (var p in merged) { if (p.Start - at >= tiny) keep.Add(new MediaPart(at, p.Start)); at = p.End; }
+        if (whole - at >= tiny) keep.Add(new MediaPart(at, whole));
+        return keep;
+    }
+
+    /// <summary>Pieces of the whole: every so many minutes, or starting at the given times.</summary>
+    public static List<MediaPart> SplitSegments(TimeSpan whole, double minutes, IReadOnlyList<TimeSpan> at)
+    {
+        var cuts = new List<TimeSpan>();
+        if (at.Count > 0) cuts.AddRange(at.Where(t => t > TimeSpan.Zero && t < whole));
+        else if (minutes > 0)
+        {
+            var step = TimeSpan.FromMinutes(minutes);
+            if (step < TimeSpan.FromSeconds(1)) throw new ConvertException("Pieces must be at least a second long");
+            if (whole.Ticks / step.Ticks > 1000) throw new ConvertException("That would make more than 1000 pieces");
+            for (var t = step; t < whole - TimeSpan.FromMilliseconds(500); t += step) cuts.Add(t);
+        }
+        var pieces = new List<MediaPart>();
+        var from = TimeSpan.Zero;
+        foreach (var c in cuts.Distinct().OrderBy(c => c)) { if (c - from >= TimeSpan.FromMilliseconds(100)) pieces.Add(new MediaPart(from, c)); from = c; }
+        if (pieces.Count == 0) return new();
+        pieces.Add(new MediaPart(from, whole));
+        return pieces;
+    }
+
+    /// <summary>Page numbers per file for PdfSplit: every n pages, or one file per range ("1-3, 4-6, 8-"), or one per page.</summary>
+    public static List<List<int>> ParseRanges(string? text, int every, int count)
+    {
+        if (every > 0) return Enumerable.Range(0, (count + every - 1) / every).Select(g => Enumerable.Range(g * every + 1, Math.Min(every, count - g * every)).ToList()).ToList();
+        if (string.IsNullOrWhiteSpace(text)) return Enumerable.Range(1, count).Select(p => new List<int> { p }).ToList();
+        return text.Split(',', ';').Select(t => t.Trim()).Where(t => t.Length > 0).Select(t => ParsePages(t, count)).ToList();
+    }
+
+    /// <summary>One picture of a video at a time (for choosing where to cut), as JPEG bytes; null when there is none.</summary>
+    public static async Task<byte[]?> FrameAsync(string ffmpeg, string input, TimeSpan at, int width = 480, CancellationToken ct = default)
+    {
+        var jpg = Path.Combine(Path.GetTempPath(), $"nexonic-frame-{Guid.NewGuid():N}.jpg");
+        try
+        {
+            var psi = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var a in new[] { "-hide_banner", "-nostdin", "-loglevel", "error", "-ss", Seconds(at), "-i", FileArg(input), "-frames:v", "1",
+                         "-vf", $"scale='min({width},iw)':-2", "-c:v", "mjpeg", "-q:v", "4", "-pix_fmt", "yuvj420p", "-f", "image2", "-update", "1", FileArg(jpg) })
+                psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi);
+            if (p == null) return null;
+            using (ct.Register(() => { try { p.Kill(true); } catch { } }))
+            {
+                var o = p.StandardOutput.ReadToEndAsync(CancellationToken.None);
+                var e = p.StandardError.ReadToEndAsync(CancellationToken.None);
+                await p.WaitForExitAsync(ct);
+                await Task.WhenAll(o, e);
+            }
+            return p.ExitCode == 0 && File.Exists(jpg) ? await File.ReadAllBytesAsync(jpg, ct) : null;
+        }
+        catch (Exception x) when (x is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { return null; }
+        finally { try { File.Delete(jpg); } catch { } }
     }
 
     /// <summary>A very long filter graph (many burned subtitles) goes into a file, as the command line has a length limit.</summary>

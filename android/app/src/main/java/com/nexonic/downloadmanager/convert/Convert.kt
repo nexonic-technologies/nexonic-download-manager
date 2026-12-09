@@ -25,12 +25,16 @@ import java.util.UUID
 // Android's own image tools and PDFs PdfBox. Originals are never changed: results are new files in
 // Download/Nexonic/Converted, written only when complete.
 
-enum class ConvertKind { VIDEO, AUDIO, IMAGE, PDF, OTHER }
+enum class ConvertKind { VIDEO, AUDIO, IMAGE, PDF, TEXT, OTHER }
 
 enum class ConvertAction {
     CONVERT, COMPRESS, TRIM, JOIN, ADD_SOUND, FRAMES,
     PDF_MERGE, PDF_SPLIT, PDF_PAGES, PDF_TO_TEXT, PDF_TO_WORD, PDF_TO_EXCEL, IMAGES_TO_PDF, PDF_PAGES_AS_PICTURES,
+    PDF_DELETE, PDF_INSERT, COMBINE, TEXT_TO_PDF, CUT, SPLIT_MEDIA,
 }
+
+/** A part of a video or sound, in milliseconds. */
+data class MediaPart(val startMs: Long, val endMs: Long)
 
 enum class ConvertQuality { BEST, BALANCED, SMALL }
 enum class ConvertState { QUEUED, CONVERTING, DONE, FAILED, CANCELLED }
@@ -66,6 +70,16 @@ data class ConvertOptions(
     val subtitles: Uri? = null,
     val frameEvery: Double = 1.0,
     val pages: String? = null,
+    /** PDF_SPLIT: pages per file (0 = by pages, or one page per file). */
+    val splitEvery: Int = 0,
+    /** PDF_INSERT: the page after which the other files go in (0 = at the start). */
+    val insertAfter: Int = 0,
+    /** CUT: the parts to keep (or to take out, with removeParts). */
+    val parts: List<MediaPart> = emptyList(),
+    val removeParts: Boolean = false,
+    /** SPLIT_MEDIA: a piece every this many minutes, or pieces starting at these times ("1:30, 5:00"). */
+    val splitMinutes: Double = 0.0,
+    val splitAt: String? = null,
 )
 
 class ConvertException(message: String) : Exception(message)
@@ -98,6 +112,12 @@ class ConverterJob(val inputs: List<ConvertInput>, val action: ConvertAction, va
         ConvertAction.PDF_TO_EXCEL -> "PDF to Excel"
         ConvertAction.IMAGES_TO_PDF -> "Pictures to PDF"
         ConvertAction.PDF_PAGES_AS_PICTURES -> "Pages as pictures"
+        ConvertAction.PDF_DELETE -> "Delete pages"
+        ConvertAction.PDF_INSERT -> "Insert pages"
+        ConvertAction.COMBINE -> if (options.format == "docx") "Combine into Word" else "Combine into PDF"
+        ConvertAction.TEXT_TO_PDF -> "Text to PDF"
+        ConvertAction.CUT -> "Cut"
+        ConvertAction.SPLIT_MEDIA -> "Split into pieces"
         ConvertAction.CONVERT -> "→ " + Converter.extension(options.format).uppercase() + if (options.format == "mp4-hevc") " (H.265)" else ""
     }
 
@@ -113,6 +133,7 @@ object Converter {
         listOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aiff", "aif", "mka", "ac3", "m4r", "amr").forEach { put(it, ConvertKind.AUDIO) }
         listOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif").forEach { put(it, ConvertKind.IMAGE) }
         put("pdf", ConvertKind.PDF)
+        put("txt", ConvertKind.TEXT)
     }
 
     fun extOf(name: String) = name.substringAfterLast('.', "").lowercase()
@@ -142,6 +163,7 @@ object Converter {
         ConvertKind.AUDIO -> audioTargets
         ConvertKind.IMAGE -> imageTargets
         ConvertKind.PDF -> pdfTargets
+        ConvertKind.TEXT -> listOf(ConvertTarget("pdf", "PDF document"))
         ConvertKind.OTHER -> emptyList()
     }
 
@@ -160,6 +182,7 @@ object Converter {
             ConvertKind.PDF to "docx" -> ConvertAction.PDF_TO_WORD
             ConvertKind.PDF to "xlsx" -> ConvertAction.PDF_TO_EXCEL
             ConvertKind.IMAGE to "pdf" -> ConvertAction.IMAGES_TO_PDF
+            ConvertKind.TEXT to "pdf" -> ConvertAction.TEXT_TO_PDF
             else -> action
         }
     }
@@ -186,9 +209,62 @@ object Converter {
             ConvertAction.PDF_TO_TEXT -> "$stem.txt"
             ConvertAction.PDF_TO_WORD -> "$stem.docx"
             ConvertAction.PDF_TO_EXCEL -> "$stem.xlsx"
-            ConvertAction.IMAGES_TO_PDF -> "$stem.pdf"
+            ConvertAction.IMAGES_TO_PDF, ConvertAction.TEXT_TO_PDF -> "$stem.pdf"
+            ConvertAction.PDF_DELETE, ConvertAction.PDF_INSERT -> "$stem (edited).pdf"
+            ConvertAction.COMBINE -> "$stem (combined).${if (format == "docx") "docx" else "pdf"}"
+            ConvertAction.CUT -> resultName(ConvertAction.TRIM, input, format).replace(" (part).", " (edited).")
+            ConvertAction.SPLIT_MEDIA -> "$stem parts"
             ConvertAction.CONVERT -> "$stem.${extension(format)}"
         }
+    }
+
+    // ---- times, parts and page ranges ----
+
+    /** Times from "1:30, 5:00 10:15" in milliseconds, in order, each once. */
+    fun parseTimes(text: String?): List<Long> =
+        (text ?: "").split(',', ';', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+            .map { timeMs(it) ?: throw ConvertException("“$it” is not a time like 1:30") }.distinct().sorted()
+
+    /** The parts to keep: the given ones (clipped, overlaps merged, in time order), or with remove, what is left once they are taken out. */
+    fun keepSegments(parts: List<MediaPart>, remove: Boolean, wholeMs: Long): List<MediaPart> {
+        val merged = mutableListOf<MediaPart>()
+        parts.map { MediaPart(maxOf(0L, it.startMs), minOf(wholeMs, it.endMs)) }.filter { it.endMs - it.startMs >= 100 }.sortedBy { it.startMs }.forEach { p ->
+            val last = merged.lastOrNull()
+            if (last != null && p.startMs <= last.endMs) merged[merged.size - 1] = last.copy(endMs = maxOf(last.endMs, p.endMs)) else merged += p
+        }
+        if (!remove) return merged
+        val keep = mutableListOf<MediaPart>()
+        var at = 0L
+        for (p in merged) { if (p.startMs - at >= 100) keep += MediaPart(at, p.startMs); at = p.endMs }
+        if (wholeMs - at >= 100) keep += MediaPart(at, wholeMs)
+        return keep
+    }
+
+    /** Pieces of the whole: every so many minutes, or starting at the given times. */
+    fun splitSegments(wholeMs: Long, minutes: Double, at: List<Long>): List<MediaPart> {
+        val cuts = mutableListOf<Long>()
+        if (at.isNotEmpty()) cuts += at.filter { it in 1 until wholeMs }
+        else if (minutes > 0) {
+            val step = (minutes * 60_000).toLong()
+            if (step < 1000) throw ConvertException("Pieces must be at least a second long")
+            if (wholeMs / step > 1000) throw ConvertException("That would make more than 1000 pieces")
+            var t = step
+            while (t < wholeMs - 500) { cuts += t; t += step }
+        }
+        val pieces = mutableListOf<MediaPart>()
+        var from = 0L
+        for (c in cuts.distinct().sorted()) { if (c - from >= 100) pieces += MediaPart(from, c); from = c }
+        if (pieces.isEmpty()) return emptyList()
+        pieces += MediaPart(from, wholeMs)
+        return pieces
+    }
+
+    /** Page numbers per file for PDF_SPLIT: every n pages, or one file per range ("1-3, 4-6, 8-"), or one per page. */
+    fun parseRanges(text: String?, every: Int, count: Int): List<List<Int>> {
+        if (every > 0) return (1..count step every).map { it..minOf(count, it + every - 1) }.map { it.toList() }
+        val typed = (text ?: "").split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        if (typed.isEmpty()) return (1..count).map { listOf(it) }
+        return typed.map { parsePages(it, count) }
     }
 
     /** Page numbers from "1-3, 5, 8-" (1-based, in that order, each once), within 1..count. */
@@ -270,13 +346,14 @@ object Converter {
             val name = resultName(action, job.inputs.first().name, job.options.format)
             val result: List<File> = when (action) {
                 ConvertAction.PDF_MERGE, ConvertAction.PDF_SPLIT, ConvertAction.PDF_PAGES, ConvertAction.PDF_TO_TEXT,
-                ConvertAction.PDF_TO_WORD, ConvertAction.PDF_TO_EXCEL, ConvertAction.PDF_PAGES_AS_PICTURES ->
+                ConvertAction.PDF_TO_WORD, ConvertAction.PDF_TO_EXCEL, ConvertAction.PDF_PAGES_AS_PICTURES,
+                ConvertAction.PDF_DELETE, ConvertAction.PDF_INSERT, ConvertAction.COMBINE, ConvertAction.TEXT_TO_PDF ->
                     withContext(Dispatchers.IO) { PdfEngine.run(context, action, files, job.options, work, name, job) }
                 ConvertAction.IMAGES_TO_PDF -> withContext(Dispatchers.IO) { ImageEngine.toPdf(context, files, job.inputs, work, name, job) }
+                ConvertAction.CUT, ConvertAction.SPLIT_MEDIA -> pieces(context, job, action, files.first(), work)
                 else -> when (kindOf(job.inputs.first().name)) {
                     ConvertKind.IMAGE -> withContext(Dispatchers.IO) { listOf(ImageEngine.convert(context, files.first(), action, job.options, work, name)) }
-                    else -> if (Media3Engine.handles(action, job.inputs, job.options)) listOf(Media3Engine.run(context, action, files, job, work, name))
-                            else withContext(Dispatchers.IO) { FfmpegEngine.run(context, action, files, job, work, name) }
+                    else -> media(context, job, action, files, work, name)
                 }
             }
             if (job.cancelled) throw CancellationException()
@@ -284,6 +361,51 @@ object Converter {
         } finally {
             withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { work.deleteRecursively() }
         }
+    }
+
+    private suspend fun media(context: Context, job: ConverterJob, action: ConvertAction, files: List<File>, work: File, name: String): List<File> =
+        if (Media3Engine.handles(action, job.inputs, job.options)) listOf(Media3Engine.run(context, action, files, job, work, name))
+        else withContext(Dispatchers.IO) { FfmpegEngine.run(context, action, files, job, work, name) }
+
+    /**
+     * CUT (keep or take out parts, then join what is kept) and SPLIT_MEDIA (pieces): each piece is cut like "Cut part",
+     * with the same format and editing options, then joined or saved one by one.
+     */
+    private suspend fun pieces(context: Context, job: ConverterJob, action: ConvertAction, file: File, work: File): List<File> {
+        val input = job.inputs.first()
+        val o = job.options
+        val whole = withContext(Dispatchers.IO) { Media3Engine.meta(file).durationMs }.takeIf { it > 0 }
+            ?: throw ConvertException("The length of ${input.name} can't be read")
+        val list = if (action == ConvertAction.CUT) keepSegments(o.parts, o.removeParts, whole) else splitSegments(whole, o.splitMinutes, parseTimes(o.splitAt))
+        if (list.isEmpty()) throw ConvertException(if (action == ConvertAction.CUT) "Nothing would be left: choose the parts to keep or take out" else "Choose where to split")
+        val joined = action == ConvertAction.CUT && list.size > 1
+        val share = if (joined) 0.7f else 1f
+        val made = mutableListOf<File>()
+        list.forEachIndexed { i, p ->
+            if (job.cancelled) throw CancellationException()
+            val sub = o.copy(
+                startMs = p.startMs.takeIf { it > 0 }, endMs = p.endMs.takeIf { it < whole }, parts = emptyList(),
+                fadeIn = if (joined) 0.0 else o.fadeIn, fadeOut = if (joined) 0.0 else o.fadeOut, targetSizeMB = if (joined) null else o.targetSizeMB,
+            )
+            val child = ConverterJob(job.inputs, ConvertAction.TRIM, sub)
+            job.stop = { child.cancelled = true; child.stop?.invoke() }
+            val folder = File(work, "piece$i").apply { mkdirs() }
+            made += media(context, child, ConvertAction.TRIM, listOf(file), folder, resultName(ConvertAction.TRIM, input.name, o.format)).single()
+            job.report((i + 1f) / list.size * share)
+        }
+        if (action == ConvertAction.SPLIT_MEDIA) {
+            val stem = input.name.substringBeforeLast('.')
+            return made.mapIndexed { i, f -> File(work, "$stem - part ${i + 1}.${f.extension}").also { f.renameTo(it) } }
+        }
+        if (!joined) return made
+        val ext = made.first().extension
+        val j = ConvertOptions(format = ext, quality = o.quality, mute = o.mute, fadeIn = o.fadeIn, fadeOut = o.fadeOut, targetSizeMB = o.targetSizeMB)
+        val child = ConverterJob(made.map { ConvertInput(Uri.fromFile(it), it.name) }, ConvertAction.JOIN, j)
+        job.stop = { child.cancelled = true; child.stop?.invoke() }
+        val folder = File(work, "joined").apply { mkdirs() }
+        val result = media(context, child, ConvertAction.JOIN, made, folder, resultName(ConvertAction.JOIN, made.first().name, ext))
+        job.report(1f)
+        return result
     }
 
     private fun copyIn(context: Context, uri: Uri, to: File): File {

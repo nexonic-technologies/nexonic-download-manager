@@ -102,6 +102,25 @@ public sealed class ConverterView : UserControl
     // PDF
     readonly StackPanel pagesGroup = new() { Spacing = 2 };
     readonly TextBox pages = new() { MinWidth = 160, Watermark = "1-3, 5" };
+    readonly TextBlock pagesLabel = Caption(""), pagesHint = Caption("");
+    readonly WrapPanel pagesLine, splitEveryLine, insertLine;
+    readonly TextBox splitEvery = Small(60), insertAfter = Small(60);
+    // Cut and split (videos and sounds)
+    readonly StackPanel cutGroup = new() { Spacing = 2 }, splitGroup = new() { Spacing = 2 };
+    readonly Image preview = new() { Width = 320, Height = 180, Stretch = Stretch.Uniform };
+    readonly TextBlock noPicture = new() { Foreground = Brushes.Gainsboro, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+    readonly Slider scrub = new() { Width = 320, Minimum = 0, Maximum = 1, IsSnapToTickEnabled = false };
+    readonly TextBlock at = Caption("0:00 / 0:00");
+    readonly TextBox cutFrom = Small(90, "0:10"), cutTo = Small(90, "0:45");
+    readonly ListBox parts = new() { Height = 96, MinWidth = 260, SelectionMode = SelectionMode.Multiple };
+    readonly List<MediaPart> partList = new();
+    readonly RadioButton keepParts = new() { Content = L.T("Keep only these parts"), IsChecked = true, GroupName = "cut" },
+        removeParts = new() { Content = L.T("Take these parts out"), GroupName = "cut" };
+    readonly TextBox splitMinutes = Small(70, "10"), splitAt = new() { MinWidth = 220, Watermark = "1:30, 5:00" };
+    string? previewFile;
+    TimeSpan previewLength;
+    CancellationTokenSource? frameLoad;
+    readonly DispatcherTimer frameTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
     readonly ListBox jobs = new() { SelectionMode = SelectionMode.Multiple, Background = Brushes.Transparent, MinHeight = 120 };
 
@@ -128,7 +147,8 @@ public sealed class ConverterView : UserControl
         var filesPanel = new DockPanel();
         var fileButtons = Line(Caption(L.T("Drop files here, or")), SmallButton(L.T("Add Files…"), () => _ = OnBrowse()),
             SmallButton(L.T("Remove"), () => { foreach (var f in fileList.SelectedItems?.OfType<string>().ToList() ?? new()) files.Remove(f); FilesChanged(); }),
-            SmallButton(L.T("Clear"), () => { files.Clear(); FilesChanged(); }));
+            SmallButton(L.T("Clear"), () => { files.Clear(); FilesChanged(); }),
+            SmallButton("↑", () => MoveFile(-1)), SmallButton("↓", () => MoveFile(1)), Caption(L.T("(order for combining)")));
         DockPanel.SetDock(fileButtons, Dock.Top);
         filesPanel.Children.Add(fileButtons);
         filesPanel.Children.Add(fileList);
@@ -176,9 +196,43 @@ public sealed class ConverterView : UserControl
         subtitleLine = Line(Caption(L.T("Subtitles")), subtitles, SmallButton(L.T("Choose…"), () => _ = Pick(subtitles, L.T("Subtitles"), "*.srt", "*.vtt", "*.ass", "*.ssa")), burn);
         addGroup.Children.Add(subtitleLine);
         pagesGroup.Children.Add(Heading(L.T("Pages")));
-        pagesGroup.Children.Add(Line(Caption(L.T("Pages to keep")), pages, Caption(L.T("(like 1-3, 5, 8-)"))));
+        pagesLine = Line(pagesLabel, pages, pagesHint);
+        pagesGroup.Children.Add(pagesLine);
+        splitEveryLine = Line(Caption(L.T("or every")), splitEvery, Caption(L.T("pages a new file")));
+        insertLine = Line(Caption(L.T("Put them in after page")), insertAfter, Caption(L.T("(0 = before the first page; the first file is the PDF, the others go in, in the list's order)")));
+        pagesGroup.Children.Add(splitEveryLine);
+        pagesGroup.Children.Add(insertLine);
+        insertAfter.Text = "0";
+
+        // Cut: a picture of the video where the slider is, Set Start / Set End, and the list of parts.
+        cutGroup.Children.Add(Heading(L.T("Parts")));
+        var previewBox = new Grid { Width = 320, Height = 180, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Black };
+        previewBox.Children.Add(preview);
+        previewBox.Children.Add(noPicture);
+        cutGroup.Children.Add(previewBox);
+        cutGroup.Children.Add(Line(scrub, at));
+        cutGroup.Children.Add(Line(SmallButton(L.T("◀ 1 s"), () => Nudge(-1)), SmallButton(L.T("1 s ▶"), () => Nudge(1)),
+            SmallButton(L.T("Set start"), () => cutFrom.Text = Clock(Here())), SmallButton(L.T("Set end"), () => cutTo.Text = Clock(Here()))));
+        cutGroup.Children.Add(Line(Caption(L.T("From")), cutFrom, Caption(L.T("to")), cutTo, SmallButton(L.T("Add part"), () => _ = AddPart()),
+            SmallButton(L.T("Remove part"), () =>
+            {
+                foreach (var i in (parts.SelectedItems?.OfType<string>().ToList() ?? new()).Select(x => parts.Items.IndexOf(x)).OrderByDescending(i => i)) partList.RemoveAt(i);
+                ShowParts();
+            })));
+        cutGroup.Children.Add(parts);
+        cutGroup.Children.Add(Line(keepParts, removeParts));
+        cutGroup.Children.Add(Caption(L.T("Keep: only the parts in the list are saved, joined in time order. Take out: the parts are removed and the rest is joined.")));
+        scrub.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty) return;
+            at.Text = $"{Clock(Here())} / {Clock(previewLength)}";
+            frameTimer.Stop(); frameTimer.Start();
+        };
+        frameTimer.Tick += (_, _) => { frameTimer.Stop(); _ = LoadFrame(); };
+        splitGroup.Children.Add(Heading(L.T("Pieces")));
+        splitGroup.Children.Add(Line(Caption(L.T("A new piece every")), splitMinutes, Caption(L.T("minutes, or at")), splitAt, Caption(L.T("(times like 1:30, 5:00)"))));
         var options = new StackPanel { Margin = new Thickness(4, 4, 0, 0) };
-        foreach (var g in new Control[] { pictureGroup, timeGroup, soundGroup, addGroup, pagesGroup }) options.Children.Add(g);
+        foreach (var g in new Control[] { cutGroup, splitGroup, pictureGroup, timeGroup, soundGroup, addGroup, pagesGroup }) options.Children.Add(g);
         more.Content = options;
         root.Children.Add(more);
 
@@ -223,6 +277,11 @@ public sealed class ConverterView : UserControl
         ConvertAction.ImagesToPdf => L.T("Pictures to PDF"),
         ConvertAction.PdfImages => L.T("Save pictures"),
         ConvertAction.OfficeToPdf => L.T("Office to PDF"),
+        ConvertAction.PdfDelete => L.T("Delete pages"),
+        ConvertAction.PdfInsert => L.T("Insert pages"),
+        ConvertAction.Combine => job.Options.Format == "docx" ? L.T("Combine into Word") : L.T("Combine into PDF"),
+        ConvertAction.Cut => L.T("Cut"),
+        ConvertAction.SplitMedia => L.T("Split into pieces"),
         _ => $"→ {Converter.Extension(job.Options.Format).ToUpperInvariant()}{(job.Options.Format == "mp4-hevc" ? " (H.265)" : "")}",
     };
 
@@ -286,6 +345,11 @@ public sealed class ConverterView : UserControl
         if (All(ConvertKind.Video, ConvertKind.Audio, ConvertKind.Image)) c.Add(new Choice(L.T("Make smaller (same format)"), ConvertAction.Compress, ""));
         if (All(ConvertKind.Video, ConvertKind.Audio))
         {
+            if (files.Count == 1)
+            {
+                c.Add(new Choice(L.T("Cut: keep or take out parts"), ConvertAction.Cut, ""));
+                c.Add(new Choice(L.T("Split into pieces (every few minutes or at times)"), ConvertAction.SplitMedia, ""));
+            }
             c.Add(new Choice(L.T("Cut part (choose From and To)"), ConvertAction.Trim, ""));
             if (files.Count > 1)
             {
@@ -300,9 +364,16 @@ public sealed class ConverterView : UserControl
         if (All(ConvertKind.Pdf))
         {
             if (files.Count > 1) c.Add(new Choice(L.T("Merge into one PDF"), ConvertAction.PdfMerge, "pdf"));
-            c.Add(new Choice(L.T("Split into one PDF per page"), ConvertAction.PdfSplit, ""));
+            c.Add(new Choice(L.T("Split (per page, every few pages or by ranges)"), ConvertAction.PdfSplit, ""));
             c.Add(new Choice(L.T("Keep only some pages"), ConvertAction.PdfPages, "pdf"));
+            c.Add(new Choice(L.T("Delete pages"), ConvertAction.PdfDelete, "pdf"));
             c.Add(new Choice(L.T("Save the pictures inside"), ConvertAction.PdfImages, ""));
+        }
+        if (files.Count > 1 && All(ConvertKind.Pdf, ConvertKind.Image, ConvertKind.Document))
+        {
+            if (kinds[0] == ConvertKind.Pdf) c.Add(new Choice(L.T("Insert the other files into the first PDF"), ConvertAction.PdfInsert, "pdf"));
+            c.Add(new Choice(L.T("Combine all into one PDF (in the list's order)"), ConvertAction.Combine, "pdf"));
+            c.Add(new Choice(L.T("Combine all into one Word document"), ConvertAction.Combine, "docx"));
         }
         return c;
     }
@@ -317,22 +388,39 @@ public sealed class ConverterView : UserControl
         var sound = kinds.Any(k => k is ConvertKind.Video or ConvertKind.Audio);
         var target = choice?.Format ?? "";
         var toSound = target is "mp3" or "m4a" or "wav" or "flac" or "ogg" or "opus" or "wma" or "aiff" or "ac3" or "m4r";
-        var editable = media && choice?.Action is ConvertAction.Convert or ConvertAction.Trim or ConvertAction.Compress or ConvertAction.Join or ConvertAction.Frames;
+        var editable = media && choice?.Action is ConvertAction.Convert or ConvertAction.Trim or ConvertAction.Compress or ConvertAction.Join or ConvertAction.Frames
+            or ConvertAction.Cut or ConvertAction.SplitMedia;
+        var pageTask = choice?.Action is ConvertAction.PdfPages or ConvertAction.PdfDelete or ConvertAction.PdfSplit or ConvertAction.PdfInsert;
         pictureGroup.IsVisible = editable && picture && !toSound;
         timeGroup.IsVisible = editable && sound;
         everyLine.IsVisible = choice?.Action == ConvertAction.Frames;
         soundGroup.IsVisible = editable && sound && choice?.Action != ConvertAction.Frames;
         addGroup.IsVisible = editable && picture && !toSound && choice?.Action != ConvertAction.Frames;
         subtitleLine.IsVisible = video;
-        pagesGroup.IsVisible = choice?.Action == ConvertAction.PdfPages;
+        pagesGroup.IsVisible = pageTask;
+        cutGroup.IsVisible = choice?.Action == ConvertAction.Cut;
+        splitGroup.IsVisible = choice?.Action == ConvertAction.SplitMedia;
+        splitEveryLine.IsVisible = choice?.Action == ConvertAction.PdfSplit;
+        insertLine.IsVisible = choice?.Action == ConvertAction.PdfInsert;
+        pagesLine.IsVisible = choice?.Action != ConvertAction.PdfInsert;
+        pagesLabel.Text = choice?.Action switch
+        {
+            ConvertAction.PdfDelete => L.T("Pages to delete"),
+            ConvertAction.PdfSplit => L.T("One file per range"),
+            _ => L.T("Pages to keep"),
+        };
+        pagesHint.Text = choice?.Action == ConvertAction.PdfSplit ? L.T("(like 1-3, 4-6, 7-; empty: one page per file)") : L.T("(like 1-3, 5, 8-)");
+        if (choice?.Action == ConvertAction.Cut && files.Count == 1) _ = LoadPreview(files[0]);
         deinterlace.IsVisible = video;
         mute.IsVisible = video && !toSound;
         quality.IsEnabled = media && choice?.Action is not ConvertAction.Compress;
-        more.IsVisible = editable || choice?.Action == ConvertAction.PdfPages;
-        if (choice?.Action == ConvertAction.PdfPages) more.IsExpanded = true;
+        more.IsVisible = editable || pageTask;
+        if (pageTask || choice?.Action is ConvertAction.Cut or ConvertAction.SplitMedia) more.IsExpanded = true;
         hint.Text = files.Count == 0 ? L.T("Add files to see what they can become.")
             : choice == null ? L.T("These files can't be converted together. Add files of one kind.")
-            : choice.Action == ConvertAction.OfficeToPdf || kinds.Contains(ConvertKind.Document) ? L.T("Uses LibreOffice (free) or Microsoft Office, if installed.")
+            : choice.Action == ConvertAction.Combine && choice.Format == "docx" ? L.T("Keeps the layout and pictures with LibreOffice (free), if installed; otherwise the text only.")
+            : choice.Action == ConvertAction.OfficeToPdf || kinds.Contains(ConvertKind.Document) && files.Any(f => !f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                ? L.T("Office files use LibreOffice (free), if installed.")
             : target == "docx" ? L.T("The text, page by page (the layout is not kept).")
             : target == "xlsx" ? L.T("Text in rows and columns, one sheet per page.")
             : target == "mp4-hevc" ? L.T("About half the size of H.264; plays on recent phones, TVs and computers.")
@@ -351,9 +439,21 @@ public sealed class ConverterView : UserControl
             if (owner != null) await Ui.Message(owner, L.T("Converter"), L.T("Type where the part starts (From) or ends (To), like 1:30."));
             return;
         }
-        if (choice.Action == ConvertAction.PdfPages && string.IsNullOrWhiteSpace(pages.Text))
+        if (choice.Action is ConvertAction.PdfPages or ConvertAction.PdfDelete && string.IsNullOrWhiteSpace(pages.Text))
         {
-            if (owner != null) await Ui.Message(owner, L.T("Converter"), L.T("Type which pages to keep, like 1-3, 5."));
+            if (owner != null) await Ui.Message(owner, L.T("Converter"), choice.Action == ConvertAction.PdfDelete ? L.T("Type which pages to delete, like 2, 5-7.") : L.T("Type which pages to keep, like 1-3, 5."));
+            return;
+        }
+        if (choice.Action == ConvertAction.Cut && partList.Count == 0 && !await AddPart()) return;  // a From/To typed but not added yet counts
+        List<TimeSpan>? splitTimes = null;
+        try { splitTimes = Converter.ParseTimes(splitAt.Text); }
+        catch (ConvertException e)
+        {
+            if (choice.Action == ConvertAction.SplitMedia) { if (owner != null) await Ui.Message(owner, L.T("Converter"), e.Message); return; }
+        }
+        if (choice.Action == ConvertAction.SplitMedia && splitTimes is { Count: 0 } && Seconds(splitMinutes) <= 0)
+        {
+            if (owner != null) await Ui.Message(owner, L.T("Converter"), L.T("Type how many minutes each piece is, or the times to split at."));
             return;
         }
         var o = new ConvertOptions
@@ -362,6 +462,12 @@ public sealed class ConverterView : UserControl
             Quality = Tag<ConvertQuality>(quality),
             Folder = string.IsNullOrWhiteSpace(folder.Text) ? null : folder.Text.Trim(),
             Pages = pages.Text,
+            SplitEvery = choice.Action == ConvertAction.PdfSplit ? Number(splitEvery) : 0,
+            InsertAfter = int.TryParse((insertAfter.Text ?? "").Trim(), out var after) && after >= 0 ? after : 0,
+            Parts = choice.Action == ConvertAction.Cut ? partList.ToList() : new(),
+            RemoveParts = removeParts.IsChecked == true,
+            SplitMinutes = Seconds(splitMinutes),
+            SplitAt = splitAt.Text,
         };
         if (more.IsVisible)
         {
@@ -375,7 +481,7 @@ public sealed class ConverterView : UserControl
             }
             if (timeGroup.IsVisible)
             {
-                o.Start = Time(start.Text); o.End = Time(end.Text);
+                if (choice.Action is not ConvertAction.Cut and not ConvertAction.SplitMedia) { o.Start = Time(start.Text); o.End = Time(end.Text); }
                 o.Speed = Tag<double>(speed);
                 o.FadeIn = Seconds(fadeIn); o.FadeOut = Seconds(fadeOut);
                 o.FrameRate = Tag<int>(fps) is > 0 and var f ? f : null;
@@ -401,12 +507,97 @@ public sealed class ConverterView : UserControl
                 }
             }
         }
-        if (choice.Action is ConvertAction.Join or ConvertAction.PdfMerge or ConvertAction.ImagesToPdf or ConvertAction.AddSound)
+        if (choice.Action is ConvertAction.Join or ConvertAction.PdfMerge or ConvertAction.ImagesToPdf or ConvertAction.AddSound or ConvertAction.PdfInsert or ConvertAction.Combine)
             Add(files.ToList(), choice.Action, o);
         else
             foreach (var f in files) Add(new[] { f }, choice.Action, o.Clone());
         files.Clear();
+        partList.Clear();
+        ShowParts();
         FilesChanged();
+    }
+
+    // ---- cutting: preview and parts ----
+
+    void MoveFile(int by)
+    {
+        if (fileList.SelectedItem is not string f) return;
+        var i = files.IndexOf(f);
+        var j = i + by;
+        if (i < 0 || j < 0 || j >= files.Count) return;
+        (files[i], files[j]) = (files[j], files[i]);
+        FilesChanged();
+        fileList.SelectedItem = f;
+    }
+
+    TimeSpan Here() => TimeSpan.FromSeconds(Math.Round(scrub.Value, 1));
+
+    void Nudge(double seconds) => scrub.Value = Math.Clamp(scrub.Value + seconds, scrub.Minimum, scrub.Maximum);
+
+    static string Clock(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss\.f", CultureInfo.InvariantCulture) : t.ToString(@"m\:ss\.f", CultureInfo.InvariantCulture);
+
+    async Task<bool> AddPart()
+    {
+        var from = Time(cutFrom.Text) ?? TimeSpan.Zero;
+        var to = Time(cutTo.Text) ?? (previewLength > TimeSpan.Zero ? previewLength : (TimeSpan?)null);
+        if (to == null || to <= from)
+        {
+            if (TopLevel.GetTopLevel(this) is Window owner) await Ui.Message(owner, L.T("Converter"), L.T("Set where the part starts and ends (the end after the start)."));
+            return false;
+        }
+        partList.Add(new MediaPart(from, to.Value));
+        cutFrom.Text = cutTo.Text = "";
+        ShowParts();
+        return true;
+    }
+
+    void ShowParts()
+    {
+        parts.Items.Clear();
+        foreach (var p in partList) parts.Items.Add($"{Clock(p.Start)} – {Clock(p.End)}   ({Clock(p.End - p.Start)})");
+    }
+
+    /// <summary>The file's length for the slider, and its first picture.</summary>
+    async Task LoadPreview(string file)
+    {
+        if (previewFile == file) return;
+        previewFile = file;
+        partList.Clear();
+        ShowParts();
+        preview.Source = null;
+        var video = Converter.KindOf(file) == ConvertKind.Video;
+        noPicture.Text = video ? L.T("Loading…") : L.T("Sound: use the slider and the times");
+        if (FFmpeg.Path is not { } ffmpeg) { noPicture.Text = L.T("The converter's tools are not installed yet"); return; }
+        try
+        {
+            var info = await Converter.ProbeAsync(ffmpeg, file);
+            if (previewFile != file) return;
+            previewLength = info.Duration ?? TimeSpan.Zero;
+            scrub.Maximum = Math.Max(0.1, previewLength.TotalSeconds);
+            scrub.Value = 0;
+            at.Text = $"0:00.0 / {Clock(previewLength)}";
+            if (video) await LoadFrame();
+        }
+        catch (Exception e) when (e is ConvertException or IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            noPicture.Text = e.Message;
+        }
+    }
+
+    async Task LoadFrame()
+    {
+        if (previewFile is not { } file || Converter.KindOf(file) != ConvertKind.Video || FFmpeg.Path is not { } ffmpeg) return;
+        frameLoad?.Cancel();
+        var cts = frameLoad = new CancellationTokenSource();
+        var bytes = await Converter.FrameAsync(ffmpeg, file, Here(), 640, cts.Token);
+        if (cts.IsCancellationRequested || previewFile != file) return;
+        if (bytes == null) { noPicture.Text = L.T("No picture here"); return; }
+        try
+        {
+            preview.Source = new Avalonia.Media.Imaging.Bitmap(new MemoryStream(bytes));
+            noPicture.Text = "";
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { noPicture.Text = L.T("No picture here"); }
     }
 
     void Add(IReadOnlyList<string> inputs, ConvertAction action, ConvertOptions options)
@@ -422,18 +613,7 @@ public sealed class ConverterView : UserControl
     }
 
     /// <summary>"90", "1:30" or "1:02:03.5" (hours:minutes:seconds); empty or unreadable = not set.</summary>
-    public static TimeSpan? Time(string? text)
-    {
-        var parts = (text ?? "").Trim().Split(':');
-        if (parts.Length is 0 or > 3 || parts[0].Length == 0) return null;
-        double seconds = 0;
-        foreach (var p in parts)
-        {
-            if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || n < 0) return null;
-            seconds = seconds * 60 + n;
-        }
-        return TimeSpan.FromSeconds(seconds);
-    }
+    public static TimeSpan? Time(string? text) => Converter.ParseTime(text);
 
     static int Number(TextBox box) => int.TryParse((box.Text ?? "").Trim(), out var n) && n > 0 ? n : 0;
     static double Seconds(TextBox box) => double.TryParse((box.Text ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 0;
