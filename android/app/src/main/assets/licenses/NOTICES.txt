@@ -27,8 +27,10 @@ included it.
 
 COMPONENTS INCLUDED IN THE APK
 - youtubedl-android (library): GPL-3.0. Copyright the youtubedl-android authors.
-- FFmpeg n7.1 (ffmpeg and ffprobe, re-packing only, no encoders for audio or video):
-  LGPL-2.1-or-later. https://ffmpeg.org
+- FFmpeg n7.1 (ffmpeg and ffprobe, for re-packing videos and converting sound and
+  GIFs; no video encoders of its own): LGPL-2.1-or-later. https://ffmpeg.org
+  Built with LAME 3.100 (MP3, LGPL-2.0-or-later) and libopus 1.5.2 (Opus,
+  BSD-3-Clause); their notices are in FFmpeg-LGPL-2.1.txt.
 - Python 3.12 (CPython): Python Software Foundation License Version 2
   (PSF-2.0-Python.txt). Copyright (c) 2001 Python Software Foundation.
   With PyCryptodome (BSD-2-Clause and public domain).
@@ -47,6 +49,10 @@ COMPONENTS INCLUDED IN THE APK
 - Kotlin standard library and kotlinx.coroutines: Apache-2.0. Copyright JetBrains
   s.r.o. and contributors.
 - Jackson (used by youtubedl-android): Apache-2.0.
+- AndroidX Media3 (Converter: videos and sound with the phone's own encoders):
+  Apache-2.0. Copyright The Android Open Source Project. With Guava (Apache-2.0).
+- PdfBox for Android (Converter: PDFs): Apache-2.0. Copyright The Apache Software
+  Foundation and Tom Roush.
 
 Full license texts: GPL-3.0.txt, Apache-2.0.txt, PSF-2.0-Python.txt, FFmpeg-LGPL-2.1.txt,
 MIT-Nexonic.txt (all in this folder of the app).

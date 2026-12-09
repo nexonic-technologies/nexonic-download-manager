@@ -342,7 +342,7 @@ fun DownloadRow(item: DownloadItem, selected: Boolean = false, selecting: Boolea
 
 /** Details of one download, like the desktop progress window: every connection's progress and all actions. */
 @Composable
-fun DetailSheet(item: DownloadItem, onDismiss: () -> Unit, message: (String) -> Unit) {
+fun DetailSheet(item: DownloadItem, onDismiss: () -> Unit, onConvert: ((Uri) -> Unit)? = null, message: (String) -> Unit) {
     val context = LocalContext.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var confirmDelete by remember { mutableStateOf(false) }
@@ -420,6 +420,10 @@ fun DetailSheet(item: DownloadItem, onDismiss: () -> Unit, message: (String) -> 
                     Status.COMPLETE -> {
                         Button(onClick = { open(context, item, message) }) { Text(tr("Open")) }
                         FilledTonalButton(onClick = { share(context, item, message) }) { Text(tr("Share")) }
+                        val convertible = com.nexonic.downloadmanager.convert.Converter.targetsFor(item.fileName).isNotEmpty()
+                        if (onConvert != null && convertible) item.contentUri?.let { u ->
+                            FilledTonalButton(onClick = { onConvert(Uri.parse(u)) }) { Text(tr("Convert")) }
+                        }
                     }
                 }
                 if (item.status != Status.COMPLETE && !item.isTorrent) OutlinedButton(onClick = { refresh = true }) { Text(tr("Refresh link")) }

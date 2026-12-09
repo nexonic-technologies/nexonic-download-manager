@@ -15,3 +15,13 @@ for want in codec_name=h264 codec_name=aac codec_name=mov_text "TAG:title=One" "
   grep -q "$want" <<<"$info" || { echo "$info"; echo "FAILED: $want missing from the joined file"; exit 1; }
 done
 echo "FFmpeg on Android joined video, audio, subtitles and chapters correctly."
+# Sound conversion (Converter, and Sound-only downloads as MP3, Opus or FLAC) and an animated GIF.
+for f in "mp3:-c:a libmp3lame -q:a 2:mp3" "opus:-c:a libopus -b:a 96k:opus" "flac:-c:a flac:flac" "wav:-c:a pcm_s16le:pcm_s16le"; do
+  ext=${f%%:*}; rest=${f#*:}; args=${rest%:*}; want=${rest##*:}
+  adb shell "cd $D && ./libffmpeg.so -hide_banner -loglevel error -y -i audio.m4a $args out.$ext"
+  adb shell "cd $D && ./libffprobe.so -hide_banner -show_streams out.$ext" 2>&1 | grep -q "codec_name=$want" \
+    || { echo "FAILED: could not make $ext"; exit 1; }
+done
+adb shell "cd $D && ./libffmpeg.so -hide_banner -loglevel error -y -i video.mp4 -vf 'fps=8,scale=120:-2,split[a][b];[a]palettegen[p];[b][p]paletteuse' -f gif out.gif"
+adb shell "cd $D && ./libffprobe.so -hide_banner -show_streams out.gif" 2>&1 | grep -q "codec_name=gif" || { echo "FAILED: could not make a GIF"; exit 1; }
+echo "FFmpeg on Android made MP3, Opus, FLAC, WAV and a GIF."

@@ -106,6 +106,13 @@ dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:$youtubedlAndroid")
     // FFmpeg is not taken from youtubedl-android (a 78 MB general-purpose build): scripts/build-ffmpeg.sh builds a
     // re-packing-only one into src/main/jniLibs as libffmpeg.so and libffprobe.so, where the library looks for it.
+    // Converter: videos and sound through the phone's own encoders (AndroidX Media3, Apache-2.0), and PDFs (PdfBox for
+    // Android, Apache-2.0).
+    val media3 = "1.5.1"
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.media3:media3-common:$media3")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")

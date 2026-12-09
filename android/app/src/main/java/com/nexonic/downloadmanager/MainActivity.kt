@@ -51,7 +51,7 @@ class NexonicApp : Application() {
     }
 }
 
-enum class Tab { DOWNLOADS, BROWSER, SETTINGS }
+enum class Tab { DOWNLOADS, BROWSER, CONVERTER, SETTINGS }
 
 /** Shared UI state: which tab is open and which add window or menu is showing. */
 class UiState {

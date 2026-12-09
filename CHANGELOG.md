@@ -1,3 +1,17 @@
+## 0.41.0
+
+- **Converter on Android.** A new **Converter** tab, and **Convert** in a finished download's details. Videos become
+  MP4 (H.264, or H.265 on phones that have it) with the phone's own fast hardware encoder, MKV without re-encoding, an
+  animated GIF or sound only; sounds become MP3, M4A, WAV, FLAC, OGG, Opus, WMA, AIFF, AC3 or an iPhone ringtone;
+  pictures become JPG, PNG, WebP, BMP or PDF; PDFs become text, Word or Excel, and can be merged, split, cut down to
+  some pages or saved as pictures. Edit while converting: cut a part, speed, size, crop, turn, flip, black and white,
+  frame rate, volume, mono, no sound, a text or logo, subtitles drawn in (.srt, .vtt, .ass), or a size in MB. Join
+  videos or sounds, replace a video's sound, save pictures from a video. Results go to Download/Nexonic/Converted; the
+  originals are kept. Everything runs on the phone.
+- **Fix (Android):** Sound-only downloads set to MP3, Opus or FLAC in Settings are converted again. The app's ffmpeg
+  now includes MP3 (LAME) and Opus (libopus) encoders.
+- The Android app adds AndroidX Media3 and PdfBox for Android (both Apache-2.0); see Settings → Open-source licenses.
+
 ## 0.40.0
 
 - **Converter on the Mac.** The same converter as on Windows and Linux: right-click finished downloads → **Convert**,
