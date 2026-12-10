@@ -183,7 +183,7 @@ public static class GalleryList
             args.AddRange(new[] { "-o", "extractor.tiktok.ytdl=true" });
         // Instagram videos as one file each (not as separate picture and sound streams), so they are listed and saved
         // like the photos.
-        if (u != null && u.Host.EndsWith("instagram.com", StringComparison.OrdinalIgnoreCase))
+        if (u != null && IsInstagramHost(u.Host))
             args.AddRange(new[] { "-o", "extractor.instagram.videos=merged" });
         args.Add("--");
         args.Add(url);
@@ -294,9 +294,14 @@ public static class GalleryList
     /// The parts of a profile that are listed one after the other: an Instagram profile's posts, then its reels (videos
     /// that are not on the posts grid); anything else as it is.
     /// </summary>
+    /// <summary>instagram.com or one of its subdomains (not look-alikes such as notinstagram.com).</summary>
+    public static bool IsInstagramHost(string? host) =>
+        host is { Length: > 0 } && (host.Equals("instagram.com", StringComparison.OrdinalIgnoreCase)
+                                    || host.EndsWith(".instagram.com", StringComparison.OrdinalIgnoreCase));
+
     public static List<string> Parts(string url)
     {
-        if (!IsProfile(url) || !Uri.TryCreate(url, UriKind.Absolute, out var u) || !u.Host.EndsWith("instagram.com", StringComparison.OrdinalIgnoreCase))
+        if (!IsProfile(url) || !Uri.TryCreate(url, UriKind.Absolute, out var u) || !IsInstagramHost(u.Host))
             return new() { url };
         var user = u.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)[0];
         return new() { $"https://www.instagram.com/{user}/posts/", $"https://www.instagram.com/{user}/reels/" };

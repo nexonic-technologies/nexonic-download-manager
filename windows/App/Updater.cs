@@ -159,17 +159,19 @@ public static class Updater
         progressWindow = progress;
         progress.Closing += (_, e) => { if (installing && progress.IsVisible && !closingProgress) e.Cancel = true; };  // stays until the download ends
         progress.Show();
-        var file = Path.Combine(Path.GetTempPath(), $"NexonicDownloadManager-{r.Version}-Setup.exe");
+        // A new folder with a name no one can guess, so no other program can put its own file where the update is run from.
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"nexonic-update-{Guid.NewGuid():N}")).FullName;
+        var file = Path.Combine(folder, $"NexonicDownloadManager-{r.Version}-Setup.exe");
         try
         {
             using var c = Client();
             await using (var src = await c.GetStreamAsync(url))
-            await using (var dst = File.Create(file))
+            await using (var dst = new FileStream(file, FileMode.CreateNew, FileAccess.Write))
                 await src.CopyToAsync(dst);
             closingProgress = true; progress.Close(); closingProgress = false;
             if (!Updates.Verify(file, digest))
             {
-                try { File.Delete(file); } catch { }
+                try { Directory.Delete(folder, true); } catch { }
                 installing = false;
                 MessageBox.Show("The downloaded update did not match the published file, so it was not installed.\n" +
                                 "Download it from the release page instead.", "Update");

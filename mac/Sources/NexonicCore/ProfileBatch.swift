@@ -137,7 +137,7 @@ public enum ProfileBatch {
         var keys = Set<String>()
         return links.compactMap { l in
             guard URL(string: l)?.scheme?.hasPrefix("http") == true, keys.insert(key(l)).inserted else { return nil }
-            let instagram = URL(string: l)?.host?.hasSuffix("instagram.com") == true
+            let instagram = GalleryDl.isInstagramHost(URL(string: l)?.host)
             return BatchEntry(url: l, title: l, kind: instagram ? "post" : (l.contains("/reel") ? "shorts" : "video"))
         }
     }

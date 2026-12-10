@@ -135,7 +135,7 @@ public extension GalleryDl {
         if URL(string: url)?.host?.lowercased().hasSuffix("tiktok.com") == true { args += ["-o", "extractor.tiktok.ytdl=true"] }
         // Instagram videos as one file each (not as separate picture and sound streams), so they are listed and saved
         // like the photos.
-        if URL(string: url)?.host?.lowercased().hasSuffix("instagram.com") == true { args += ["-o", "extractor.instagram.videos=merged"] }
+        if isInstagramHost(URL(string: url)?.host) { args += ["-o", "extractor.instagram.videos=merged"] }
         return args + ["--", url]
     }
 
@@ -243,8 +243,14 @@ public extension GalleryDl {
 
     /// The parts of a profile that are listed one after the other: an Instagram profile's posts, then its reels (videos
     /// that are not on the posts grid); anything else as it is.
+    /// instagram.com or one of its subdomains (not look-alikes such as notinstagram.com).
+    static func isInstagramHost(_ host: String?) -> Bool {
+        guard let h = host?.lowercased(), !h.isEmpty else { return false }
+        return h == "instagram.com" || h.hasSuffix(".instagram.com")
+    }
+
     static func listParts(_ url: String) -> [String] {
-        guard isProfile(url), let u = URL(string: url), u.host?.lowercased().hasSuffix("instagram.com") == true,
+        guard isProfile(url), let u = URL(string: url), isInstagramHost(u.host),
               let user = u.pathComponents.dropFirst().first else { return [url] }
         return ["https://www.instagram.com/\(user)/posts/", "https://www.instagram.com/\(user)/reels/"]
     }

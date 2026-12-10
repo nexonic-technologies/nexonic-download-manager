@@ -7,21 +7,72 @@ public static class FileNames
     public static string? FromContentDisposition(string? header)
     {
         if (string.IsNullOrEmpty(header)) return null;
-        var parts = header.Split(';').Select(p => p.Trim()).ToList();
-        foreach (var p in parts.Where(p => p.StartsWith("filename*=", StringComparison.OrdinalIgnoreCase)))
+        var parts = DispositionParts(header);
+        // filename*=charset'language'percent-encoded (RFC 5987) wins over filename="…".
+        foreach (var (_, value) in parts.Where(p => p.Name.Equals("filename*", StringComparison.OrdinalIgnoreCase)))
         {
-            var v = p["filename*=".Length..].Trim('"');
-            var i = v.IndexOf("''", StringComparison.Ordinal);
-            if (i >= 0) v = v[(i + 2)..];
-            var decoded = Uri.UnescapeDataString(v);
+            var first = value.IndexOf('\'');
+            var second = first < 0 ? -1 : value.IndexOf('\'', first + 1);
+            var charset = first > 0 ? value[..first].Trim() : "UTF-8";
+            var encoded = second >= 0 ? value[(second + 1)..] : value;
+            var decoded = Unescape(encoded, charset);
             if (decoded.Length > 0) return Sanitize(decoded);
         }
-        foreach (var p in parts.Where(p => p.StartsWith("filename=", StringComparison.OrdinalIgnoreCase)))
-        {
-            var v = p["filename=".Length..].Trim('"', ' ');
-            if (v.Length > 0) return Sanitize(v);
-        }
+        foreach (var (_, value) in parts.Where(p => p.Name.Equals("filename", StringComparison.OrdinalIgnoreCase)))
+            if (value.Trim().Length > 0) return Sanitize(value.Trim());
         return null;
+    }
+
+    /// <summary>The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';').</summary>
+    static List<(string Name, string Value)> DispositionParts(string header)
+    {
+        var list = new List<(string, string)>();
+        var i = 0;
+        while (i < header.Length)
+        {
+            var semi = header.IndexOf(';', i);
+            var eq = header.IndexOf('=', i);
+            if (eq < 0 || (semi >= 0 && semi < eq)) { i = semi < 0 ? header.Length : semi + 1; continue; }  // "attachment" and the like
+            var name = header[i..eq].Trim();
+            i = eq + 1;
+            while (i < header.Length && header[i] == ' ') i++;
+            var value = new StringBuilder();
+            if (i < header.Length && header[i] == '"')
+            {
+                for (i++; i < header.Length && header[i] != '"'; i++)
+                {
+                    if (header[i] == '\\' && i + 1 < header.Length) i++;
+                    value.Append(header[i]);
+                }
+                var next = header.IndexOf(';', Math.Min(i, header.Length));
+                i = next < 0 ? header.Length : next + 1;
+            }
+            else
+            {
+                var next = header.IndexOf(';', i);
+                value.Append(header[i..(next < 0 ? header.Length : next)].Trim());
+                i = next < 0 ? header.Length : next + 1;
+            }
+            list.Add((name, value.ToString()));
+        }
+        return list;
+    }
+
+    /// <summary>%-decoding in the given character set (UTF-8 or ISO-8859-1; others are read as UTF-8).</summary>
+    static string Unescape(string s, string charset)
+    {
+        var enc = charset.Equals("ISO-8859-1", StringComparison.OrdinalIgnoreCase) ? Encoding.Latin1 : Encoding.UTF8;
+        var bytes = new List<byte>();
+        for (var i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '%' && i + 2 < s.Length && Uri.IsHexDigit(s[i + 1]) && Uri.IsHexDigit(s[i + 2]))
+            {
+                bytes.Add(Convert.ToByte(s.Substring(i + 1, 2), 16));
+                i += 2;
+            }
+            else bytes.AddRange(Encoding.UTF8.GetBytes(s[i].ToString()));
+        }
+        return enc.GetString(bytes.ToArray());
     }
 
     public static string FromUrl(string url)

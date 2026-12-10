@@ -49,19 +49,71 @@ object FileNames {
     /** `filename*=UTF-8''…` wins over `filename="…"`. */
     fun fromContentDisposition(header: String?): String? {
         if (header.isNullOrBlank()) return null
-        val parts = header.split(";").map { it.trim() }
-        for (p in parts) if (p.lowercase(Locale.ROOT).startsWith("filename*=")) {
-            var v = p.substring(10).trim('"')
-            val i = v.indexOf("''")
-            if (i >= 0) v = v.substring(i + 2)
-            val decoded = runCatching { URLDecoder.decode(v.replace("+", "%2B"), "UTF-8") }.getOrNull()
-            if (!decoded.isNullOrEmpty()) return sanitize(decoded)
+        val parts = dispositionParts(header)
+        // filename*=charset'language'percent-encoded (RFC 5987)
+        for ((name, value) in parts) if (name.lowercase(Locale.ROOT) == "filename*") {
+            val pieces = value.split("'", limit = 3)
+            val charset = if (pieces.size == 3) pieces[0].trim() else "UTF-8"
+            val encoded = if (pieces.size == 3) pieces[2] else value
+            val decoded = unescape(encoded, latin1 = charset.equals("ISO-8859-1", ignoreCase = true))
+            if (decoded.isNotEmpty()) return sanitize(decoded)
         }
-        for (p in parts) if (p.lowercase(Locale.ROOT).startsWith("filename=")) {
-            val v = p.substring(9).trim('"', ' ')
+        for ((name, value) in parts) if (name.lowercase(Locale.ROOT) == "filename") {
+            val v = value.trim()
             if (v.isNotEmpty()) return sanitize(v)
         }
         return null
+    }
+
+    /** The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';'). */
+    internal fun dispositionParts(header: String): List<Pair<String, String>> {
+        val list = mutableListOf<Pair<String, String>>()
+        var i = 0
+        while (i < header.length) {
+            val eq = header.indexOf('=', i)
+            if (eq < 0) break
+            val semi = header.indexOf(';', i)
+            if (semi in 0 until eq) { i = semi + 1; continue } // "attachment" and the like
+            val name = header.substring(i, eq).trim()
+            i = eq + 1
+            while (i < header.length && header[i] == ' ') i++
+            val value = StringBuilder()
+            if (i < header.length && header[i] == '"') {
+                i++
+                while (i < header.length && header[i] != '"') {
+                    if (header[i] == '\\' && i + 1 < header.length) i++
+                    value.append(header[i])
+                    i++
+                }
+                val next = header.indexOf(';', i)
+                i = if (next < 0) header.length else next + 1
+            } else {
+                val next = header.indexOf(';', i)
+                value.append(header.substring(i, if (next < 0) header.length else next).trim())
+                i = if (next < 0) header.length else next + 1
+            }
+            list += name to value.toString()
+        }
+        return list
+    }
+
+    /** %-decoding as UTF-8 (or ISO-8859-1); a broken %-escape stays as it is ("+" stays "+"). */
+    internal fun unescape(s: String, latin1: Boolean): String {
+        val out = java.io.ByteArrayOutputStream()
+        val bytes = s.toByteArray(Charsets.UTF_8)
+        var i = 0
+        while (i < bytes.size) {
+            val hi = if (bytes[i] == '%'.code.toByte() && i + 2 < bytes.size) Character.digit(bytes[i + 1].toInt(), 16) else -1
+            val lo = if (hi >= 0) Character.digit(bytes[i + 2].toInt(), 16) else -1
+            if (hi >= 0 && lo >= 0) {
+                out.write(hi * 16 + lo)
+                i += 3
+            } else {
+                out.write(bytes[i].toInt())
+                i++
+            }
+        }
+        return String(out.toByteArray(), if (latin1) Charsets.ISO_8859_1 else Charsets.UTF_8)
     }
 
     fun fromUrl(url: String): String {

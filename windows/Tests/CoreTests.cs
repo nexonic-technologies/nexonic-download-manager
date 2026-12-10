@@ -34,6 +34,12 @@ public class CoreTests
     {
         Assert.Equal("report.pdf", FileNames.FromContentDisposition("attachment; filename=\"report.pdf\""));
         Assert.Equal("résumé.pdf", FileNames.FromContentDisposition("attachment; filename=a.txt; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf"));
+        // A ';' inside a quoted name is part of the name; ISO-8859-1 names are read as such.
+        Assert.Equal("Report; final.pdf", FileNames.FromContentDisposition("attachment; filename=\"Report; final.pdf\""));
+        Assert.Equal("résumé.pdf", FileNames.FromContentDisposition("attachment; filename*=ISO-8859-1''r%E9sum%E9.pdf"));
+        Assert.Equal("q d.txt", FileNames.FromContentDisposition("attachment; filename*=\"UTF-8''q%20d.txt\""));
+        Assert.Equal("good.bin", FileNames.FromContentDisposition("attachment; filename=\"\"; filename=good.bin"));
+        Assert.Null(FileNames.FromContentDisposition("attachment"));
         Assert.Equal("My File.zip", FileNames.FromUrl("https://example.com/files/My%20File.zip?x=1"));
         Assert.Equal("_.._etc_passwd", FileNames.Sanitize("../../etc/passwd"));
         Assert.Equal("_CON.txt", FileNames.Sanitize("CON.txt"));

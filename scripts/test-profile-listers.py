@@ -1,5 +1,5 @@
 # Offline checks of the profile listers in engine/nexonic_profiles.py (run: python3 scripts/test-profile-listers.py).
-import os, re, sys, unittest
+import os, re, unittest
 import importlib.util
 _spec = importlib.util.spec_from_file_location('nexonic_profiles', os.path.join(os.path.dirname(__file__), '..', 'engine', 'nexonic_profiles.py'))
 _mod = importlib.util.module_from_spec(_spec)
