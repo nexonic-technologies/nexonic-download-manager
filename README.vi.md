@@ -286,7 +286,7 @@ quyền, và tôn trọng bản quyền cùng điều khoản của mỗi trang 
 
 **Chính sách ký mã:** cách các tệp phát hành được dựng và ký, ai phê duyệt chúng, và chính sách quyền riêng tư đầy đủ nằm trong
 [docs/CODE-SIGNING.md](docs/CODE-SIGNING.md). Việc ký mã miễn phí cho Windows được cung cấp bởi SignPath.io, chứng chỉ bởi
-SignPath Foundation (đang tiến hành nộp đơn).
+SignPath Foundation.
 
 ## Dựng từ mã nguồn
 

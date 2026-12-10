@@ -248,7 +248,7 @@ jobs:
       actions: write
     needs: [release, ffmpeg-windows, linux]
     runs-on: windows-latest
-    timeout-minutes: 100
+    timeout-minutes: 160
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -276,8 +276,40 @@ jobs:
         run: dotnet run --project native/tests/dotnet "-p:NativeTorrentLibrary=$env:GITHUB_WORKSPACE/.native-cache/sdk/win-x64/bin/nexonic_torrent.dll" -- .native-cache/sdk/win-x64/bin/nexonic_torrent.dll
       - name: Tests
         run: dotnet test windows/Tests/Tests.csproj
-      - run: ./windows/build.ps1
+      - name: Build the app folder
+        run: ./windows/build.ps1 -Stage app
         shell: pwsh
+      # Windows code signing (SignPath Foundation, see docs/CODE-SIGNING.md). It runs when the repository variable
+      # SIGNPATH_SIGNING_POLICY names a signing policy; without it the files are published unsigned as before.
+      - name: Sign the program files
+        if: vars.SIGNPATH_SIGNING_POLICY != ''
+        uses: ./.github/actions/signpath
+        with:
+          directory: build/win
+          files: |
+            NexonicDownloadManager.exe
+            NexonicDownloadManager.dll
+            nexonic-host.exe
+            nexonic-host.dll
+            Nexonic.Core.dll
+            nexonic_torrent.dll
+          artifact-name: app-files-x64
+          artifact-configuration: app-files
+          signing-policy: ${{ vars.SIGNPATH_SIGNING_POLICY }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      - name: Pack the portable zip and the installer
+        run: ./windows/build.ps1 -Stage package
+        shell: pwsh
+      - name: Sign the installer
+        if: vars.SIGNPATH_SIGNING_POLICY != ''
+        uses: ./.github/actions/signpath
+        with:
+          directory: build
+          files: NexonicDownloadManager-Setup-*.exe
+          artifact-name: installer-x64
+          artifact-configuration: installer
+          signing-policy: ${{ vars.SIGNPATH_SIGNING_POLICY }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
       - name: Check the app before it is published (every tool present and running)
         shell: pwsh
         run: |
@@ -368,7 +400,7 @@ jobs:
       contents: write
     needs: [release, ffmpeg-windows, linux]
     runs-on: windows-11-arm
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -396,8 +428,40 @@ jobs:
         run: dotnet run --project native/tests/dotnet "-p:NativeTorrentLibrary=$env:GITHUB_WORKSPACE/.native-cache/sdk/win-arm64/bin/nexonic_torrent.dll" -- .native-cache/sdk/win-arm64/bin/nexonic_torrent.dll
       - name: Tests
         run: dotnet test windows/Tests/Tests.csproj
-      - run: ./windows/build.ps1 -Rid win-arm64
+      - name: Build the app folder
+        run: ./windows/build.ps1 -Rid win-arm64 -Stage app
         shell: pwsh
+      # Windows code signing (SignPath Foundation, see docs/CODE-SIGNING.md). It runs when the repository variable
+      # SIGNPATH_SIGNING_POLICY names a signing policy; without it the files are published unsigned as before.
+      - name: Sign the program files
+        if: vars.SIGNPATH_SIGNING_POLICY != ''
+        uses: ./.github/actions/signpath
+        with:
+          directory: build/win
+          files: |
+            NexonicDownloadManager.exe
+            NexonicDownloadManager.dll
+            nexonic-host.exe
+            nexonic-host.dll
+            Nexonic.Core.dll
+            nexonic_torrent.dll
+          artifact-name: app-files-arm64
+          artifact-configuration: app-files
+          signing-policy: ${{ vars.SIGNPATH_SIGNING_POLICY }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      - name: Pack the portable zip and the installer
+        run: ./windows/build.ps1 -Rid win-arm64 -Stage package
+        shell: pwsh
+      - name: Sign the installer
+        if: vars.SIGNPATH_SIGNING_POLICY != ''
+        uses: ./.github/actions/signpath
+        with:
+          directory: build
+          files: NexonicDownloadManager-Setup-*.exe
+          artifact-name: installer-arm64
+          artifact-configuration: installer
+          signing-policy: ${{ vars.SIGNPATH_SIGNING_POLICY }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
       - name: Check the app before it is published (every tool present and running)
         shell: pwsh
         run: |
