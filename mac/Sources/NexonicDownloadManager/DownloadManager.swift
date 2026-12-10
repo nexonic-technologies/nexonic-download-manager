@@ -1029,16 +1029,35 @@ final class DownloadManager: ObservableObject {
                 p.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
                 p.arguments = ["-x", "-f", file.path, "-C", target.path]
             }
-            let ok: Bool
+            var ok = false, tooBig = false
+            let freeAtStart = UnpackLimit.freeSpace(at: dir.path)
             do {
                 try p.run()
+                // The tools have no limit of their own: a "zip bomb" is stopped before it fills the disk.
+                while p.isRunning {
+                    Thread.sleep(forTimeInterval: 0.5)
+                    if let start = freeAtStart, let now = UnpackLimit.freeSpace(at: dir.path), p.isRunning,
+                       UnpackLimit.mustStop(freeAtStart: start, freeNow: now) {
+                        tooBig = true
+                        p.terminate()
+                        p.waitUntilExit()
+                        break
+                    }
+                }
                 p.waitUntilExit()
-                ok = p.terminationStatus == 0
+                ok = !tooBig && p.terminationStatus == 0
             } catch {
                 ok = false
             }
+            // The folder is new (made for this archive), so removing what a stopped unpack left there removes nothing else.
+            if tooBig { try? FileManager.default.removeItem(at: target) }
+            let unpacked = ok, stopped = tooBig
             Task { @MainActor in
-                self.post("Unzipped", ok ? "\(file.lastPathComponent) → \(target.lastPathComponent)" : "\(file.lastPathComponent): could not be unzipped")
+                if stopped {
+                    self.post("Unzipped", "\(file.lastPathComponent): stopped, it unpacks to more than 64 GB or would fill the disk")
+                } else {
+                    self.post("Unzipped", unpacked ? "\(file.lastPathComponent) → \(target.lastPathComponent)" : "\(file.lastPathComponent): could not be unzipped")
+                }
             }
         }
     }

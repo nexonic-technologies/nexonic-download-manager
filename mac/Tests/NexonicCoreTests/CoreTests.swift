@@ -31,6 +31,12 @@ final class CoreTests: XCTestCase {
     func testFileNames() {
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"report.pdf\""), "report.pdf")
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=a.txt; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf"), "résumé.pdf")
+        // A ';' inside a quoted name is part of the name; ISO-8859-1 names are read as such.
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"Report; final.pdf\""), "Report; final.pdf")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename*=ISO-8859-1''r%E9sum%E9.pdf"), "résumé.pdf")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename*=\"UTF-8''q%20d.txt\""), "q d.txt")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"\"; filename=good.bin"), "good.bin")
+        XCTAssertNil(FileNames.fromContentDisposition("attachment"))
         XCTAssertEqual(FileNames.sanitize("../../etc/passwd"), "_.._etc_passwd")
         // Multi-byte names fit the 255-byte file-system limit and keep their extension (no character cut in half).
         let cjk = FileNames.sanitize(String(repeating: "\u{4E2D}", count: 150) + ".mp4")

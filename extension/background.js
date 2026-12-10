@@ -19,6 +19,8 @@ const MENUS = [
 ];
 // "Convert with Nexonic": the app downloads the file into a temporary folder, converts it and keeps only the result.
 const CONVERT_PREFIX = "nexonic-convert-";
+// The most links one "Send links" hands to the app (the app takes at most this many from the extension too).
+const MAX_LINKS = 1000;
 async function useLanguage() {
   const { language = "" } = await chrome.storage.sync.get("language");
   const { code, strings } = await loadStrings(language);
@@ -303,6 +305,12 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   // A page's own script only ever speaks for its own tab; only the popup (no sender.tab) may name a tab.
   const tabId = sender.tab ? sender.tab.id : msg.tabId;
   const referrer = msg.referrer || (sender.tab && sender.tab.url) || "";
+  // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list"];
+  if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
+    respond({ ok: false });
+    return false;
+  }
   const run = async () => {
     switch (msg && msg.type) {
       case "bypassInterception": {
@@ -341,7 +349,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       }
       case "send-links": {
         let sent = 0;
-        for (const url of msg.urls || []) if (await send(url, { referrer, later: !!msg.later })) sent++;
+        const urls = Array.isArray(msg.urls) ? msg.urls.filter((u) => typeof u === "string").slice(0, MAX_LINKS) : [];
+        for (const url of urls) if (await send(url, { referrer, later: !!msg.later })) sent++;
         return { ok: sent > 0, sent };
       }
       case "media-list":

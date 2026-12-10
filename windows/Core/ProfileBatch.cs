@@ -156,7 +156,7 @@ public static class ProfileBatch
         foreach (var l in links ?? [])
         {
             if (!Uri.TryCreate(l, UriKind.Absolute, out var u) || !u.Scheme.StartsWith("http") || !keys.Add(Key(l))) continue;
-            var instagram = u.Host.EndsWith("instagram.com", StringComparison.OrdinalIgnoreCase);
+            var instagram = GalleryList.IsInstagramHost(u.Host);
             list.Add(new BatchEntry(l, l, Kind: instagram ? "post" : l.Contains("/reel") ? "shorts" : "video", Id: instagram ? PostCode(l) ?? "" : ""));
         }
         return list;

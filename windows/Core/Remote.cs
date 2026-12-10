@@ -75,6 +75,7 @@ public sealed class RemoteAccess : IDisposable
         var stream = client.GetStream();
         var from = (client.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
         if (from.IsIPv4MappedToIPv6) from = from.MapToIPv4();
+        if (!MayConnect(from)) return;  // not from this network: closed without an answer
         byte[] payload;
         int status;
         string type = "application/json; charset=utf-8";
@@ -167,6 +168,19 @@ public sealed class RemoteAccess : IDisposable
         }
         catch (NetworkInformationException) { }
         return list.Distinct().OrderBy(a => IsPrivate(a) ? 0 : 1).ToList();
+    }
+
+    /// <summary>
+    /// Callers the remote answers: this computer and devices on a home, office or VPN network (private, link-local,
+    /// carrier-grade NAT and private IPv6 addresses). A computer with a public address is not open to the whole internet.
+    /// </summary>
+    public static bool MayConnect(IPAddress a)
+    {
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (IPAddress.IsLoopback(a) || IsPrivate(a)) return true;
+        var b = a.GetAddressBytes();
+        if (b.Length == 4) return b[0] == 169 && b[1] == 254;                    // link-local
+        return a.IsIPv6LinkLocal || a.IsIPv6UniqueLocal || a.IsIPv6SiteLocal;   // fe80::/10, fc00::/7
     }
 
     public static bool IsPrivate(IPAddress a)

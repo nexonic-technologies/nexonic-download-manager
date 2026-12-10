@@ -52,6 +52,12 @@ class RulesTest {
         assertEquals("plain.zip", FileNames.fromContentDisposition("attachment; filename=\"plain.zip\""))
         assertEquals("evil", FileNames.fromContentDisposition("attachment; filename=\"../evil\"")?.trimStart('_'))
         assertNull(FileNames.fromContentDisposition(null))
+        // A ';' inside a quoted name is part of the name; ISO-8859-1 names are read as such; "+" stays "+".
+        assertEquals("Report; final.pdf", FileNames.fromContentDisposition("attachment; filename=\"Report; final.pdf\""))
+        assertEquals("résumé.pdf", FileNames.fromContentDisposition("attachment; filename*=ISO-8859-1''r%E9sum%E9.pdf"))
+        assertEquals("a+b.txt", FileNames.fromContentDisposition("attachment; filename*=UTF-8''a+b.txt"))
+        assertEquals("good.bin", FileNames.fromContentDisposition("attachment; filename=\"\"; filename=good.bin"))
+        assertNull(FileNames.fromContentDisposition("attachment"))
     }
 
     @Test fun namesFromLinksAndUniqueNames() {

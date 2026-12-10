@@ -238,6 +238,29 @@ public enum RemoteHTTP {
         return list.sorted { (isPrivate($0) ? 0 : 1) < (isPrivate($1) ? 0 : 1) }
     }
 
+    /// Callers the remote answers: this Mac and devices on a home, office or VPN network (private, link-local,
+    /// carrier-grade NAT and private IPv6 addresses). A Mac with a public address is not open to the whole internet.
+    public static func mayConnect(_ bytes: [UInt8]) -> Bool {
+        var b = bytes
+        // IPv4 written as IPv6 (::ffff:a.b.c.d)
+        if b.count == 16, b[0..<10].allSatisfy({ $0 == 0 }), b[10] == 0xff, b[11] == 0xff { b = Array(b[12...]) }
+        if b.count == 4 {
+            return b[0] == 127 || b[0] == 10 || (b[0] == 172 && (16...31).contains(b[1])) || (b[0] == 192 && b[1] == 168)
+                || (b[0] == 100 && (64...127).contains(b[1])) || (b[0] == 169 && b[1] == 254)
+        }
+        guard b.count == 16 else { return false }
+        if b[0..<15].allSatisfy({ $0 == 0 }) && b[15] == 1 { return true }       // ::1
+        return (b[0] == 0xfe && b[1] & 0xc0 == 0x80) || b[0] & 0xfe == 0xfc        // fe80::/10, fc00::/7
+    }
+
+    public static func mayConnect(_ host: NWEndpoint.Host) -> Bool {
+        switch host {
+        case .ipv4(let a): return mayConnect([UInt8](a.rawValue))
+        case .ipv6(let a): return mayConnect([UInt8](a.rawValue))
+        default: return false
+        }
+    }
+
     public static func isPrivate(_ address: String) -> Bool {
         let b = address.split(separator: ".").compactMap { Int($0) }
         guard b.count == 4 else { return false }
@@ -284,6 +307,8 @@ public final class RemoteServer {
     }
 
     private func accept(_ c: NWConnection) {
+        // Not from this network: closed without an answer.
+        guard case .hostPort(let host, _) = c.endpoint, RemoteHTTP.mayConnect(host) else { c.cancel(); return }
         guard open < Self.maxConnections else { c.cancel(); return }
         open += 1
         c.start(queue: queue)

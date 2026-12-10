@@ -48,6 +48,26 @@ final class RemoteTests: XCTestCase {
         XCTAssertEqual(RemoteHTTP.pairingURL(host: "192.168.1.5", port: 47813, key: "a_b-c"), "http://192.168.1.5:47813/#k=a_b-c")
         XCTAssertTrue(RemoteHTTP.isPrivate("192.168.1.5"))
         XCTAssertFalse(RemoteHTTP.isPrivate("8.8.8.8"))
+        // Only callers on this network: private, link-local, CGNAT/VPN, loopback and private IPv6 addresses.
+        let zeros10: [UInt8] = Array(repeating: 0, count: 10)
+        let mapped: [UInt8] = zeros10 + [0xff, 0xff, 192, 168, 0, 2]
+        let mappedPublic: [UInt8] = zeros10 + [0xff, 0xff, 8, 8, 8, 8]
+        var linkLocal6: [UInt8] = Array(repeating: 0, count: 16); linkLocal6[0] = 0xfe; linkLocal6[1] = 0x80; linkLocal6[15] = 1
+        var uniqueLocal6: [UInt8] = Array(repeating: 0, count: 16); uniqueLocal6[0] = 0xfd; uniqueLocal6[15] = 5
+        var loopback6: [UInt8] = Array(repeating: 0, count: 16); loopback6[15] = 1
+        var public6: [UInt8] = Array(repeating: 0, count: 16); public6[0] = 0x20; public6[1] = 0x01; public6[15] = 0x88
+        let inside: [[UInt8]] = [[192, 168, 1, 5], [10, 0, 0, 2], [172, 16, 4, 1], [100, 64, 0, 7], [169, 254, 1, 1], [127, 0, 0, 1],
+                                 mapped, linkLocal6, uniqueLocal6, loopback6]
+        let outside: [[UInt8]] = [[8, 8, 8, 8], [172, 32, 0, 1], mappedPublic, public6]
+        for a in inside { XCTAssertTrue(RemoteHTTP.mayConnect(a), "\(a)") }
+        for a in outside { XCTAssertFalse(RemoteHTTP.mayConnect(a), "\(a)") }
+        XCTAssertTrue(GalleryDl.isInstagramHost("www.Instagram.com"))
+        XCTAssertFalse(GalleryDl.isInstagramHost("notinstagram.com"))
+        // Unpack when finished stops a "zip bomb": too much written, or the disk almost full.
+        let gb: Int64 = 1024 * 1024 * 1024
+        XCTAssertFalse(UnpackLimit.mustStop(freeAtStart: 100 * gb, freeNow: 90 * gb))
+        XCTAssertTrue(UnpackLimit.mustStop(freeAtStart: 200 * gb, freeNow: 100 * gb))
+        XCTAssertTrue(UnpackLimit.mustStop(freeAtStart: 10 * gb, freeNow: gb / 2))
     }
 
     @MainActor

@@ -111,6 +111,24 @@ public class ServerAndGalleryTests
     }
 
     [Fact]
+    public void TheRemoteAnswersOnlyThisNetwork()
+    {
+        foreach (var a in new[] { "192.168.1.5", "10.0.0.2", "172.16.4.1", "100.64.0.7", "169.254.1.1", "127.0.0.1", "::1", "fe80::1", "fd00::5", "::ffff:192.168.0.2" })
+            Assert.True(RemoteAccess.MayConnect(IPAddress.Parse(a)), a);
+        foreach (var a in new[] { "8.8.8.8", "172.32.0.1", "2001:4860::8888", "::ffff:8.8.8.8" })
+            Assert.False(RemoteAccess.MayConnect(IPAddress.Parse(a)), a);
+    }
+
+    [Fact]
+    public void OnlyInstagramItselfCountsAsInstagram()
+    {
+        Assert.True(GalleryList.IsInstagramHost("instagram.com"));
+        Assert.True(GalleryList.IsInstagramHost("www.Instagram.com"));
+        Assert.False(GalleryList.IsInstagramHost("notinstagram.com"));
+        Assert.False(GalleryList.IsInstagramHost(null));
+    }
+
+    [Fact]
     public void BackupsNeverCarryThePairingKey()
     {
         var s = new AppSettings { Remote = new RemoteSettings { Enabled = true, Key = AutomationSettings.NewKey() } };

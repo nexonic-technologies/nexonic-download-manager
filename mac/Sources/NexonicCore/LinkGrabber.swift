@@ -87,7 +87,10 @@ public enum LinkGrabber {
     public static func isArchive(_ path: String?) -> Bool {
         guard let path, FileManager.default.fileExists(atPath: path) else { return false }
         let name = (path as NSString).lastPathComponent.lowercased()
-        guard unpackable.contains((name as NSString).pathExtension) else { return false }
+        let ext = (name as NSString).pathExtension
+        guard unpackable.contains(ext) else { return false }
+        // .gz, .bz2 and .xz only as compressed .tar files (the system's tar can't unpack a single compressed file).
+        if ["gz", "bz2", "xz"].contains(ext), !name.hasSuffix(".tar.\(ext)") { return false }
         if let r = name.range(of: #"\.part(\d+)\.rar$"#, options: .regularExpression) {
             let digits = name[r].filter(\.isNumber)
             return Int(digits) == 1

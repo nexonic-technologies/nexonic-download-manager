@@ -47,7 +47,7 @@ class NexonicInstagramProfileIE(InfoExtractor):
             if isinstance(e.cause, HTTPError) and e.cause.status in (401, 403):
                 return None
             if isinstance(e.cause, HTTPError) and e.cause.status == 429:
-                raise ExtractorError(N + 'Instagram is limiting requests from this network right now. Try again in a few minutes.', expected=True)
+                raise ExtractorError(N + 'Instagram is limiting requests from this network right now. Try again in a few minutes.', expected=True) from e
             if isinstance(e.cause, HTTPError) and e.cause.status == 404:
                 return None  # Instagram answers 404 both for missing profiles and when it no longer shows profiles this way
             raise
@@ -141,9 +141,9 @@ class NexonicRedditListingIE(InfoExtractor):
                 except ExtractorError as e:
                     if isinstance(e.cause, HTTPError) and e.cause.status in (403, 429):
                         raise ExtractorError(N + 'Reddit refused the request from this network (it blocks some networks and '
-                                             'servers for visitors who are not signed in).', expected=True)
+                                             'servers for visitors who are not signed in).', expected=True) from e
                     if isinstance(e.cause, HTTPError) and e.cause.status == 404:
-                        raise ExtractorError(N + 'This Reddit page does not exist or is not public.', expected=True)
+                        raise ExtractorError(N + 'This Reddit page does not exist or is not public.', expected=True) from e
                     raise
                 for p in traverse_obj(data, ('data', 'children', ..., 'data')):
                     if p.get('is_video') or p.get('post_hint') in ('hosted:video', 'rich:video') or 'v.redd.it' in (p.get('url') or ''):

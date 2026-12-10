@@ -4,19 +4,78 @@ public enum FileNames {
     /// File name from a Content-Disposition header (`filename*=UTF-8''…` wins over `filename="…"`).
     public static func fromContentDisposition(_ header: String?) -> String? {
         guard let header, !header.isEmpty else { return nil }
-        for part in header.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
-            let lower = part.lowercased()
-            if lower.hasPrefix("filename*=") {
-                var value = String(part.dropFirst("filename*=".count)).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
-                if let r = value.range(of: "''") { value = String(value[r.upperBound...]) }
-                if let decoded = value.removingPercentEncoding, !decoded.isEmpty { return sanitize(decoded) }
-            }
+        let parts = dispositionParts(header)
+        // filename*=charset'language'percent-encoded (RFC 5987)
+        for (name, value) in parts where name.lowercased() == "filename*" {
+            let pieces = value.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+            let charset = pieces.count == 3 ? pieces[0].trimmingCharacters(in: .whitespaces) : "UTF-8"
+            let encoded = pieces.count == 3 ? String(pieces[2]) : value
+            let decoded = unescape(encoded, latin1: charset.lowercased() == "iso-8859-1")
+            if !decoded.isEmpty { return sanitize(decoded) }
         }
-        for part in header.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) where part.lowercased().hasPrefix("filename=") {
-            let value = String(part.dropFirst("filename=".count)).trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
-            if !value.isEmpty { return sanitize(value) }
+        for (name, value) in parts where name.lowercased() == "filename" {
+            let v = value.trimmingCharacters(in: .whitespaces)
+            if !v.isEmpty { return sanitize(v) }
         }
         return nil
+    }
+
+    /// The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';').
+    static func dispositionParts(_ header: String) -> [(String, String)] {
+        var list: [(String, String)] = []
+        let c = Array(header)
+        var i = 0
+        while i < c.count {
+            guard let eq = c[i...].firstIndex(of: "=") else { break }
+            if let semi = c[i...].firstIndex(of: ";"), semi < eq { i = semi + 1; continue }  // "attachment" and the like
+            let name = String(c[i..<eq]).trimmingCharacters(in: .whitespaces)
+            i = eq + 1
+            while i < c.count, c[i] == " " { i += 1 }
+            var value = ""
+            if i < c.count, c[i] == "\"" {
+                i += 1
+                while i < c.count, c[i] != "\"" {
+                    if c[i] == "\\", i + 1 < c.count { i += 1 }
+                    value.append(c[i])
+                    i += 1
+                }
+                let next = i < c.count ? c[i...].firstIndex(of: ";") : nil
+                i = next.map { $0 + 1 } ?? c.count
+            } else {
+                let next = c[i...].firstIndex(of: ";")
+                value = String(c[i..<(next ?? c.count)]).trimmingCharacters(in: .whitespaces)
+                i = next.map { $0 + 1 } ?? c.count
+            }
+            list.append((name, value))
+        }
+        return list
+    }
+
+    private static func hex(_ b: UInt8) -> UInt8? {
+        switch b {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"): return b - UInt8(ascii: "0")
+        case UInt8(ascii: "a")...UInt8(ascii: "f"): return b - UInt8(ascii: "a") + 10
+        case UInt8(ascii: "A")...UInt8(ascii: "F"): return b - UInt8(ascii: "A") + 10
+        default: return nil
+        }
+    }
+
+    /// %-decoding as UTF-8 (or ISO-8859-1); a broken %-escape stays as it is.
+    static func unescape(_ s: String, latin1: Bool) -> String {
+        var bytes: [UInt8] = []
+        let u = Array(s.utf8)
+        var i = 0
+        while i < u.count {
+            if u[i] == UInt8(ascii: "%"), i + 2 < u.count, let hi = hex(u[i + 1]), let lo = hex(u[i + 2]) {
+                bytes.append(hi << 4 | lo)
+                i += 3
+            } else {
+                bytes.append(u[i])
+                i += 1
+            }
+        }
+        if latin1 { return String(bytes.map { Character(Unicode.Scalar($0)) }) }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     public static func fromURL(_ url: URL) -> String {
