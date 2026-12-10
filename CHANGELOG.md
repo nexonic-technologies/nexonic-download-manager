@@ -1,3 +1,22 @@
+## 0.42.1
+
+- **Remote only on your own network (Windows, Linux, Mac).** The remote now answers only devices on this computer's
+  network (home, office or VPN addresses). Connections from anywhere else are closed without an answer, so a computer
+  with a public address no longer offers the remote to the whole internet.
+- **Mac: Unpack when finished stops before the disk fills up.** Unpacking stops after 64 GB of unpacked data (as on
+  Windows and Linux) or before the disk is almost full, and the half-unpacked folder is removed. Single .gz, .bz2 and
+  .xz files (not .tar.gz and the like) are no longer offered for unpacking, because macOS can't open them.
+- **File names with ";" are kept whole (all platforms).** A name like `Report; final.pdf` sent by a website is no
+  longer cut at the ";", and names sent in the ISO-8859-1 character set keep their accents.
+- **Browser extension:** sending many links, Download all, and the page's link and media lists are accepted only from
+  the extension's own pop-up, and one send takes at most 1,000 links.
+- **Windows update:** the new version's setup is downloaded into a new folder with a name no one can guess before it is
+  checked and run.
+- **Profile Batch:** only instagram.com itself counts as Instagram (not look-alike addresses).
+- **Homebrew, Scoop and winget** files point to the current version again.
+- **Windows code signing:** the release workflow can now sign the Windows app and installer through the SignPath
+  Foundation. It is switched on once the project's certificate is issued; until then Windows files stay unsigned.
+
 ## 0.42.0
 
 - **Cut videos and sounds where you want (all platforms).** The new **Cut** task shows the video at the slider's spot
