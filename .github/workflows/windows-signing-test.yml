@@ -1,0 +1,74 @@
+name: Windows signing test
+# Builds the Windows x64 app and installer and signs them through SignPath, without making a release. Run it by hand
+# (Actions → Windows signing test → Run workflow) to check the signing setup, normally with the test certificate.
+# The signed files are kept for three days as the run's "windows-signed" artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      signing-policy:
+        description: SignPath signing policy
+        type: choice
+        options: [test-signing, release-signing]
+        default: test-signing
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .native-cache/installed
+            .native-cache/binaries
+            .native-cache/vcpkg/downloads
+          key: native-win-x64-${{ hashFiles('native/vcpkg.json', 'native/triplets/**') }}
+      - name: Build the app folder (without FFmpeg and QuickJS; they are not signed by this project)
+        run: ./windows/build.ps1 -Stage app
+        shell: pwsh
+      - name: Sign the program files
+        uses: ./.github/actions/signpath
+        with:
+          directory: build/win
+          files: |
+            NexonicDownloadManager.exe
+            NexonicDownloadManager.dll
+            nexonic-host.exe
+            nexonic-host.dll
+            Nexonic.Core.dll
+            nexonic_torrent.dll
+          artifact-name: app-files-test
+          artifact-configuration: app-files
+          signing-policy: ${{ inputs.signing-policy }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      - name: Pack the portable zip and the installer
+        run: ./windows/build.ps1 -Stage package
+        shell: pwsh
+      - name: Sign the installer
+        uses: ./.github/actions/signpath
+        with:
+          directory: build
+          files: NexonicDownloadManager-Setup-*.exe
+          artifact-name: installer-test
+          artifact-configuration: installer
+          signing-policy: ${{ inputs.signing-policy }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      - name: Show the signatures
+        shell: pwsh
+        run: |
+          foreach ($f in "build\win\NexonicDownloadManager.exe", "build\win\nexonic-host.exe", (Get-ChildItem build\NexonicDownloadManager-Setup-*.exe).FullName) {
+            $s = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($s.Status) : $($s.SignerCertificate.Subject)"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-signed
+          path: |
+            build/NexonicDownloadManager-Setup-*.exe
+            build/NexonicDownloadManager-*-windows-portable.zip
+          retention-days: 3

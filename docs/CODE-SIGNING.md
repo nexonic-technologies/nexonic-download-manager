@@ -8,14 +8,30 @@ built and signed.
 Free code signing for Windows is provided by [SignPath.io](https://about.signpath.io/), certificate by
 [SignPath Foundation](https://signpath.org/).
 
-> Status: the application to the SignPath Foundation is in progress. Until it is approved, the Windows files are
-> unsigned, and Windows SmartScreen may show "Windows protected your PC" (click **More info → Run anyway**). Every
-> file can be checked against the SHA-256 published with its release (see [VERIFY.md](VERIFY.md)).
+> Status: the project was accepted into the SignPath Foundation program (December 2026). Signing is set up with the
+> test certificate; release files stay unsigned until the release certificate is issued and switched on. Until then
+> Windows SmartScreen may show "Windows protected your PC" (click **More info → Run anyway**). Every file can be
+> checked against the SHA-256 published with its release (see [VERIFY.md](VERIFY.md)).
 
-Signed files (once approved): `NexonicDownloadManager-Windows-Setup.exe`, and the program files inside the installer
-and `NexonicDownloadManager-Windows-Portable.zip` that are built from this repository (`NexonicDownloadManager.exe`,
-`nexonic-host.exe`, `ndm.exe`). Third-party tools shipped with the app (FFmpeg, the video engine, QuickJS) are
-included as published by their own projects and are not signed by this project.
+Signed files: `NexonicDownloadManager-Windows-Setup.exe` and `NexonicDownloadManager-Windows-ARM64-Setup.exe`, and
+the program files inside the installers and the portable zips that are built from this repository
+(`NexonicDownloadManager.exe`, `NexonicDownloadManager.dll`, `nexonic-host.exe`, `nexonic-host.dll`, `Nexonic.Core.dll`
+and `nexonic_torrent.dll`). Third-party tools shipped with the app (FFmpeg, the video engine, QuickJS) and the .NET
+runtime are included as published by their own projects and are not signed by this project.
+
+### How signing works
+
+1. The release workflow builds the app folder on a GitHub-hosted runner (`windows/build.ps1 -Stage app`).
+2. The program files listed above go to SignPath ([`.github/actions/signpath`](../.github/actions/signpath/action.yml),
+   artifact configuration [`app-files`](../.github/signpath/app-files.xml)). The signed copies replace them.
+3. The portable zip and the installer are packed from the signed files (`windows/build.ps1 -Stage package`), and the
+   installer is signed the same way (artifact configuration [`installer`](../.github/signpath/installer.xml)).
+4. Release signing waits until an approver confirms the request in SignPath.
+
+Signing runs when the repository variable `SIGNPATH_SIGNING_POLICY` is set (`test-signing` or `release-signing`) and
+uses the SignPath CI user's API token from the repository secret `SIGNPATH_API_TOKEN`. Without the variable, releases
+are built unsigned as before. The **Windows signing test** workflow (run by hand) builds and signs the x64 installer
+without making a release.
 
 ## How releases are built
 

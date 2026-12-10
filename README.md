@@ -322,7 +322,7 @@ right to, and respect copyright and each site's terms.
 
 **Code signing policy:** how release files are built and signed, who approves them, and the full privacy policy are in
 [docs/CODE-SIGNING.md](docs/CODE-SIGNING.md). Free code signing for Windows is provided by SignPath.io, certificate by
-SignPath Foundation (application in progress).
+SignPath Foundation.
 
 ## Build from source
 

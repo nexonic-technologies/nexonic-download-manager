@@ -1,0 +1,79 @@
+name: Sign with SignPath
+description: >-
+  Sends chosen files of a folder to SignPath for Authenticode signing, waits for the signed copies and puts them back in
+  the folder. The files must match the artifact configuration in .github/signpath/ (see docs/CODE-SIGNING.md).
+inputs:
+  directory:
+    description: Folder that holds the files.
+    required: true
+  files:
+    description: File names to send, one per line (wildcards allowed; each line must match at least one file).
+    required: true
+  artifact-name:
+    description: Name of the GitHub artifact sent to SignPath (unique within the run).
+    required: true
+  artifact-configuration:
+    description: SignPath artifact configuration slug.
+    required: true
+  signing-policy:
+    description: SignPath signing policy slug (test-signing or release-signing).
+    required: true
+  api-token:
+    description: API token of the SignPath CI user.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Collect the files to sign
+      shell: pwsh
+      env:
+        SIGN_DIR: ${{ inputs.directory }}
+        SIGN_FILES: ${{ inputs.files }}
+        SIGN_NAME: ${{ inputs.artifact-name }}
+      run: |
+        $stage = Join-Path $env:RUNNER_TEMP "$env:SIGN_NAME-unsigned"
+        if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+        New-Item -ItemType Directory $stage | Out-Null
+        foreach ($pattern in ($env:SIGN_FILES -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+          $found = @(Get-ChildItem -Path $env:SIGN_DIR -Filter $pattern -File)
+          if ($found.Count -eq 0) { throw "Nothing to sign matches $pattern in $env:SIGN_DIR" }
+          $found | Copy-Item -Destination $stage
+        }
+        Get-ChildItem $stage | ForEach-Object { Write-Host "To sign: $($_.Name)" }
+    - name: Upload the unsigned files
+      id: unsigned
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: ${{ inputs.artifact-name }}-unsigned
+        path: ${{ runner.temp }}/${{ inputs.artifact-name }}-unsigned
+        if-no-files-found: error
+        retention-days: 1
+    - name: Sign (an approver confirms release signing in SignPath)
+      uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: 51c6b833-cdd9-4e79-b0cd-0d2a24d70e46
+        project-slug: nexonic-download-manager
+        signing-policy-slug: ${{ inputs.signing-policy }}
+        artifact-configuration-slug: ${{ inputs.artifact-configuration }}
+        github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+        wait-for-completion: true
+        wait-for-completion-timeout-in-seconds: 3600
+        output-artifact-directory: ${{ runner.temp }}/${{ inputs.artifact-name }}-signed
+    - name: Put the signed files back
+      shell: pwsh
+      env:
+        SIGN_DIR: ${{ inputs.directory }}
+        SIGN_NAME: ${{ inputs.artifact-name }}
+      run: |
+        $unsigned = Join-Path $env:RUNNER_TEMP "$env:SIGN_NAME-unsigned"
+        $signed = Join-Path $env:RUNNER_TEMP "$env:SIGN_NAME-signed"
+        foreach ($f in Get-ChildItem $unsigned -File) {
+          $s = Join-Path $signed $f.Name
+          if (-not (Test-Path $s)) { throw "SignPath returned no signed copy of $($f.Name)" }
+          # Test certificates are not trusted by Windows, so check that a signature is there, not that it is trusted.
+          $sig = Get-AuthenticodeSignature $s
+          if (-not $sig.SignerCertificate) { throw "$($f.Name) came back without a signature" }
+          Copy-Item $s (Join-Path $env:SIGN_DIR $f.Name) -Force
+          Write-Host "Signed: $($f.Name) ($($sig.SignerCertificate.Subject))"
+        }
