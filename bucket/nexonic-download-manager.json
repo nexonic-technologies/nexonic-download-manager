@@ -1,16 +1,16 @@
 {
-    "version": "0.42.0",
+    "version": "0.43.0",
     "description": "Free, open-source download manager: up to 256 automatic connections per file, every file checked, pause and resume, queues and a scheduler, batch download, site grabber, browser extension and videos from YouTube and 1,000+ other sites.",
     "homepage": "https://github.com/nexonic-technologies/nexonic-download-manager",
     "license": "MIT OR Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.42.0/NexonicDownloadManager-Windows-Portable.zip",
-            "hash": "51560aa5f62e9aca000dc58d3a7d902225e39ea5bbad7c66ce570114d5ee6d28"
+            "url": "https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.43.0/NexonicDownloadManager-Windows-Portable.zip",
+            "hash": "24e021ca014d531a936891381a445c366bd876ad3593c284d5287a373133d260"
         },
         "arm64": {
-            "url": "https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.42.0/NexonicDownloadManager-Windows-ARM64-Portable.zip",
-            "hash": "c262624af2beb0aea35556cbfd46fb5faf216a147b877f2da2df712c80c6b102"
+            "url": "https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.43.0/NexonicDownloadManager-Windows-ARM64-Portable.zip",
+            "hash": "775798e99c9d2d072b9d9271d2a528e713409439c69a4962c24fdf36027694e5"
         }
     },
     "bin": [
