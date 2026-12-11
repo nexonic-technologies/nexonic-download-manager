@@ -1,3 +1,8 @@
+## 0.42.2
+
+- About and Help on Mac, Windows, Linux, Android, iPhone and iPad: a new **Follow on GitHub** link to the Nexonic Technologies page, where new releases show up in your GitHub feed.
+- Release notes and the README now invite you to follow Nexonic on GitHub.
+
 ## 0.42.1
 
 - **Remote only on your own network (Windows, Linux, Mac).** The remote now answers only devices on this computer's

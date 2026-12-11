@@ -22,6 +22,10 @@ iPad in testing. No account, no ads, no tracking.
   <a href="https://www.patreon.com/Shahrukhalid"><img src="https://img.shields.io/badge/support-Patreon-f96854?logo=patreon&logoColor=white" alt="Support on Patreon"></a>
 </p>
 <p>
+  <a href="https://github.com/nexonic-technologies"><img src="https://img.shields.io/github/followers/nexonic-technologies?label=Follow%20Nexonic&style=social" alt="Follow Nexonic Technologies on GitHub"></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager"><img src="https://img.shields.io/github/stars/nexonic-technologies/nexonic-download-manager?style=social" alt="Star Nexonic Download Manager on GitHub"></a>
+</p>
+<p>
   <img src="https://img.shields.io/badge/macOS-13%2B-16171c?logo=apple&logoColor=white" alt="macOS 13+">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624?logo=linux&logoColor=black" alt="Linux x64 and ARM64">
@@ -424,7 +428,7 @@ Contributions are welcome; see [CONTRIBUTING](.github/CONTRIBUTING.md).
 ## Support the project
 
 Nexonic Download Manager is free and will stay free for everyone. If it saves you time, you can support its development
-on [Patreon](https://www.patreon.com/Shahrukhalid), ⭐ star the repository so others can find it, or tell a friend.
+on [Patreon](https://www.patreon.com/Shahrukhalid), ⭐ star the repository so others can find it, [follow Nexonic on GitHub](https://github.com/nexonic-technologies) to get new releases in your feed, or tell a friend.
 
 ## License
 
@@ -440,6 +444,8 @@ Not affiliated with any of the sites mentioned; their names belong to their owne
 <br>
 
 <a href="#download"><picture>  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/cta-dark.svg">  <img src="docs/img/readme/cta-light.svg" alt="Every download, on every device. Download free for macOS, Windows, Linux and Android." width="100%"></picture></a>
+
+<a href="https://github.com/nexonic-technologies"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/follow-dark.svg"><img src="docs/img/readme/follow-light.svg" alt="Follow Nexonic on GitHub for new releases" width="340"></picture></a>
 
 **Made by [Nexonic Technologies](https://nexonictechnologies.com)**
 

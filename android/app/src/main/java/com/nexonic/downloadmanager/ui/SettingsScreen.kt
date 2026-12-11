@@ -472,6 +472,7 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
             TextButton(onClick = { openLink(context, "https://nexonictechnologies.com/project/ndm/") }) { Text(tr("Website")) }
             TextButton(onClick = { openLink(context, "https://github.com/nexonic-technologies/nexonic-download-manager") }) { Text(tr("Source code and help")) }
             TextButton(onClick = { openLink(context, "https://github.com/nexonic-technologies/nexonic-download-manager/issues/new") }) { Text(tr("Report a problem")) }
+            TextButton(onClick = { openLink(context, "https://github.com/nexonic-technologies") }) { Text(tr("Follow on GitHub")) }
             TextButton(onClick = { openLink(context, "https://www.patreon.com/Shahrukhalid") }) { Text(tr("Support the Project")) }
             TextButton(onClick = { showLicenses = true }) { Text(tr("Open-source licenses")) }
             Hint("Only download what you have the right to save. Copy-protected services are not supported.")
