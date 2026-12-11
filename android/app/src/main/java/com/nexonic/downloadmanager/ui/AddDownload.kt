@@ -80,7 +80,7 @@ import kotlinx.coroutines.withContext
  * with Start Download, Download Later or Cancel. Also takes pasted or shared links, several at once, and batch patterns.
  */
 @Composable
-fun AddDownloadSheet(given: Offer?, text: String?, onDone: (String?) -> Unit, onTorrent: (String) -> Unit = {}) {
+fun AddDownloadSheet(given: Offer?, text: String?, onTorrent: (String) -> Unit = {}, onDone: (String?) -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     var input by remember(given, text) { mutableStateOf(given?.url ?: text.orEmpty()) }
