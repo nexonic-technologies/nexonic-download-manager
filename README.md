@@ -39,11 +39,6 @@ iPad in testing. No account, no ads, no tracking.
   <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-android-dark.svg"><img src="docs/img/readme/button-android-light.svg" alt="Download for Android" width="230"></picture></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/ribbon-dark.svg">
-  <img src="docs/img/readme/ribbon-light.svg" alt="Up to 256 connections · Resume anything · Download all from a profile · Video from 1,000+ sites · Built-in converter · BitTorrent · Queues and scheduler · Browser extension · 110 languages" width="100%">
-</picture>
-
 <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/mac-main.png" alt="Nexonic Download Manager on macOS" width="880">
 
 </div>
@@ -73,6 +68,11 @@ iPad in testing. No account, no ads, no tracking.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/steps-dark.svg">
   <img src="docs/img/readme/steps-light.svg" alt="How it works: 1. copy a link or click one in your browser; 2. the extension hands it to Nexonic; 3. the file is split into up to 256 parts and downloaded at once, resumably; 4. the parts are joined, verified and ready" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/ribbon-dark.svg">
+  <img src="docs/img/readme/ribbon-light.svg" alt="Up to 256 connections · Resume anything · Download all from a profile · Video from 1,000+ sites · Built-in converter · BitTorrent · Queues and scheduler · Browser extension · 110 languages" width="100%">
 </picture>
 
 ## New in 0.42: a built-in Converter on every platform

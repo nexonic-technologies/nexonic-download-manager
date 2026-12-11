@@ -389,7 +389,7 @@ def convert_flow(t):
 <rect x="984" y="{y}" width="140" height="40" rx="10" fill="{t['blue']}"/>
 <text x="1000" y="{y + 26}" font-family="{MONO}" font-size="15" fill="#fff">{lab}</text>
 <text x="1110" y="{y + 25}" text-anchor="end" font-family="{SANS}" font-size="12" fill="#fff" fill-opacity=".8">{sub}</text></g>''')
-    body = f'''<defs><linearGradient id="core" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="{t['indigo']}"/><stop offset="1" stop-color="{t['blue']}"/></linearGradient>
+    body = f'''<defs><linearGradient id="core" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3730a3"/><stop offset="1" stop-color="#1a2bf0"/></linearGradient>
 <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="{t['indigo']}" flood-opacity="{t['shadow']}"/></filter></defs>
 <rect width="{w}" height="{h}" rx="24" fill="{t['bg']}"/>
 {''.join(parts)}
