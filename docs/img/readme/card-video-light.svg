@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 236" width="400" height="236" role="img" aria-label="Video and audio: YouTube and 1,000+ sites, in the quality you choose, or sound only."><title>Video and audio: YouTube and 1,000+ sites, in the quality you choose, or sound only.</title><style>
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.rise { opacity: 0; animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fade { opacity: 0; animation: fade 1s ease forwards; }
+@keyframes fade { to { opacity: 1; } }
+
+.pop { opacity: .15; animation: pop 2.6s ease-in-out infinite; } @keyframes pop { 30%, 70% { opacity: 1; } }
+.lane { transform-box: fill-box; transform-origin: left; animation: lane 2s ease-in-out infinite alternate; }
+@keyframes lane { from { transform: scaleX(.1); } to { transform: scaleX(1); } }
+.arrow { animation: arrow 1.5s ease-in-out infinite; } @keyframes arrow { 50% { transform: translateX(4px); } }
+.cyc { opacity: 0; animation: cyc 4.5s infinite; } @keyframes cyc { 0%, 30% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+.flip { animation: flip 1.5s ease-in-out infinite; } @keyframes flip { 50% { opacity: .85; } }
+.beat { transform-box: fill-box; transform-origin: center; animation: beat 1.4s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.08); } }
+.wave { animation: wave 1s ease-in-out infinite alternate; } @keyframes wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.piece { opacity: .18; animation: piece 3.2s ease-in-out infinite; } @keyframes piece { 40%, 100% { opacity: 1; } }
+.ring { stroke-dashoffset: 100; animation: ring 6s linear infinite; } @keyframes ring { to { stroke-dashoffset: 0; } }
+.hand { animation: hand 6s linear infinite; } @keyframes hand { to { transform: rotate(360deg); } }
+.nudge { animation: nudge 1.8s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateX(5px); } }
+</style><defs><linearGradient id="accent" x1="0" x2="1"><stop offset="0" stop-color="#1a2bf0"/><stop offset="1" stop-color="#e0571b"/></linearGradient>
+<clipPath id="cc"><rect x="1" y="1" width="398" height="234" rx="20"/></clipPath></defs>
+<rect x="1" y="1" width="398" height="234" rx="20" fill="#f6f7fb"/>
+<rect x="0" y="0" width="400" height="4" fill="url(#accent)" clip-path="url(#cc)"/>
+<rect x="1" y="1" width="398" height="234" rx="20" fill="none" stroke="#e4e6ef"/>
+<g><circle cx="64" cy="74" r="28" fill="#e0571b" class="beat"/><path d="M57 62 L75 74 L57 86 Z" fill="#fff"/><rect x="104" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.00s;transform-origin:106px 74px"/><rect x="112" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.09s;transform-origin:114px 74px"/><rect x="120" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.18s;transform-origin:122px 74px"/><rect x="128" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.27s;transform-origin:130px 74px"/><rect x="136" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.36s;transform-origin:138px 74px"/><rect x="144" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.45s;transform-origin:146px 74px"/><rect x="152" y="56" width="4" height="36" rx="2" fill="#3730a3" class="wave" style="animation-delay:0.54s;transform-origin:154px 74px"/></g>
+<text x="38" y="160" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="800" letter-spacing="-.3" fill="#16171c">Video and audio</text>
+<text font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5" fill="#5b5f6e"><tspan x="38" y="186">YouTube and 1,000+ sites, in the</tspan><tspan x="38" y="206">quality you choose, or sound only.</tspan></text>
+<text x="362" y="160" text-anchor="end" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#e0571b" class="nudge">→</text></svg>

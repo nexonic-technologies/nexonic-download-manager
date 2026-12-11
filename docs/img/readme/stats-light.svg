@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-label="256 connections per file, 1,000+ video sites, 30+ convert formats, 110 languages"><title>256 connections per file, 1,000+ video sites, 30+ convert formats, 110 languages</title><style>
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.rise { opacity: 0; animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fade { opacity: 0; animation: fade 1s ease forwards; }
+@keyframes fade { to { opacity: 1; } }
+.draw { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .9s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }</style><rect width="1200" height="150" rx="24" fill="#f6f7fb" stroke="#e4e6ef"/><g class="rise" style="animation-delay:0.00s">
+  <text x="150" y="80" text-anchor="middle" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" font-weight="600" fill="#3730a3">256</text>
+  <path d="M116 96 H184" stroke="#e0571b" stroke-width="4" stroke-linecap="round" pathLength="100" class="draw" style="animation-delay:0.40s"/>
+  <text x="150" y="124" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#5b5f6e">connections per file</text></g><g class="rise" style="animation-delay:0.15s">
+  <text x="450" y="80" text-anchor="middle" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" font-weight="600" fill="#3730a3">1,000+</text>
+  <path d="M416 96 H484" stroke="#e0571b" stroke-width="4" stroke-linecap="round" pathLength="100" class="draw" style="animation-delay:0.55s"/>
+  <text x="450" y="124" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#5b5f6e">video sites</text></g><rect x="300" y="40" width="1" height="80" fill="#e4e6ef"/><g class="rise" style="animation-delay:0.30s">
+  <text x="750" y="80" text-anchor="middle" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" font-weight="600" fill="#3730a3">30+</text>
+  <path d="M716 96 H784" stroke="#e0571b" stroke-width="4" stroke-linecap="round" pathLength="100" class="draw" style="animation-delay:0.70s"/>
+  <text x="750" y="124" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#5b5f6e">convert formats</text></g><rect x="600" y="40" width="1" height="80" fill="#e4e6ef"/><g class="rise" style="animation-delay:0.45s">
+  <text x="1050" y="80" text-anchor="middle" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-style="italic" font-size="50" font-weight="600" fill="#3730a3">110</text>
+  <path d="M1016 96 H1084" stroke="#e0571b" stroke-width="4" stroke-linecap="round" pathLength="100" class="draw" style="animation-delay:0.85s"/>
+  <text x="1050" y="124" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#5b5f6e">languages</text></g><rect x="900" y="40" width="1" height="80" fill="#e4e6ef"/></svg>

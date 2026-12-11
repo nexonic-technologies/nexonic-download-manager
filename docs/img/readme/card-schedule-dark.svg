@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 236" width="400" height="236" role="img" aria-label="Queues and scheduler: Start at night, cap the speed, set a data budget, then sleep or shut down."><title>Queues and scheduler: Start at night, cap the speed, set a data budget, then sleep or shut down.</title><style>
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.rise { opacity: 0; animation: rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fade { opacity: 0; animation: fade 1s ease forwards; }
+@keyframes fade { to { opacity: 1; } }
+
+.pop { opacity: .15; animation: pop 2.6s ease-in-out infinite; } @keyframes pop { 30%, 70% { opacity: 1; } }
+.lane { transform-box: fill-box; transform-origin: left; animation: lane 2s ease-in-out infinite alternate; }
+@keyframes lane { from { transform: scaleX(.1); } to { transform: scaleX(1); } }
+.arrow { animation: arrow 1.5s ease-in-out infinite; } @keyframes arrow { 50% { transform: translateX(4px); } }
+.cyc { opacity: 0; animation: cyc 4.5s infinite; } @keyframes cyc { 0%, 30% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+.flip { animation: flip 1.5s ease-in-out infinite; } @keyframes flip { 50% { opacity: .85; } }
+.beat { transform-box: fill-box; transform-origin: center; animation: beat 1.4s ease-in-out infinite; }
+@keyframes beat { 50% { transform: scale(1.08); } }
+.wave { animation: wave 1s ease-in-out infinite alternate; } @keyframes wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.piece { opacity: .18; animation: piece 3.2s ease-in-out infinite; } @keyframes piece { 40%, 100% { opacity: 1; } }
+.ring { stroke-dashoffset: 100; animation: ring 6s linear infinite; } @keyframes ring { to { stroke-dashoffset: 0; } }
+.hand { animation: hand 6s linear infinite; } @keyframes hand { to { transform: rotate(360deg); } }
+.nudge { animation: nudge 1.8s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateX(5px); } }
+</style><defs><linearGradient id="accent" x1="0" x2="1"><stop offset="0" stop-color="#5b6cff"/><stop offset="1" stop-color="#ff7a3d"/></linearGradient>
+<clipPath id="cc"><rect x="1" y="1" width="398" height="234" rx="20"/></clipPath></defs>
+<rect x="1" y="1" width="398" height="234" rx="20" fill="#161b22"/>
+<rect x="0" y="0" width="400" height="4" fill="url(#accent)" clip-path="url(#cc)"/>
+<rect x="1" y="1" width="398" height="234" rx="20" fill="none" stroke="#262c36"/>
+<g><circle cx="74" cy="74" r="34" fill="none" stroke="#262c36" stroke-width="4"/>
+<circle cx="74" cy="74" r="34" fill="none" stroke="#5b6cff" stroke-width="4" pathLength="100" stroke-dasharray="100" class="ring" transform="rotate(-90 74 74)"/>
+<path d="M74 74 V52" stroke="#f2f3f7" stroke-width="4" stroke-linecap="round" class="hand" style="transform-origin:74px 74px"/>
+<path d="M74 74 H90" stroke="#ff7a3d" stroke-width="4" stroke-linecap="round"/><circle cx="74" cy="74" r="4" fill="#f2f3f7"/>
+<text x="124" y="70" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="700" fill="#8b85ff">02:00</text>
+<text x="124" y="90" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">Night queue</text></g>
+<text x="38" y="160" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="800" letter-spacing="-.3" fill="#f2f3f7">Queues and scheduler</text>
+<text font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5" fill="#a3a9b8"><tspan x="38" y="186">Start at night, cap the speed, set</tspan><tspan x="38" y="206">a data budget, then sleep or shut down.</tspan></text>
+<text x="362" y="160" text-anchor="end" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#ff7a3d" class="nudge">→</text></svg>
