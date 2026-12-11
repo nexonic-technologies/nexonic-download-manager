@@ -1,3 +1,15 @@
+## 0.43.0
+
+- **Make smaller now works on PDFs and Office files (all platforms).** Choose **Make smaller (same format)** for a PDF,
+  or a Word, Excel or PowerPoint file (DOCX, XLSX, PPTX) or an OpenDocument file (ODT, ODS, ODP). The pictures inside
+  are saved again at a lower size and quality; text, fonts, links, bookmarks, forms and the layout stay exactly as they
+  were. A PDF full of photos or scans often becomes 5 to 20 times smaller. Files that are already small say so instead
+  of making a copy that isn't smaller.
+- **Choose how much smaller (all platforms).** For every kind of file, **Make smaller** now asks **How much smaller**:
+  **Light** (best quality), **Medium** (as before) or **Strong** (smallest file). Videos: at most 1920, 1280 or 854
+  pixels wide; pictures: 2560, 1920 or 1280; sounds: Strong also uses a lower bit rate. A size in MB still works for
+  videos and sounds.
+
 ## 0.42.2
 
 - **Video names right away (Windows, Linux, Mac).** A video from YouTube or another site now shows its title in the

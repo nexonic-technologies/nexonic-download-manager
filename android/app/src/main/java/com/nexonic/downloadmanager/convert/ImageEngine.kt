@@ -82,10 +82,12 @@ object ImageEngine {
     fun convert(context: Context, file: File, action: ConvertAction, o: ConvertOptions, work: File, name: String): File {
         val compress = action == ConvertAction.COMPRESS
         val format = Converter.extOf(name)
-        val picture = edit(context, decode(file), o, if (compress) 1920 else null)
+        // "Make smaller": light, medium or strong (the quality choice) sets the size and the JPEG quality.
+        val cap = when (o.quality) { ConvertQuality.BEST -> 2560; ConvertQuality.SMALL -> 1280; else -> 1920 }
+        val picture = edit(context, decode(file), o, if (compress) cap else null)
         val out = File(work, "result.$format")
-        val q = if (compress) ConvertQuality.SMALL else o.quality
-        val quality = when (q) { ConvertQuality.BEST -> 95; ConvertQuality.SMALL -> 60; else -> 85 }
+        val quality = if (compress) when (o.quality) { ConvertQuality.BEST -> 75; ConvertQuality.SMALL -> 45; else -> 60 }
+                      else when (o.quality) { ConvertQuality.BEST -> 95; ConvertQuality.SMALL -> 60; else -> 85 }
         when (format) {
             "jpg" -> FileOutputStream(out).use { flatten(picture).compress(Bitmap.CompressFormat.JPEG, quality, it) }
             "png" -> FileOutputStream(out).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -145,4 +147,41 @@ object ImageEngine {
             return listOf(out)
         } finally { doc.close() }
     }
+
+    /**
+     * A picture inside a PDF or an Office file made smaller (Shrink): a JPEG at most Shrink.maxSide pixels on its longest
+     * side, or a smaller PNG for a PNG. Null when it can't be read or would be too big for the phone's memory.
+     */
+    fun shrinkPicture(p: ShrinkPicture, level: ShrinkLevel): ByteArray? = try {
+        val side = Shrink.maxSide(level)
+        val longest = maxOf(p.width, p.height)
+        val bitmap: Bitmap? = when (p.kind) {
+            PictureKind.JPEG, PictureKind.PNG -> {
+                var sample = 1
+                while (longest / (sample * 2) >= side) sample *= 2
+                BitmapFactory.decodeByteArray(p.data, 0, p.data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            }
+            PictureKind.GRAY, PictureKind.RGB -> {
+                if (p.width.toLong() * p.height > 40_000_000) null
+                else {
+                    val step = if (p.kind == PictureKind.GRAY) 1 else 3
+                    val colours = IntArray(p.width * p.height) { i ->
+                        val at = i * step
+                        if (step == 1) { val g = p.data[at].toInt() and 0xFF; Color.rgb(g, g, g) }
+                        else Color.rgb(p.data[at].toInt() and 0xFF, p.data[at + 1].toInt() and 0xFF, p.data[at + 2].toInt() and 0xFF)
+                    }
+                    Bitmap.createBitmap(colours, p.width, p.height, Bitmap.Config.ARGB_8888)
+                }
+            }
+        }
+        bitmap?.let { full ->
+            val big = maxOf(full.width, full.height)
+            val fitted = if (big > side) Bitmap.createScaledBitmap(full, maxOf(1, full.width * side / big), maxOf(1, full.height * side / big), true) else full
+            java.io.ByteArrayOutputStream().use { out ->
+                if (p.kind == PictureKind.PNG) fitted.compress(Bitmap.CompressFormat.PNG, 100, out)
+                else flatten(fitted).compress(Bitmap.CompressFormat.JPEG, Shrink.jpegQuality(level), out)
+                out.toByteArray()
+            }
+        }
+    } catch (e: OutOfMemoryError) { null } catch (e: RuntimeException) { null }
 }

@@ -113,7 +113,10 @@ object FfmpegEngine {
             val af = soundFilters(o, length)
             if (af.isNotEmpty()) a += listOf("-af", af.joinToString(","))
             val kbps = o.targetSizeMB?.let { mb -> length?.takeIf { it > 0.5 }?.let { (mb * 8 * 1024 * 1024 / 1000 / it * 0.96).toInt() } }
-            a += audioCodec(format, if (action == ConvertAction.COMPRESS && kbps == null) ConvertQuality.SMALL else o.quality, kbps)
+            // "Make smaller": light keeps the "balanced" quality, medium the "small" one, strong also a low bit rate.
+            val shrinking = action == ConvertAction.COMPRESS && kbps == null
+            a += audioCodec(format, if (shrinking) (if (o.quality == ConvertQuality.BEST) ConvertQuality.BALANCED else ConvertQuality.SMALL) else o.quality,
+                kbps ?: (if (shrinking && o.quality == ConvertQuality.SMALL) 64 else null))
             if (o.mono) a += listOf("-ac", "1")
             when (format) { "m4r" -> a += listOf("-f", "ipod"); "wma" -> a += listOf("-f", "asf"); "ogg" -> a += listOf("-f", "ogg") }
             return a + arg(output)

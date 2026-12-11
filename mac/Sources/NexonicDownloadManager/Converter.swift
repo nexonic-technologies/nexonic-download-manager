@@ -312,6 +312,13 @@ enum Converter {
         }
     }
 
+    /// "Make smaller": the widest a video or a picture may be, from light (best) to strong (small).
+    static func shrinkVideoWidth(_ o: ConvertOptions) -> Int { o.quality == .best ? 1920 : o.quality == .small ? 854 : 1280 }
+    static func shrinkPictureWidth(_ o: ConvertOptions) -> Int { o.quality == .best ? 2560 : o.quality == .small ? 1280 : 1920 }
+
+    /// Office files "Make smaller" can open: their pictures are in a ZIP.
+    static let shrinkableDocuments: Set<String> = ["docx", "xlsx", "pptx", "odt", "ods", "odp"]
+
     static func rate(_ q: ConvertQuality, _ best: String, _ bal: String, _ small: String) -> String {
         switch q { case .best: return best; case .small: return small; case .balanced: return bal }
     }
@@ -463,7 +470,7 @@ enum Converter {
         if action != .frames && (pictureFormats.contains(format) || (format == "gif" && kind == .image)) {
             if kind == .image && (first as NSString).pathExtension.lowercased() != "gif" { a += ["-f", "image2", "-pattern_type", "none"] }
             a += ["-i", fileArg(first)]
-            let cap: Int? = action == .compress ? 1920 : nil
+            let cap: Int? = action == .compress ? shrinkPictureWidth(o) : nil
             let size = finalSize(o, info, cap)
             var f = pictureFilters(o, cap)
             var tail = [String]()
@@ -476,13 +483,13 @@ enum Converter {
                 a += ["-filter_complex", "[0:v:0]\(f.joined(separator: ","))[base];\(logoSize(size));[base][logo]overlay=x=\(x):y=\(y)\(tail.isEmpty ? "" : "," + tail.joined(separator: ","))[v]", "-map", "[v]"]
             } else if !(f + tail).isEmpty { a += ["-vf", (f + tail).joined(separator: ",")] }
             a += ["-frames:v", "1"]
-            let q = action == .compress ? ConvertQuality.small : o.quality
+            let q = o.quality, shrink = action == .compress
             switch format {
-            case "jpg": a += ["-c:v", "mjpeg", "-q:v", rate(q, "2", "4", "10"), "-pix_fmt", "yuvj420p", "-f", "image2", "-update", "1"]
+            case "jpg": a += ["-c:v", "mjpeg", "-q:v", shrink ? rate(q, "5", "10", "16") : rate(q, "2", "4", "10"), "-pix_fmt", "yuvj420p", "-f", "image2", "-update", "1"]
             case "png": a += ["-c:v", "png", "-f", "image2", "-update", "1"]
             case "bmp": a += ["-c:v", "bmp", "-f", "image2", "-update", "1"]
             case "tiff": a += ["-c:v", "tiff", "-f", "image2", "-update", "1"]
-            case "webp": a += ["-c:v", "libwebp", "-quality", rate(q, "92", "80", "60"), "-f", "webp"]
+            case "webp": a += ["-c:v", "libwebp", "-quality", shrink ? rate(q, "75", "60", "45") : rate(q, "92", "80", "60"), "-f", "webp"]
             case "ico": a += ["-c:v", "png", "-pix_fmt", "rgba", "-f", "ico"]
             default: a += ["-f", "gif"]
             }
@@ -524,7 +531,10 @@ enum Converter {
         if let e = o.end { a += ["-to", num(e)] }
         if format == "m4r" && o.end == nil { a += ["-t", "40"] }
         a += ["-i", fileArg(first)]
-        let quality = action == .compress && o.targetSizeMB == nil ? ConvertQuality.small : o.quality
+        let shrinking = action == .compress && o.targetSizeMB == nil
+        // Making smaller: light keeps the "balanced" quality, medium and strong use the "small" one (strong also at a lower size).
+        let quality = shrinking ? (o.quality == .best ? ConvertQuality.balanced : .small) : o.quality
+        let shrinkSound: Int? = shrinking && o.quality == .small ? 64 : nil
         var length = resultLength(action, o, infos)
         if let l = length, abs(o.speed - 1) > 0.001 { length = l / min(4, max(0.25, o.speed)) }
         if format == "m4r", let l = length, l > 40 { length = 40 }
@@ -545,7 +555,7 @@ enum Converter {
             a += ["-vn", "-map", "0:a:0"]
             let af = soundFilters(o, length)
             if !af.isEmpty { a += ["-af", af.joined(separator: ",")] }
-            a += try audioCodec(format, quality, enc, bitrates(o.targetSizeMB, length, video: false, audio: true)?.audio)
+            a += try audioCodec(format, quality, enc, bitrates(o.targetSizeMB, length, video: false, audio: true)?.audio ?? shrinkSound)
             if let c = o.channels { a += ["-ac", "\(c)"] }
             if format == "m4r" { a += ["-f", "ipod"] }
             if format == "wma" { a += ["-f", "asf"] }
@@ -553,7 +563,7 @@ enum Converter {
         }
         guard muxable.contains(format) else { throw ConvertError("Can't make \(format.uppercased()) from this file") }
 
-        let defaultMax: Int? = action == .compress && o.targetSizeMB == nil ? 1280 : format == "3gp" ? 640 : nil
+        let defaultMax: Int? = shrinking ? shrinkVideoWidth(o) : format == "3gp" ? 640 : nil
         let size = finalSize(o, info, defaultMax)
         let picture = pictureFilters(o, defaultMax)
         let timing = timeFilters(o, length)
@@ -756,7 +766,10 @@ enum Converter {
             case .video: return (muxable.contains(ext) ? ext : "mp4", "(small)")
             case .audio: return (["mp3", "m4a", "ogg", "opus"].contains(ext) ? ext : "mp3", "(small)")
             case .image: return (["jpg", "webp"].contains(ext) ? ext : ext == "jpeg" ? "jpg" : "jpg", "(small)")
-            default: throw ConvertError("Only videos, sounds and pictures can be made smaller")
+            case .pdf: return ("pdf", "(small)")
+            case .document where shrinkableDocuments.contains(ext): return (ext, "(small)")
+            case .document: throw ConvertError("Only Word, Excel and PowerPoint files (DOCX, XLSX, PPTX) and OpenDocument files can be made smaller. Save older files in the new format first.")
+            default: throw ConvertError("Only videos, sounds, pictures, PDFs and Office files can be made smaller")
             }
         case .trim: return (o.format.isEmpty ? ext : fileExtension(o.format), "(part)")
         case .join: return (o.format.isEmpty ? (kind(input) == .audio ? "mp3" : "mp4") : fileExtension(o.format), "(joined)")
@@ -850,6 +863,8 @@ enum Converter {
         case .pdfMerge, .pdfToText, .pdfToWord, .pdfToExcel, .imagesToPdf, .pdfSplit, .pdfPages, .pdfPagesAsPictures, .officeToPdf,
              .pdfDelete, .pdfInsert, .combine:
             return try DocumentTools.run(action, inputs, o, output: outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix), job: job)
+        case .compress where [.pdf, .document].contains(kind(inputs[0])):
+            return try DocumentTools.shrink(inputs[0], o, output: outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix), job: job)
         default: break
         }
         guard let ffmpeg = FFmpeg.path else { throw ConvertError("The converter's tools are not installed yet") }
@@ -991,6 +1006,27 @@ enum Converter {
 
 /// PDFs (PDFKit), Word and Excel files written directly (Office Open XML), and Office files through LibreOffice.
 enum DocumentTools {
+    /// "Make smaller" for a PDF or an Office file: its pictures saved again as smaller JPEGs (NexonicCore's Shrink).
+    static func shrink(_ input: String, _ o: ConvertOptions, output: String, job: ConverterJob) throws -> String {
+        let name = (input as NSString).lastPathComponent
+        let level: ShrinkLevel = o.quality == .best ? .light : o.quality == .small ? .strong : .medium
+        guard let data = FileManager.default.contents(atPath: input) else { throw ConvertError("\(name) can't be read") }
+        let result: Data
+        do {
+            if Converter.kind(input) == .pdf {
+                result = try Shrink.pdf(data, level, pictures: Shrink.imageIO, progress: { job.report($0) }, cancelled: { job.cancelRequested })
+            } else {
+                result = try Shrink.office(data, level, pictures: Shrink.imageIO, progress: { job.report($0) }, cancelled: { job.cancelRequested })
+            }
+        } catch let e as ShrinkError {
+            throw ConvertError("\(name): \(e.message)")
+        }
+        guard Double(result.count) <= Double(data.count) * 0.98 else {
+            throw ConvertError("\(name) is already as small as it can get at this level. Try “Strong”.")
+        }
+        return try save(output) { (try? result.write(to: URL(fileURLWithPath: $0))) != nil }
+    }
+
     static func run(_ action: ConvertAction, _ inputs: [String], _ o: ConvertOptions, output: String, job: ConverterJob) throws -> String {
         switch action {
         case .pdfMerge:

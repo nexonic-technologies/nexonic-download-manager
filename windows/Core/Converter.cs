@@ -13,7 +13,10 @@ public enum ConvertAction
 {
     /// <summary>Into another format (Options.Format); copied without re-encoding when the streams already fit.</summary>
     Convert,
-    /// <summary>Smaller file in the same kind of format: lower quality and at most 1280 pixels wide, or Options.TargetSizeMB.</summary>
+    /// <summary>
+    /// Smaller file in the same format: videos, sounds and pictures at a lower quality and size (or Options.TargetSizeMB),
+    /// PDFs and Office files with smaller pictures inside. Options.Quality picks how much: Best = light, Small = strong.
+    /// </summary>
     Compress,
     /// <summary>The part between Options.Start and Options.End.</summary>
     Trim,
@@ -536,6 +539,10 @@ public static class Converter
         return f;
     }
 
+    /// <summary>"Make smaller": the widest a video or a picture may be, from light (Best) to strong (Small).</summary>
+    public static int ShrinkVideoWidth(ConvertOptions o) => o.Quality switch { ConvertQuality.Best => 1920, ConvertQuality.Small => 854, _ => 1280 };
+    public static int ShrinkPictureWidth(ConvertOptions o) => o.Quality switch { ConvertQuality.Best => 2560, ConvertQuality.Small => 1280, _ => 1920 };
+
     static string Rate(ConvertQuality q, string best, string balanced, string small) =>
         q switch { ConvertQuality.Best => best, ConvertQuality.Small => small, _ => balanced };
 
@@ -638,7 +645,7 @@ public static class Converter
                 a.AddRange(new[] { "-f", "image2", "-pattern_type", "none" });  // a name with "%d" is a name, not a numbered series
             a.AddRange(new[] { "-i", FileArg(inputs[0]) });
             if (logo != null) a.AddRange(new[] { "-i", FileArg(logo) });
-            var max = action == ConvertAction.Compress ? 1920 : (int?)null;
+            var max = action == ConvertAction.Compress ? ShrinkPictureWidth(o) : (int?)null;
             var f = PictureFilters(o, max);
             f.AddRange(TextFilters(o, null, FinalSize(o, info, max), TimeSpan.Zero));
             var tail = new List<string>();
@@ -646,14 +653,15 @@ public static class Converter
             if (format == "gif") tail.Add("split[pa][pb];[pa]palettegen[pp];[pb][pp]paletteuse");
             AddPictureGraph(a, f, tail, logo, o, FinalSize(o, info, max));
             a.AddRange(new[] { "-frames:v", "1" });
-            var q = action == ConvertAction.Compress ? ConvertQuality.Small : o.Quality;
+            var q = o.Quality;
+            var shrink = action == ConvertAction.Compress;
             a.AddRange(format switch
             {
-                "jpg" => new[] { "-c:v", "mjpeg", "-q:v", Rate(q, "2", "4", "10"), "-pix_fmt", "yuvj420p", "-f", "image2", "-update", "1" },
+                "jpg" => new[] { "-c:v", "mjpeg", "-q:v", shrink ? Rate(q, "5", "10", "16") : Rate(q, "2", "4", "10"), "-pix_fmt", "yuvj420p", "-f", "image2", "-update", "1" },
                 "png" => new[] { "-c:v", "png", "-f", "image2", "-update", "1" },
                 "bmp" => new[] { "-c:v", "bmp", "-f", "image2", "-update", "1" },
                 "tiff" => new[] { "-c:v", "tiff", "-f", "image2", "-update", "1" },
-                "webp" => new[] { "-c:v", "libwebp", "-quality", Rate(q, "92", "80", "60"), "-f", "webp" },
+                "webp" => new[] { "-c:v", "libwebp", "-quality", shrink ? Rate(q, "75", "60", "45") : Rate(q, "92", "80", "60"), "-f", "webp" },
                 "ico" => new[] { "-c:v", "png", "-pix_fmt", "rgba", "-f", "ico" },
                 _ => new[] { "-f", "gif" },
             });
@@ -715,7 +723,10 @@ public static class Converter
         if (o.End is { } end) a.AddRange(new[] { "-to", Seconds(end) });
         if (format == "m4r" && o.End == null) a.AddRange(new[] { "-t", "40" });  // ringtones are at most 40 seconds
         a.AddRange(new[] { "-i", FileArg(inputs[0]) });
-        var quality = action == ConvertAction.Compress && o.TargetSizeMB == null ? ConvertQuality.Small : o.Quality;
+        var shrinking = action == ConvertAction.Compress && o.TargetSizeMB == null;
+        // Making smaller: light keeps the "balanced" quality, medium and strong use the "small" one (strong also at a lower size).
+        var quality = shrinking ? (o.Quality == ConvertQuality.Best ? ConvertQuality.Balanced : ConvertQuality.Small) : o.Quality;
+        int? shrinkSound = shrinking && o.Quality == ConvertQuality.Small ? 64 : null;
         var length = ResultLength(action, o, infos);
         if (length is { } len && Math.Abs(o.Speed - 1) > 0.001) length = TimeSpan.FromSeconds(len.TotalSeconds / Math.Clamp(o.Speed, 0.25, 4));
         if (format == "m4r" && length is { TotalSeconds: > 40 }) length = TimeSpan.FromSeconds(40);
@@ -744,7 +755,7 @@ public static class Converter
             a.AddRange(new[] { "-vn", "-map", "0:a:0" });
             var af = SoundFilters(o, length);
             if (af.Count > 0) a.AddRange(new[] { "-af", string.Join(",", af) });
-            a.AddRange(AudioCodec(format, quality, enc, BitratesFor(o.TargetSizeMB, length, false, true)?.Audio));
+            a.AddRange(AudioCodec(format, quality, enc, BitratesFor(o.TargetSizeMB, length, false, true)?.Audio ?? shrinkSound));
             if (o.Channels is 1 or 2) a.AddRange(new[] { "-ac", o.Channels.Value.ToString(CultureInfo.InvariantCulture) });
             a.AddRange(format switch { "m4r" => new[] { "-f", "ipod" }, "wma" => new[] { "-f", "asf" }, _ => Array.Empty<string>() });
             a.Add(FileArg(output));
@@ -752,7 +763,7 @@ public static class Converter
         }
         if (!Muxable.Contains(format)) throw new ConvertException($"Can't make {format.ToUpperInvariant()} from this file");
 
-        var defaultMax = action == ConvertAction.Compress && o.TargetSizeMB == null ? 1280 : format == "3gp" ? 640 : (int?)null;
+        var defaultMax = shrinking ? ShrinkVideoWidth(o) : format == "3gp" ? 640 : (int?)null;
         var size = FinalSize(o, info, defaultMax);
         var picture = PictureFilters(o, defaultMax);
         var burn = cues is { Count: > 0 } && (o.BurnSubtitles || format is not ("mp4" or "mov" or "mkv" or "webm"));
@@ -820,7 +831,7 @@ public static class Converter
             if (sounds.Count > 0) a.AddRange(new[] { "-af", string.Join(",", sounds) });
         }
         if (softSubs) a.AddRange(new[] { "-map", $"{subsInput}:s:0" });
-        if (hasAudio) a.AddRange(AudioCodec(format, quality, enc, bitrates?.Audio is > 0 ? bitrates.Value.Audio : null));
+        if (hasAudio) a.AddRange(AudioCodec(format, quality, enc, bitrates?.Audio is > 0 ? bitrates.Value.Audio : shrinkSound));
         else a.Add("-an");
         if (hasAudio && o.Channels is 1 or 2) a.AddRange(new[] { "-ac", o.Channels.Value.ToString(CultureInfo.InvariantCulture) });
         SubtitleCodec(a, format, softSubs);
@@ -881,7 +892,10 @@ public static class Converter
                 ConvertKind.Video => Muxable.Contains(ext) ? ext : "mp4",
                 ConvertKind.Audio => ext is "mp3" or "m4a" or "ogg" or "opus" ? ext : "mp3",
                 ConvertKind.Image => ext is "jpg" or "jpeg" or "webp" ? (ext == "jpeg" ? "jpg" : ext) : "jpg",
-                _ => throw new ConvertException("Only videos, sounds and pictures can be made smaller"),
+                ConvertKind.Pdf => "pdf",
+                ConvertKind.Document when ShrinkableDocuments.Contains(ext) => ext,
+                ConvertKind.Document => throw new ConvertException("Only Word, Excel and PowerPoint files (DOCX, XLSX, PPTX) and OpenDocument files can be made smaller. Save older files in the new format first."),
+                _ => throw new ConvertException("Only videos, sounds, pictures, PDFs and Office files can be made smaller"),
             }, "(small)"),
             ConvertAction.Trim => (string.IsNullOrEmpty(o.Format) ? ext : Extension(o.Format), "(part)"),
             ConvertAction.Join => (string.IsNullOrEmpty(o.Format) ? (KindOf(input) == ConvertKind.Audio ? "mp3" : "mp4") : Extension(o.Format), "(joined)"),
@@ -902,6 +916,9 @@ public static class Converter
             _ => (Extension(o.Format.TrimStart('.')), null),
         };
     }
+
+    /// <summary>Office files "Make smaller" can open: their pictures are in a ZIP.</summary>
+    public static readonly HashSet<string> ShrinkableDocuments = new(StringComparer.OrdinalIgnoreCase) { "docx", "xlsx", "pptx", "odt", "ods", "odp" };
 
     /// <summary>The task a Convert job really is, from the file and the format (a PDF "to DOCX" is PdfToWord…).</summary>
     public static ConvertAction Route(ConvertAction action, string input, string format) => (action, KindOf(input), format.ToLowerInvariant()) switch
@@ -1023,6 +1040,8 @@ public static class Converter
             case ConvertAction.OfficeToPdf: case ConvertAction.PdfDelete: case ConvertAction.PdfInsert: case ConvertAction.Combine:
                 return await Task.Run(() => PdfTools.Run(action, inputs, o, OutputPath(inputs[0], format, folder, suffix), ffmpeg, progress, ct), ct);
         }
+        if (action == ConvertAction.Compress && KindOf(inputs[0]) is ConvertKind.Pdf or ConvertKind.Document)
+            return await Task.Run(() => Shrink.Run(inputs[0], OutputPath(inputs[0], format, folder, suffix), o, ffmpeg, progress, ct), ct);
 
         if (string.IsNullOrEmpty(ffmpeg)) throw new ConvertException("The converter's tools are not installed yet");
         if (action is ConvertAction.Cut or ConvertAction.SplitMedia) return await PiecesAsync(action, inputs[0], o, ffmpeg, format, folder, suffix, progress, ct);

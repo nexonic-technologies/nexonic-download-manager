@@ -249,7 +249,8 @@ object Media3Engine {
         val metas = files.map { meta(it) }
         val first = metas.first()
         val compress = action == ConvertAction.COMPRESS
-        val defaultMax = if (compress && o.targetSizeMB == null) 1280 else null
+        // "Make smaller": light, medium or strong (the quality choice) sets the size.
+        val defaultMax = if (compress && o.targetSizeMB == null) when (o.quality) { ConvertQuality.BEST -> 1920; ConvertQuality.SMALL -> 854; else -> 1280 } else null
         val audioOnly = o.format == "m4a"
         val hevc = o.format == "mp4-hevc"
         if (hevc && !hevcSupported()) throw ConvertException("This phone has no H.265 encoder; choose MP4")
@@ -296,7 +297,7 @@ object Media3Engine {
         val clipTo = o.endMs?.let { minOf(it, first.durationMs) } ?: first.durationMs
         val clippedMs = (clipTo - clipFrom).coerceAtLeast(0L)
         val size = finalSize(o, first, defaultMax)
-        val quality = if (compress && o.targetSizeMB == null) ConvertQuality.SMALL else o.quality
+        val quality = if (compress && o.targetSizeMB == null) (if (o.quality == ConvertQuality.BEST) ConvertQuality.BALANCED else ConvertQuality.SMALL) else o.quality
         val bitrate = if (audioOnly) null else videoBitrate(o, size, if (action == ConvertAction.JOIN) metas.sumOf { it.durationMs } else clippedMs, quality)
 
         return withContext(Dispatchers.Main) {
