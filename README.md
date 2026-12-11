@@ -9,9 +9,11 @@
 
 ### The free, open-source download manager for every device you own
 
-Nexonic Download Manager makes large downloads fast and reliable, saves video and audio from YouTube and more than
-1,000 other sites, and downloads every photo and video of an Instagram, TikTok or Facebook profile in one click.
-It runs on **macOS, Windows, Linux and Android**, with an iPhone and iPad build in testing. No account, no ads, no tracking.
+Nexonic Download Manager makes large downloads fast and dependable. It splits each file across up to 256
+connections, resumes after any interruption, saves video and audio from YouTube and more than 1,000 other sites,
+and collects every photo and video of an Instagram, TikTok or Facebook profile in one click. A built-in converter
+handles video, sound, pictures and PDFs offline. It runs on **macOS, Windows, Linux and Android**, with iPhone and
+iPad in testing. No account, no ads, no tracking.
 
 <p>
   <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest"><img src="https://img.shields.io/github/v/release/nexonic-technologies/nexonic-download-manager?label=latest%20release&color=3730a3" alt="Latest release"></a>
@@ -30,7 +32,12 @@ It runs on **macOS, Windows, Linux and Android**, with an iPhone and iPad build 
 **[Download](#download)** · **[Features](#features)** · **[Install](#install)** · **[User guide](docs/HELP.md)** ·
 **[What's new](CHANGELOG.md)** · **[Website](https://nexonictechnologies.com/project/ndm/)** · **[Tiếng Việt](README.vi.md)**
 
-<br>
+<p>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Mac.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-mac-dark.svg"><img src="docs/img/readme/button-mac-light.svg" alt="Download for macOS" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Windows-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-windows-dark.svg"><img src="docs/img/readme/button-windows-light.svg" alt="Download for Windows" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Linux-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-linux-dark.svg"><img src="docs/img/readme/button-linux-light.svg" alt="Download for Linux" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-android-dark.svg"><img src="docs/img/readme/button-android-light.svg" alt="Download for Android" width="230"></picture></a>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/ribbon-dark.svg">
@@ -61,10 +68,22 @@ It runs on **macOS, Windows, Linux and Android**, with an iPhone and iPad build 
   </tr>
 </table>
 
+### How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/steps-dark.svg">
+  <img src="docs/img/readme/steps-light.svg" alt="How it works: 1. copy a link or click one in your browser; 2. the extension hands it to Nexonic; 3. the file is split into up to 256 parts and downloaded at once, resumably; 4. the parts are joined, verified and ready" width="100%">
+</picture>
+
 ## New in 0.42: a built-in Converter on every platform
 
 > Convert, cut and combine files **offline** on Mac, Windows, Linux and Android. Nothing is uploaded, and your
 > originals are always kept.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/convert-dark.svg">
+  <img src="docs/img/readme/convert-light.svg" alt="The converter: MKV, MOV, JPG, DOCX and PDF files go in; MP4 (H.265), MP3, resized PNG and merged PDF come out, offline" width="100%">
+</picture>
 
 | | |
 |---|---|
@@ -86,6 +105,17 @@ Read more in the [changelog](CHANGELOG.md) and the [Converter guide](docs/HELP.m
 
 ## Download
 
+<p align="center">
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Mac.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-mac-dark.svg"><img src="docs/img/readme/button-mac-light.svg" alt="Download for macOS" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Windows-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-windows-dark.svg"><img src="docs/img/readme/button-windows-light.svg" alt="Download for Windows" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Linux-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-linux-dark.svg"><img src="docs/img/readme/button-linux-light.svg" alt="Download for Linux" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-android-dark.svg"><img src="docs/img/readme/button-android-light.svg" alt="Download for Android" width="230"></picture></a>
+</p>
+
+<details>
+<summary><b>All files: portable, Arm, 32-bit, .deb and .rpm, iPhone and iPad, browser extensions</b></summary>
+<br>
+
 | System | File |
 |---|---|
 | **Mac** (macOS 13+, Apple silicon and Intel) | [NexonicDownloadManager-Mac.dmg](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Mac.dmg) |
@@ -100,6 +130,8 @@ Read more in the [changelog](CHANGELOG.md) and the [Converter guide](docs/HELP.m
 | **iPhone and iPad** (iOS/iPadOS 17+, testing) | [Unsigned IPA](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-iOS-unsigned.ipa) · [Signing and installation guide](ios/README.md#install-the-release-ipa) |
 | Chrome, Edge, Brave, Opera extension | [NexonicExtension-Chrome.zip](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicExtension-Chrome.zip) |
 | Firefox add-on | [NexonicAddon-Firefox.xpi](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicAddon-Firefox.xpi) |
+
+</details>
 
 The file and torrent engines are included. On macOS, Windows and Linux, the app downloads the video engine from its
 official release the first time you save a video; whole-gallery downloads fetch their engine on first use as well
@@ -406,6 +438,8 @@ Not affiliated with any of the sites mentioned; their names belong to their owne
 
 <div align="center">
 <br>
+
+<a href="#download"><picture>  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/cta-dark.svg">  <img src="docs/img/readme/cta-light.svg" alt="Every download, on every device. Download free for macOS, Windows, Linux and Android." width="100%"></picture></a>
 
 **Made by [Nexonic Technologies](https://nexonictechnologies.com)**
 
