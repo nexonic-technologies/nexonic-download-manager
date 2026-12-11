@@ -80,7 +80,7 @@ import kotlinx.coroutines.withContext
  * with Start Download, Download Later or Cancel. Also takes pasted or shared links, several at once, and batch patterns.
  */
 @Composable
-fun AddDownloadSheet(given: Offer?, text: String?, onDone: (String?) -> Unit) {
+fun AddDownloadSheet(given: Offer?, text: String?, onDone: (String?) -> Unit, onTorrent: (String) -> Unit = {}) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     var input by remember(given, text) { mutableStateOf(given?.url ?: text.orEmpty()) }
@@ -176,6 +176,8 @@ fun AddDownloadSheet(given: Offer?, text: String?, onDone: (String?) -> Unit) {
 
     fun add(startNow: Boolean) {
         if (links.isEmpty()) return
+        // A magnet link or a .torrent link opens Add Torrent (files, priorities, seeding) instead.
+        links.singleOrNull()?.takeIf { com.nexonic.downloadmanager.torrent.TorrentPreview.isTorrent(it) }?.let { onTorrent(it); return }
         val secrets = Secrets(cookies = offer?.cookies, user = user.ifEmpty { null }, password = password.ifEmpty { null })
         val choice: VideoChoice? = page?.choices?.getOrNull(pick)
         links.forEach { u ->

@@ -148,6 +148,7 @@ fun App(ui: UiState, browser: Browser) {
                     ui.addOffer = null; ui.addText = null
                     if (msg != null) ui.message = msg
                 },
+                onTorrent = { source -> ui.addOffer = null; ui.addText = null; ui.addTorrent = source },
             )
         }
     }
