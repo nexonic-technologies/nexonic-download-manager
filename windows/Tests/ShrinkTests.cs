@@ -124,7 +124,7 @@ public sealed class ShrinkTests : IDisposable
         Assert.Equal(1, doc.NumberOfPages);
         var page = doc.GetPage(1);
         Assert.Contains("Hello small", page.Text);
-        Assert.Single(page.ExperimentalAccess.GetAnnotations());
+        Assert.Single(page.GetAnnotations());
     }
 
     [Theory]

@@ -273,7 +273,7 @@ public static class Shrink
     static void Write(Stream s, string text) => s.Write(Encoding.Latin1.GetBytes(text));
     static byte[] Ascii(string s) => Encoding.ASCII.GetBytes(s);
 
-    internal static byte[] Deflate(byte[] data)
+    public static byte[] Deflate(byte[] data)
     {
         var m = new MemoryStream();
         using (var z = new ZLibStream(m, CompressionLevel.SmallestSize, true)) z.Write(data);
