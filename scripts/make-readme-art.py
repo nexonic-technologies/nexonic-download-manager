@@ -453,6 +453,27 @@ def cta(t):
     return svg(w, h, body, css, 'Every download, on every device. Download free for macOS, Windows, Linux and Android.')
 
 
+def follow(t):
+    """A "Follow on GitHub" button. Following the organization brings new releases into people's GitHub feed."""
+    w, h = 420, 76
+    body = f'''<defs><clipPath id="b"><rect width="{w}" height="{h}" rx="18"/></clipPath>
+<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3730a3"/><stop offset="1" stop-color="#1a2bf0"/></linearGradient>
+<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<g clip-path="url(#b)"><rect width="{w}" height="{h}" fill="url(#g)"/><rect x="-120" width="90" height="{h}" fill="url(#s)" class="sweep"/>
+<rect x="0" y="{h-4}" width="{w}" height="4" fill="{t['orange']}"/></g>
+<circle cx="42" cy="37" r="21" fill="#fff" fill-opacity=".14"/>
+<g class="bob"><circle cx="39" cy="31" r="6.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M28 48 C28 40 50 40 50 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M53 30 V40 M48 35 H58" stroke="{t['orange']}" stroke-width="2.8" stroke-linecap="round"/></g>
+<text x="78" y="32" font-family="{SANS}" font-size="12.5" font-weight="700" letter-spacing="1.4" fill="#fff" fill-opacity=".78">NEW RELEASES IN YOUR FEED</text>
+<text x="78" y="57" font-family="{SANS}" font-size="21" font-weight="800" letter-spacing="-.3" fill="#fff">Follow Nexonic on GitHub</text>
+<text x="396" y="50" text-anchor="end" font-family="{SANS}" font-size="20" fill="#fff" class="nudge">→</text>'''
+    css = """.sweep { transform: skewX(-18deg); animation: sweep 4.8s ease-in-out infinite; }
+@keyframes sweep { 0%, 50% { transform: translateX(0) skewX(-18deg); } 82%, 100% { transform: translateX(680px) skewX(-18deg); } }
+.bob { animation: bob 2s ease-in-out infinite; } @keyframes bob { 50% { transform: translateY(-2px); } }
+.nudge { animation: nudge 1.8s ease-in-out infinite; } @keyframes nudge { 50% { transform: translateX(4px); } }"""
+    return svg(w, h, body, css, 'Follow Nexonic Technologies on GitHub for new releases')
+
+
 BUTTONS = [('mac', 'macOS', 'DOWNLOAD FOR'), ('windows', 'Windows', 'DOWNLOAD FOR'),
            ('linux', 'Linux', 'DOWNLOAD FOR'), ('android', 'Android', 'DOWNLOAD FOR')]
 
@@ -476,6 +497,7 @@ def main():
         (OUT / f'steps-{name}.svg').write_text(steps(t))
         (OUT / f'convert-{name}.svg').write_text(convert_flow(t))
         (OUT / f'cta-{name}.svg').write_text(cta(t))
+        (OUT / f'follow-{name}.svg').write_text(follow(t))
         for key, label, sub in BUTTONS:
             (OUT / f'button-{key}-{name}.svg').write_text(button(t, key, label, sub))
         for i, (key, *text) in enumerate(CARDS):

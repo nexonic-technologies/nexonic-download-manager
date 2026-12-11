@@ -147,6 +147,7 @@ struct AppCommands: Commands {
             Button("Source Code on GitHub") { AppLinks.open(AppLinks.project) }
             Button("Terms of Use and License") { AppLinks.open(AppLinks.terms) }
             Divider()
+            Button("Follow on GitHub") { AppLinks.open(AppLinks.follow) }
             Button("Support the Project") { AppLinks.open(AppLinks.support) }
         }
     }

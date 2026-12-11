@@ -211,6 +211,15 @@ public static partial class Dialogs
         error.Foreground = Brushes.Firebrick;
         void Go(bool start)
         {
+            // A magnet link, a torrent link or a .torrent file opens Add Torrent instead (as on Mac and Linux).
+            var input = text.Text.Trim();
+            if (SmartDownload.Detect(input) == DownloadEngine.Torrent)
+            {
+                var torrentQueue = (queue.SelectedItem as DownloadQueue)?.Id ?? queueId;
+                f.Close();
+                Torrent(owner, m, input, torrentQueue);
+                return;
+            }
             if (sum.Text.Trim().Length > 0 && Checksum.Parse(sum.Text) == null) { error.Text = "The checksum is not a valid value."; return; }
             m.RememberFolder(folder.Text);
             // Links that repeat a download you have: ask, skip or download again (under a new name), as set in Options.

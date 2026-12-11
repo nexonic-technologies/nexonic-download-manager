@@ -113,7 +113,7 @@ public static class HelpWindows
             detail.Children.Add(new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 20,
-                Children = { Ui.Link("Online Help", OnlineHelp), Ui.Link("Report a Problem", ReportProblem), Ui.Link("Support the Project", Support), Ui.LinkButton("Check for Updates", () => _ = Updater.Check(true)) },
+                Children = { Ui.Link("Online Help", OnlineHelp), Ui.Link("Report a Problem", ReportProblem), Ui.Link("Follow on GitHub", GitHub), Ui.Link("Support the Project", Support), Ui.LinkButton("Check for Updates", () => _ = Updater.Check(true)) },
             });
         }
 
@@ -150,7 +150,7 @@ public static class HelpWindows
             HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0),
             Children =
             {
-                Spaced(Ui.Link("Website", Website)), Spaced(Ui.Link("GitHub", GitHub)), Spaced(Ui.Link("Source Code", Project)), Spaced(Ui.Link("Report a Problem", ReportProblem)), Spaced(Ui.Link("Support the Project", Support)),
+                Spaced(Ui.Link("Website", Website)), Spaced(Ui.Link("GitHub", GitHub)), Spaced(Ui.Link("Source Code", Project)), Spaced(Ui.Link("Report a Problem", ReportProblem)), Spaced(Ui.Link("Follow on GitHub", GitHub)), Spaced(Ui.Link("Support the Project", Support)),
             },
         });
         p.Children.Add(new Separator { Margin = new Thickness(0, 14, 0, 10) });

@@ -135,6 +135,8 @@ public static class HelpWindows
             links.Inlines.Add(new Run("     "));
             links.Inlines.Add(Link("Check for Updates", Releases));
             links.Inlines.Add(new Run("     "));
+            links.Inlines.Add(Link(L.T("Follow on GitHub"), GitHub));
+            links.Inlines.Add(new Run("     "));
             links.Inlines.Add(Link(L.T("Support the Project"), Support));
             detail.Children.Add(links);
         }
@@ -177,7 +179,7 @@ public static class HelpWindows
         made.Inlines.Add(Link(Author, Company));
         p.Children.Add(made);
         p.Children.Add(LinkRow(("Website", Website), ("GitHub", GitHub), ("Source Code", Project), ("Report a Problem", ReportProblem)));
-        p.Children.Add(LinkRow((L.T("Support the Project"), Support)));
+        p.Children.Add(LinkRow((L.T("Follow on GitHub"), GitHub), (L.T("Support the Project"), Support)));
         p.Children.Add(new Separator { Margin = new Thickness(0, 14, 0, 10) });
         var legal = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, Foreground = Brushes.Gray, FontSize = 11 };
         legal.Inlines.Add(new Run($"© 2026 {Author}.  "));

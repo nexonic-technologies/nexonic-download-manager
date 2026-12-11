@@ -1,3 +1,12 @@
+## 0.42.2
+
+- **Video names right away (Windows, Linux, Mac).** A video from YouTube or another site now shows its title in the
+  list and the download window as soon as the download starts, instead of "Video from www.youtube.com" until it finished.
+- **Magnet links in Add Download (Windows, Android, iPhone and iPad).** Pasting a magnet link, a torrent link or a
+  .torrent file into Add Download opens Add Torrent, as on Mac and Linux, instead of "Paste at least one http or https link".
+- About and Help on Mac, Windows, Linux, Android, iPhone and iPad: a new **Follow on GitHub** link to the Nexonic Technologies page, where new releases show up in your GitHub feed.
+- Release notes and the README now invite you to follow Nexonic on GitHub.
+
 ## 0.42.1
 
 - **Remote only on your own network (Windows, Linux, Mac).** The remote now answers only devices on this computer's

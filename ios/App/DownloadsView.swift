@@ -262,6 +262,12 @@ struct PasteView: View {
         return expanded.compactMap(Net.webURL)
     }
 
+    /// A pasted magnet link: opens Add Torrent instead.
+    private var magnet: String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.lowercased().hasPrefix("magnet:?") && !t.contains(where: \.isWhitespace) ? t : nil
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -270,14 +276,20 @@ struct PasteView: View {
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     PasteButton(payloadType: String.self) { strings in text = strings.joined(separator: "\n") }
                     Toggle("Batch pattern (file[01-50].jpg)", isOn: $batch)
-                } footer: { Text(links.isEmpty ? "Links start with http:// or https://" : "\(links.count) link\(links.count == 1 ? "" : "s")") }
+                } footer: { Text(magnet != nil ? "Magnet link: opens Add Torrent" : links.isEmpty ? "Links start with http://, https:// or magnet:" : "\(links.count) link\(links.count == 1 ? "" : "s")") }
             }
             .navigationTitle("Add Download")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Next") { let l = links; dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { model.addInput = DownloadInput(urls: l) } }.disabled(links.isEmpty)
+                    Button("Next") {
+                        let l = links, m = magnet
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            if let m { model.torrentRequest = TorrentRequest(source: m) } else { model.addInput = DownloadInput(urls: l) }
+                        }
+                    }.disabled(links.isEmpty && magnet == nil)
                 }
             }
         }

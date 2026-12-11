@@ -1,6 +1,8 @@
-# Nexonic Download Manager 0.42.1
+# Nexonic Download Manager 0.42.2
 
-A safety and reliability update for 0.42. The remote answers only devices on your own network, the Mac stops unpacking an archive before it can fill the disk, file names with a ";" are kept whole, and the browser extension accepts link lists only from its own pop-up. Windows code signing through the SignPath Foundation is being set up.
+A fix update: videos from YouTube and other sites show their title from the start of the download, a magnet link pasted into Add Download opens Add Torrent on every platform, and About and Help have a new **Follow on GitHub** link.
+
+**Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
 **Mac, first launch:** macOS says it *could not verify* the app because it's free and not sold through Apple. Click **Done**, open **System Settings → Privacy & Security**, click **Open Anyway**, then **Open Anyway** again and enter your Mac password. Only once; updates installed with **Update Now** open without a warning. [Pictures of each step](https://github.com/nexonic-technologies/nexonic-download-manager#first-launch-on-mac)
 

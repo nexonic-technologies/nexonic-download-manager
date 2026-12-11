@@ -321,6 +321,9 @@ public enum SiteVideo {
             "--ignore-config", "--no-playlist", "--progress", "--newline", "--no-colors", "--no-mtime", "--continue",
             "--progress-template", "download:\(progressTag) %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(info.format_id)s %(info.height)s %(info.vcodec)s",
             "--print", "after_move:\(fileTag) %(filepath)s",
+            // --print makes yt-dlp quiet, which hides its "Destination" line: print it before the download starts
+            // so the list and the download window show the video's title instead of "Video from <site>".
+            "--print", "video:[download] Destination: %(filename)s",
             "-P", "home:\(folder)", "-P", "temp:\(temp)",
             "--concurrent-fragments", "4",
             "--js-runtimes", "node",
