@@ -120,7 +120,8 @@ fun ConverterScreen(message: (String) -> Unit) {
             .filter { it.format != "mp4-hevc" || Media3Engine.hevcSupported() }
             .map { Choice(it.label, ConvertAction.CONVERT, it.format) }.toMutableList()
         fun all(vararg k: ConvertKind) = kinds.all { it in k }
-        if (all(ConvertKind.VIDEO, ConvertKind.AUDIO, ConvertKind.IMAGE)) list += Choice("Make smaller (same format)", ConvertAction.COMPRESS, "")
+        if (all(ConvertKind.VIDEO, ConvertKind.AUDIO, ConvertKind.IMAGE, ConvertKind.PDF, ConvertKind.DOCUMENT))
+            list += Choice("Make smaller (same format)", ConvertAction.COMPRESS, "")
         if (all(ConvertKind.VIDEO, ConvertKind.AUDIO)) {
             if (files.size == 1) {
                 list += Choice("Cut: keep or take out parts", ConvertAction.CUT, "")
@@ -223,9 +224,19 @@ fun ConverterScreen(message: (String) -> Unit) {
                     choice?.format == "xlsx" -> "Text in rows and columns, one sheet per page."
                     choice?.format == "mp4-hevc" -> "About half the size of H.264; plays on recent phones, TVs and computers."
                     copyOnly -> "Re-packed without re-encoding: quick, and the same quality."
+                    choice?.action == ConvertAction.COMPRESS && kinds.any { it == ConvertKind.PDF || it == ConvertKind.DOCUMENT } ->
+                        "Only the pictures inside are made smaller: text, links and layout stay exactly as they are."
                     else -> null
                 }
                 hint?.let { Text(tr(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (choice?.action == ConvertAction.COMPRESS) item {
+                Text(tr("How much smaller"), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(ConvertQuality.BEST to "Light (best quality)", ConvertQuality.BALANCED to "Medium", ConvertQuality.SMALL to "Strong (smallest file)").forEach { (q, label) ->
+                        FilterChip(selected = quality == q, onClick = { quality = q }, label = { Text(tr(label)) })
+                    }
+                }
             }
             if (media && !copyOnly && choice?.action != ConvertAction.COMPRESS) item {
                 Text(tr("Quality"), style = MaterialTheme.typography.titleSmall)

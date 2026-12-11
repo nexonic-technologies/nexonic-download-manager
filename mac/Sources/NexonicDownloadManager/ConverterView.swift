@@ -176,7 +176,9 @@ struct ConverterView: View {
         let shared = files.map { Set(Converter.targets(Converter.kind($0)).map(\.format)) }.reduce(Set(Converter.targets(Converter.kind(first)).map(\.format))) { $0.intersection($1) }
         for t in Converter.targets(Converter.kind(first)) where shared.contains(t.format) { c.append(Choice(label: t.label, action: .convert, format: t.format)) }
         func all(_ k: [ConvertKind]) -> Bool { kinds.allSatisfy(k.contains) }
-        if all([.video, .audio, .image]) { c.append(Choice(label: "Make smaller (same format)", action: .compress, format: "")) }
+        // Make smaller: videos, sounds and pictures, PDFs, and Office files whose pictures are in a ZIP (DOCX, XLSX, PPTX, ODT…).
+        let shrinkable = files.allSatisfy { Converter.kind($0) != .document || Converter.shrinkableDocuments.contains(($0 as NSString).pathExtension.lowercased()) }
+        if all([.video, .audio, .image, .pdf, .document]) && shrinkable { c.append(Choice(label: "Make smaller (same format)", action: .compress, format: "")) }
         if all([.video, .audio]) {
             if files.count == 1 {
                 c.append(Choice(label: "Cut: keep or take out parts", action: .cut, format: ""))
@@ -223,6 +225,9 @@ struct ConverterView: View {
     private var hint: String {
         if files.isEmpty { return "Add files to see what they can become." }
         guard let c = choice else { return "These files can't be converted together. Add files of one kind." }
+        if c.action == .compress, kinds.contains(where: { $0 == .pdf || $0 == .document }) {
+            return "Only the pictures inside are made smaller: text, links and layout stay exactly as they are."
+        }
         if c.action == .combine && c.format == "docx" { return "Keeps the layout and pictures with LibreOffice (free), if installed; otherwise the text only." }
         if kinds.contains(.document), files.contains(where: { !$0.lowercased().hasSuffix(".txt") }) { return "Office files use LibreOffice (free), if installed." }
         switch c.format {
@@ -246,13 +251,15 @@ struct ConverterView: View {
                 }
             }
             GridRow {
-                Text("Quality")
+                // For "Make smaller" the quality choice says how much smaller (for every kind of file).
+                let shrink = choice?.action == .compress
+                Text(shrink ? "How much smaller" : "Quality" as LocalizedStringKey)
                 Picker("", selection: $quality) {
-                    Text("Best").tag(ConvertQuality.best)
-                    Text("Balanced").tag(ConvertQuality.balanced)
-                    Text("Smaller file").tag(ConvertQuality.small)
+                    Text(shrink ? "Light (best quality)" : "Best" as LocalizedStringKey).tag(ConvertQuality.best)
+                    Text(shrink ? "Medium" : "Balanced" as LocalizedStringKey).tag(ConvertQuality.balanced)
+                    Text(shrink ? "Strong (smallest file)" : "Smaller file" as LocalizedStringKey).tag(ConvertQuality.small)
                 }
-                .labelsHidden().frame(width: 160).disabled(!media || choice?.action == .compress)
+                .labelsHidden().frame(width: 200).disabled(!media && !shrink)
             }
             GridRow {
                 Text("Save in")

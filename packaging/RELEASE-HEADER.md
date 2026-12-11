@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.42.2
+# Nexonic Download Manager 0.43.0
 
-A fix update: videos from YouTube and other sites show their title from the start of the download, a magnet link pasted into Add Download opens Add Torrent on every platform, and About and Help have a new **Follow on GitHub** link.
+**Make smaller** now works on PDFs and on Word, Excel, PowerPoint and OpenDocument files, on every platform: the pictures inside get smaller, the text and layout stay exactly as they were. And for every kind of file you can choose **how much smaller**: Light, Medium or Strong.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 

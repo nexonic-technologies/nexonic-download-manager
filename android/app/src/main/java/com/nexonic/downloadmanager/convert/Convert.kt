@@ -22,10 +22,10 @@ import java.util.UUID
 
 // The built-in, offline converter for Android: the same formats and options as the desktop apps where a phone can do
 // them. Videos to MP4 use the phone's own encoders (Media3), sound conversions and GIFs the bundled ffmpeg, pictures
-// Android's own image tools and PDFs PdfBox. Originals are never changed: results are new files in
+// Android's own image tools and PDFs PdfBox. "Make smaller" for PDFs and Office files is Shrink (as on the computers). Originals are never changed: results are new files in
 // Download/Nexonic/Converted, written only when complete.
 
-enum class ConvertKind { VIDEO, AUDIO, IMAGE, PDF, TEXT, OTHER }
+enum class ConvertKind { VIDEO, AUDIO, IMAGE, PDF, TEXT, DOCUMENT, OTHER }
 
 enum class ConvertAction {
     CONVERT, COMPRESS, TRIM, JOIN, ADD_SOUND, FRAMES,
@@ -134,6 +134,8 @@ object Converter {
         listOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "heic", "heif", "avif").forEach { put(it, ConvertKind.IMAGE) }
         put("pdf", ConvertKind.PDF)
         put("txt", ConvertKind.TEXT)
+        // Office files: only "Make smaller" works on them on a phone.
+        Shrink.documents.forEach { put(it, ConvertKind.DOCUMENT) }
     }
 
     fun extOf(name: String) = name.substringAfterLast('.', "").lowercase()
@@ -164,7 +166,7 @@ object Converter {
         ConvertKind.IMAGE -> imageTargets
         ConvertKind.PDF -> pdfTargets
         ConvertKind.TEXT -> listOf(ConvertTarget("pdf", "PDF document"))
-        ConvertKind.OTHER -> emptyList()
+        ConvertKind.DOCUMENT, ConvertKind.OTHER -> emptyList()
     }
 
     /** Targets for this file, without its own format. */
@@ -194,6 +196,7 @@ object Converter {
         return when (action) {
             ConvertAction.COMPRESS -> "$stem (small).${when (kindOf(input)) {
                 ConvertKind.VIDEO -> "mp4"; ConvertKind.AUDIO -> if (ext in setOf("mp3", "m4a", "ogg", "opus")) ext else "mp3"
+                ConvertKind.PDF -> "pdf"; ConvertKind.DOCUMENT -> ext
                 else -> if (ext in setOf("jpg", "webp")) ext else "jpg" }}"
             ConvertAction.TRIM -> "$stem (part).${when {
                 format.isNotEmpty() -> extension(format)
@@ -352,6 +355,7 @@ object Converter {
                 ConvertAction.IMAGES_TO_PDF -> withContext(Dispatchers.IO) { ImageEngine.toPdf(context, files, job.inputs, work, name, job) }
                 ConvertAction.CUT, ConvertAction.SPLIT_MEDIA -> pieces(context, job, action, files.first(), work)
                 else -> when (kindOf(job.inputs.first().name)) {
+                    ConvertKind.PDF, ConvertKind.DOCUMENT -> withContext(Dispatchers.IO) { listOf(shrink(job, files.first(), work, name)) }
                     ConvertKind.IMAGE -> withContext(Dispatchers.IO) { listOf(ImageEngine.convert(context, files.first(), action, job.options, work, name)) }
                     else -> media(context, job, action, files, work, name)
                 }
@@ -361,6 +365,25 @@ object Converter {
         } finally {
             withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { work.deleteRecursively() }
         }
+    }
+
+    /** "Make smaller" for a PDF or an Office file: its pictures saved again as smaller JPEGs. */
+    private fun shrink(job: ConverterJob, file: File, work: File, name: String): File {
+        val input = job.inputs.first().name
+        val level = Shrink.levelOf(job.options.quality)
+        val data = file.readBytes()
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val progress: (Float) -> Unit = { p -> main.post { job.report(p) } }
+        val result = try {
+            if (kindOf(input) == ConvertKind.PDF) Shrink.pdf(data, level, ImageEngine::shrinkPicture, progress) { job.cancelled }
+            else Shrink.office(data, level, ImageEngine::shrinkPicture, progress) { job.cancelled }
+        } catch (e: PdfFormatException) {
+            throw ConvertException("$input: ${e.message}")
+        } catch (e: java.util.zip.ZipException) {
+            throw ConvertException("$input can't be read: it isn't a complete Office file")
+        }
+        if (result.size > data.size * 0.98) throw ConvertException("$input is already as small as it can get at this level. Try “Strong”.")
+        return File(work, "result.${extOf(name)}").also { it.writeBytes(result) }
     }
 
     private suspend fun media(context: Context, job: ConverterJob, action: ConvertAction, files: List<File>, work: File, name: String): List<File> =
@@ -447,7 +470,10 @@ object Converter {
         android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extOf(name))
             ?: when (extOf(name)) { "opus" -> "audio/ogg"; "m4r" -> "audio/mp4"; "ac3" -> "audio/ac3"; "aiff" -> "audio/aiff"; "wma" -> "audio/x-ms-wma"
                 "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; else -> "application/octet-stream" }
+                "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                "odt" -> "application/vnd.oasis.opendocument.text"; "ods" -> "application/vnd.oasis.opendocument.spreadsheet"
+                "odp" -> "application/vnd.oasis.opendocument.presentation"; else -> "application/octet-stream" }
 
     /** Display name of a picked or shared file. */
     fun nameOf(context: Context, uri: Uri): String =

@@ -383,7 +383,7 @@ static class PdfTools
     }
 
     /// <summary>Writes through a temporary file next to the result; renamed only when complete.</summary>
-    static string Save(string output, Action<Stream> write)
+    internal static string Save(string output, Action<Stream> write)
     {
         var temp = Path.Combine(Path.GetDirectoryName(output)!, $".{Path.GetFileName(output)}.converting-{Guid.NewGuid():N}");
         try

@@ -21,9 +21,9 @@ public sealed class ConverterTests : IDisposable
         try { Directory.Delete(dir, true); } catch { }
     }
 
-    static readonly Converter.Encoders Plain = Converter.Encoders.Parse(" V....D mpeg4   MPEG-4 part 2\n A....D aac   AAC\n");
+    internal static readonly Converter.Encoders Plain = Converter.Encoders.Parse(" V....D mpeg4   MPEG-4 part 2\n A....D aac   AAC\n");
 
-    static MediaInfo Video(string v = "h264", string? a = "aac", int w = 1920, int h = 1080) => new(TimeSpan.FromSeconds(60), v, a, w, h);
+    internal static MediaInfo Video(string v = "h264", string? a = "aac", int w = 1920, int h = 1080) => new(TimeSpan.FromSeconds(60), v, a, w, h);
 
     // ---- what a file is and what it can become ----
 
@@ -93,7 +93,7 @@ public sealed class ConverterTests : IDisposable
         Assert.Equal(("mp4", "(part)"), Converter.ResultFormat(ConvertAction.Trim, "a.mp4", new ConvertOptions()));
         Assert.Equal(("mp3", "(joined)"), Converter.ResultFormat(ConvertAction.Join, "a.wav", new ConvertOptions()));
         Assert.Equal(("pdf", "(merged)"), Converter.ResultFormat(ConvertAction.PdfMerge, "a.pdf", o));
-        Assert.Throws<ConvertException>(() => Converter.ResultFormat(ConvertAction.Compress, "a.pdf", o));
+        Assert.Throws<ConvertException>(() => Converter.ResultFormat(ConvertAction.Compress, "a.zip", o));
     }
 
     // ---- ffmpeg's output ----

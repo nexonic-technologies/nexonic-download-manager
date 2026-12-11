@@ -342,7 +342,10 @@ public sealed class ConverterView : UserControl
         foreach (var t in Converter.TargetsFor(Converter.KindOf(files[0])).Where(t => shared.Contains(t.Format)))
             c.Add(new Choice(L.T(t.Label), ConvertAction.Convert, t.Format));
         bool All(params ConvertKind[] k) => kinds.All(k.Contains);
-        if (All(ConvertKind.Video, ConvertKind.Audio, ConvertKind.Image)) c.Add(new Choice(L.T("Make smaller (same format)"), ConvertAction.Compress, ""));
+        // Make smaller: videos, sounds and pictures, PDFs, and Office files whose pictures are in a ZIP (DOCX, XLSX, PPTX, ODT…).
+        if (All(ConvertKind.Video, ConvertKind.Audio, ConvertKind.Image, ConvertKind.Pdf, ConvertKind.Document)
+            && files.All(f => Converter.KindOf(f) != ConvertKind.Document || Converter.ShrinkableDocuments.Contains(System.IO.Path.GetExtension(f).TrimStart('.'))))
+            c.Add(new Choice(L.T("Make smaller (same format)"), ConvertAction.Compress, ""));
         if (All(ConvertKind.Video, ConvertKind.Audio))
         {
             if (files.Count == 1)
@@ -413,11 +416,18 @@ public sealed class ConverterView : UserControl
         if (choice?.Action == ConvertAction.Cut && files.Count == 1) _ = LoadPreview(files[0]);
         deinterlace.IsVisible = video;
         mute.IsVisible = video && !toSound;
-        quality.IsEnabled = media && choice?.Action is not ConvertAction.Compress;
+        // For "Make smaller" the quality choice says how much smaller (for every kind of file).
+        var shrink = choice?.Action == ConvertAction.Compress;
+        quality.IsEnabled = media || shrink;
+        var names = shrink ? new[] { L.T("Light (best quality)"), L.T("Medium"), L.T("Strong (smallest file)") } : new[] { L.T("Best"), L.T("Balanced"), L.T("Smaller file") };
+        for (var i = 0; i < names.Length && i < quality.Items.Count; i++)
+            if (quality.Items[i] is ComboBoxItem item) item.Content = names[i];
         more.IsVisible = editable || pageTask;
         if (pageTask || choice?.Action is ConvertAction.Cut or ConvertAction.SplitMedia) more.IsExpanded = true;
         hint.Text = files.Count == 0 ? L.T("Add files to see what they can become.")
             : choice == null ? L.T("These files can't be converted together. Add files of one kind.")
+            : shrink && kinds.Any(k => k is ConvertKind.Pdf or ConvertKind.Document)
+                ? L.T("Only the pictures inside are made smaller: text, links and layout stay exactly as they are.")
             : choice.Action == ConvertAction.Combine && choice.Format == "docx" ? L.T("Keeps the layout and pictures with LibreOffice (free), if installed; otherwise the text only.")
             : choice.Action == ConvertAction.OfficeToPdf || kinds.Contains(ConvertKind.Document) && files.Any(f => !f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
                 ? L.T("Office files use LibreOffice (free), if installed.")
