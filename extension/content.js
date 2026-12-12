@@ -59,7 +59,7 @@
   let current = t("Download this video");
   // Text, or only an arrow (the text stays as its tooltip and for screen readers).
   function setLabel() {
-    button.textContent = look.text ? current : "\\u2B07";
+    button.textContent = look.text ? current : "\u2B07";
     button.title = current;
     button.setAttribute("aria-label", current);
   }
@@ -202,7 +202,7 @@
         // A stream offered in several sizes: each one can be picked.
         for (const q of m.qualities || []) {
           const sub = document.createElement("li");
-          sub.textContent = `\\u2003${sizeName(q.height)}`;
+          sub.textContent = `\u2003${sizeName(q.height)}`;
           sub.title = q.url;
           sub.onclick = () => send({ url: q.url, kind: "stream", name: m.name.replace(/(\.mp4)?$/i, ` ${q.height}p.mp4`) });
           list.appendChild(sub);
