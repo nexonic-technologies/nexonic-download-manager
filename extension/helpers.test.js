@@ -68,6 +68,19 @@ test("stream playlists", () => {
   assert.equal(master.master, true);
   assert.equal(master.height, 1080);
   assert.deepEqual(master.variants, ["https://e.com/v/low.m3u8", "https://e.com/v/hd.m3u8"]);
+  // Every size, best first, so the video button and the popup can offer each one.
+  assert.deepEqual(master.qualities.map((q) => [q.height, q.url]), [[1080, "https://e.com/v/hd.m3u8"], [360, "https://e.com/v/low.m3u8"]]);
+  assert.equal(master.separateAudio, false);
+  const split = summarizePlaylist(
+    '#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="audio.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360,AUDIO="a"\nlow.m3u8\n',
+    "https://e.com/v/master.m3u8",
+  );
+  assert.equal(split.separateAudio, true);
+  const twice = summarizePlaylist(
+    "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1280x720\na.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=9,RESOLUTION=1280x720\nb.m3u8\n",
+    "https://e.com/v/m.m3u8",
+  );
+  assert.deepEqual(twice.qualities.map((q) => q.url), ["https://e.com/v/b.m3u8"]);
   const locked = summarizePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://k"\n#EXTINF:6,\na.ts\n', "https://e.com/");
   assert.equal(locked.protected, true);
   assert.equal(locked.live, true);

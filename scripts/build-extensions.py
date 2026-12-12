@@ -45,6 +45,8 @@ def main():
     m = dict(manifest)
     m.pop("key", None)
     m.pop("minimum_chrome_version", None)
+    # Firefox 121 (the oldest supported) does not know match_origin_as_fallback.
+    m["content_scripts"] = [{k: v for k, v in c.items() if k != "match_origin_as_fallback"} for c in m["content_scripts"]]
     # Firefox runs the background as a page script: join the helpers and the background into one classic script.
     helpers = re.sub(r"^export ", "", (SRC / "helpers.js").read_text(encoding="utf-8"), flags=re.M)
     background = re.sub(r'^import .*?;\n', "", (SRC / "background.js").read_text(encoding="utf-8"), flags=re.S | re.M)

@@ -218,6 +218,8 @@ async function addStream(tabId, url) {
     const item = {
       url, kind: "stream", name: `${name}.mp4`, size: -1, height: s.height, variants: s.variants, protected: s.protected, live: s.live,
     };
+    // Each picture size can be saved on its own, unless the sound is in a separate playlist.
+    if (!s.separateAudio && s.qualities.length > 1) item.qualities = s.qualities.map((q) => ({ url: q.url, height: q.height }));
     await setMedia(tabId, sortMedia(addMedia(list, item)));
   });
 }
@@ -346,6 +348,20 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         const links = [...new Set(posts.map((p) => p.url))].slice(0, 1000);
         const ok = await send(msg.url, { referrer: msg.url, profile: true, links });
         return { ok, sent: links.length };
+      }
+      case "site-qualities": {
+        // The sizes a video really has, with their file sizes, looked up by the app's video engine (it can take a
+        // while; an older app that doesn't know this lookup answers no, and a standard list is shown instead).
+        if (!isWebLink(msg.url) || !isVideoSite(msg.url)) return { ok: false, qualities: [] };
+        const cookies = await cookiesFor(msg.url);
+        const r = await Promise.race([
+          chrome.runtime.sendNativeMessage(HOST, { type: "qualities", url: msg.url, referrer, cookies, userAgent: navigator.userAgent }).catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), 45000)),
+        ]);
+        const qualities = (r && r.ok && Array.isArray(r.qualities) ? r.qualities : [])
+          .filter((q) => q && Number.isInteger(q.height) && q.height >= 100 && q.height <= 10000)
+          .map((q) => ({ height: q.height, size: Number(q.size) > 0 ? Number(q.size) : 0 }));
+        return { ok: qualities.length > 0, qualities, soundSize: r && Number(r.soundSize) > 0 ? Number(r.soundSize) : 0 };
       }
       case "send-links": {
         let sent = 0;

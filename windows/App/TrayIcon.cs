@@ -13,10 +13,10 @@ namespace Nexonic.App;
 sealed class TrayIcon : IDisposable
 {
     const int CallbackMessage = 0x8000 + 1;  // WM_APP + 1
-    const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2;
+    const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4, NOTIFYICON_VERSION_4 = 4;
     const uint NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10;
     const uint NIIF_INFO = 1;
-    const int WM_LBUTTONDBLCLK = 0x203, WM_RBUTTONUP = 0x205, WM_CONTEXTMENU = 0x7B;
+    const int WM_LBUTTONDBLCLK = 0x203, WM_CONTEXTMENU = 0x7B;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct NotifyIconData
@@ -63,6 +63,7 @@ sealed class TrayIcon : IDisposable
         var small = new IntPtr[1];
         ExtractIconExW(Environment.ProcessPath!, 0, null, small, 1);
         icon = small[0];
+        Menu.Opened += MenuOpened;
         Add();
     }
 
@@ -76,6 +77,10 @@ sealed class TrayIcon : IDisposable
     {
         var d = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP);
         added = Shell_NotifyIconW(NIM_ADD, ref d);
+        if (!added) return;
+        // Version 4: a right-click (or Shift+F10 / the menu key) arrives once, as WM_CONTEXTMENU.
+        d.uTimeoutOrVersion = NOTIFYICON_VERSION_4;
+        Shell_NotifyIconW(NIM_SETVERSION, ref d);
     }
 
     /// <summary>A notification next to the icon (Windows shows it as a toast).</summary>
@@ -97,7 +102,7 @@ sealed class TrayIcon : IDisposable
             switch ((int)lParam & 0xFFFF)
             {
                 case WM_LBUTTONDBLCLK: DoubleClick?.Invoke(); break;
-                case WM_RBUTTONUP or WM_CONTEXTMENU: ShowMenu(); break;
+                case WM_CONTEXTMENU: ShowMenu(); break;
             }
             handled = true;
         }
@@ -107,9 +112,17 @@ sealed class TrayIcon : IDisposable
 
     void ShowMenu()
     {
+        // One right-click can arrive as both WM_RBUTTONUP and WM_CONTEXTMENU. Opening again while the menu is up
+        // handed the foreground back to the hidden window, so Windows closed the menu the moment it appeared.
+        if (Menu.IsOpen || disposed) return;
         // The menu must own the foreground, or it would not close when the user clicks elsewhere.
         SetForegroundWindow(window.Handle);
         Menu.IsOpen = true;
+    }
+
+    void MenuOpened(object sender, RoutedEventArgs e)
+    {
+        // The popup window exists only once the menu has opened: give it the foreground now.
         if (PresentationSource.FromVisual(Menu) is HwndSource popup) SetForegroundWindow(popup.Handle);
     }
 
