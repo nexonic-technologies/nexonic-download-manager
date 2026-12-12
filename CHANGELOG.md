@@ -1,3 +1,15 @@
+## 0.43.1
+
+- **Windows: the tray menu stays open.** Right-clicking the Nexonic icon in the notification area could open the menu
+  (Settings, Exit …) and close it again at once. It now stays open until you pick something or click elsewhere.
+- **Browser extension: choose the quality.** On YouTube and the other video sites, the video button and the extension
+  menu now list the sizes the video really has (for example 2160p, 1080p, 720p, 360p), with each file's size, besides
+  best quality and sound only. The app looks them up in a few seconds; until then, or if it can't tell, common sizes
+  are offered and the app takes the closest one the video has. Streamed videos that come in several sizes list each
+  size too.
+- **Browser extension: the video button on more sites.** It now also shows over players that hide the video from the
+  pointer or keep it inside their own page parts (web components), and in players loaded in blank or inline frames.
+
 ## 0.43.0
 
 - **Make smaller now works on PDFs and Office files (all platforms).** Choose **Make smaller (same format)** for a PDF,
