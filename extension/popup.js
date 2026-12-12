@@ -97,8 +97,27 @@ function item(url, label, extra) {
 // YouTube, Instagram, Facebook, X … : the app saves the page's video in the best quality
 if (tab && isVideoSite(tab.url)) {
   $("siteBox").hidden = false;
+  // Best quality, or a picture size. Common sizes first (the app takes the closest one the video has, never a bigger
+  // one); the sizes this video really has, with their file sizes, replace them once the app has looked them up.
+  const sizes = (list) => {
+    const keep = $("siteQuality").value;
+    $("siteQuality").textContent = "";
+    for (const q of [{ height: 0 }, ...list]) {
+      const o = document.createElement("option");
+      o.value = String(q.height);
+      const mb = q.size > 0 ? ` (${q.size >= 1073741824 ? `${(q.size / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(q.size / 1048576))} MB`})` : "";
+      o.textContent = q.height ? `${q.height}p${mb}` : t("Best quality");
+      $("siteQuality").append(o);
+    }
+    if ([...$("siteQuality").options].some((o) => o.value === keep)) $("siteQuality").value = keep;
+  };
+  sizes([2160, 1440, 1080, 720, 480, 360, 240].map((height) => ({ height, size: 0 })));
+  ask({ type: "site-qualities", url: tab.url, referrer: tab.url }).then((r) => { if (r && r.ok) sizes(r.qualities); });
   const go = (audioOnly, b) => async () => {
-    const r = await ask({ type: "send-link", url: tab.url, referrer: tab.url, site: true, audioOnly });
+    const msg = { type: "send-link", url: tab.url, referrer: tab.url, site: true, audioOnly };
+    const h = Number($("siteQuality").value);
+    if (!audioOnly && h) msg.maxHeight = h;
+    const r = await ask(msg);
     b.textContent = t(r && r.ok ? "Sent" : "Failed");
   };
   $("siteVideo").onclick = go(false, $("siteVideo"));
@@ -136,13 +155,28 @@ if (tab) {
     b.textContent = t(m.protected ? "Protected" : "Download");
     b.disabled = !!m.protected;
     b.title = t(m.protected ? "The site protects this video, so it can't be saved" : "Best quality");
+    // A stream offered in several sizes: pick one (best first).
+    let pick = null;
+    if ((m.qualities || []).length > 1 && !m.protected) {
+      pick = document.createElement("select");
+      pick.title = t("Quality");
+      for (const q of m.qualities) {
+        const o = document.createElement("option");
+        o.value = q.url;
+        o.textContent = `${q.height}p`;
+        pick.append(o);
+      }
+    }
     b.onclick = async () => {
-      const msg = { type: "send-link", url: m.url, referrer: tab.url };
-      if (m.kind === "stream") Object.assign(msg, { stream: true, fileName: m.name });
+      const chosen = pick ? m.qualities.find((q) => q.url === pick.value) : null;
+      const url = chosen && pick.selectedIndex > 0 ? chosen.url : m.url;
+      const msg = { type: "send-link", url, referrer: tab.url };
+      if (m.kind === "stream") Object.assign(msg, { stream: true, fileName: url === m.url ? m.name : m.name.replace(/(\.mp4)?$/i, ` ${chosen.height}p.mp4`) });
       const r = await ask(msg);
       b.textContent = t(r && r.ok ? "Sent" : "Failed");
     };
     const li = item(m.url, `${m.name} · ${qualityLabel(m)}`, document.createTextNode(""));
+    if (pick) li.append(pick);
     li.append(b);
     $("media").append(li);
   }
