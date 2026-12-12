@@ -177,7 +177,10 @@ export function isStreamPlaylist(url, contentType) {
 /** Reads a playlist's text: best quality on offer, the variant links it points to, and whether it is protected or live. */
 export function summarizePlaylist(text, base) {
   const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const out = { valid: lines[0] === "#EXTM3U", master: false, height: 0, bandwidth: 0, variants: [], protected: false, live: false };
+  const out = {
+    valid: lines[0] === "#EXTM3U", master: false, height: 0, bandwidth: 0, variants: [], qualities: [], separateAudio: false,
+    protected: false, live: false,
+  };
   if (!out.valid) return out;
   let pending = null;
   for (const line of lines) {
@@ -186,12 +189,16 @@ export function summarizePlaylist(text, base) {
       const res = /RESOLUTION=\d+x(\d+)/i.exec(line);
       const bw = /BANDWIDTH=(\d+)/i.exec(line);
       pending = { height: res ? Number(res[1]) : 0, bandwidth: bw ? Number(bw[1]) : 0 };
+    } else if (/^#EXT-X-MEDIA:/i.test(line) && /TYPE=AUDIO/i.test(line) && /URI=/i.test(line)) {
+      out.separateAudio = true;  // sound in its own playlist: a single quality's playlist would be silent
     } else if (/^#EXT-X-(SESSION-)?KEY/i.test(line)) {
       const m = /METHOD=([A-Z0-9-]+)/i.exec(line);
       if (m && m[1].toUpperCase() !== "NONE") out.protected = true;
     } else if (!line.startsWith("#") && pending) {
       try {
-        out.variants.push(new URL(line, base).href);
+        const href = new URL(line, base).href;
+        out.variants.push(href);
+        if (pending.height) out.qualities.push({ url: href, height: pending.height, bandwidth: pending.bandwidth });
       } catch (_) {
         /* not a link */
       }
@@ -203,6 +210,10 @@ export function summarizePlaylist(text, base) {
     }
   }
   if (!out.master) out.live = !lines.includes("#EXT-X-ENDLIST");
+  // Every picture size on offer, best first (one entry per size: the sharpest of each).
+  const best = new Map();
+  for (const q of out.qualities) if (!best.has(q.height) || q.bandwidth > best.get(q.height).bandwidth) best.set(q.height, q);
+  out.qualities = [...best.values()].sort((a, b) => b.height - a.height);
   return out;
 }
 
