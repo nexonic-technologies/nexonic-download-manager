@@ -1,14 +1,15 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using Nexonic.Core;
 
 namespace Nexonic.App;
 
 /// <summary>
-/// The notification-area icon, drawn by Windows itself (Shell_NotifyIcon) with a WPF menu that follows the app's theme.
-/// It replaces the Windows Forms tray icon, so the app no longer ships Windows Forms (about 25 MB installed).
+/// The notification-area icon, drawn by Windows itself (Shell_NotifyIcon). Its menu is a native Windows menu built from
+/// <see cref="Menu"/> each time it opens: Windows runs it (TrackPopupMenuEx), so it keeps the focus and stays open on
+/// every setup. A WPF popup opened from the hidden tray window could lose the focus and close at once (#284, #287).
 /// </summary>
 sealed class TrayIcon : IDisposable
 {
@@ -16,7 +17,9 @@ sealed class TrayIcon : IDisposable
     const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4, NOTIFYICON_VERSION_4 = 4;
     const uint NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10;
     const uint NIIF_INFO = 1;
-    const int WM_LBUTTONDBLCLK = 0x203, WM_CONTEXTMENU = 0x7B;
+    const int WM_LBUTTONDBLCLK = 0x203, WM_CONTEXTMENU = 0x7B, WM_NULL = 0;
+    const uint MF_STRING = 0, MF_GRAYED = 1, MF_CHECKED = 8, MF_POPUP = 0x10, MF_SEPARATOR = 0x800;
+    const uint TPM_RIGHTBUTTON = 2, TPM_NONOTIFY = 0x80, TPM_RETURNCMD = 0x100, TPM_LAYOUTRTL = 0x8000;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct NotifyIconData
@@ -43,15 +46,27 @@ sealed class TrayIcon : IDisposable
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessageW(string name);
+    [DllImport("user32.dll")] static extern IntPtr CreatePopupMenu();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool AppendMenuW(IntPtr menu, uint flags, IntPtr id, string? text);
+    [DllImport("user32.dll")] static extern int TrackPopupMenuEx(IntPtr menu, uint flags, int x, int y, IntPtr hwnd, IntPtr tpm);
+    [DllImport("user32.dll")] static extern bool DestroyMenu(IntPtr menu);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point32 point);
+    // Undocumented but stable since Windows 10 1903: lets the native menu follow the app's light or dark look.
+    [DllImport("uxtheme.dll", EntryPoint = "#135")] static extern int SetPreferredAppMode(int mode);
+    [DllImport("uxtheme.dll", EntryPoint = "#136")] static extern void FlushMenuThemes();
+
+    [StructLayout(LayoutKind.Sequential)] struct Point32 { public int X, Y; }
 
     readonly HwndSource window;
     readonly IntPtr icon;
     readonly uint taskbarCreated;
     readonly string tip;
-    bool added, disposed;
+    bool added, disposed, showing;
 
     public event Action? DoubleClick;
-    public ContextMenu Menu { get; } = new() { Placement = PlacementMode.MousePoint };
+    /// <summary>The menu's items (never shown itself): headers, ticks, sub-menus and Click handlers are read from here.</summary>
+    public ContextMenu Menu { get; } = new();
 
     public TrayIcon(string tip)
     {
@@ -63,7 +78,6 @@ sealed class TrayIcon : IDisposable
         var small = new IntPtr[1];
         ExtractIconExW(Environment.ProcessPath!, 0, null, small, 1);
         icon = small[0];
-        Menu.Opened += MenuOpened;
         Add();
     }
 
@@ -102,7 +116,7 @@ sealed class TrayIcon : IDisposable
             switch ((int)lParam & 0xFFFF)
             {
                 case WM_LBUTTONDBLCLK: DoubleClick?.Invoke(); break;
-                case WM_CONTEXTMENU: ShowMenu(); break;
+                case WM_CONTEXTMENU: ShowMenu((short)((long)wParam & 0xFFFF), (short)(((long)wParam >> 16) & 0xFFFF)); break;
             }
             handled = true;
         }
@@ -110,20 +124,98 @@ sealed class TrayIcon : IDisposable
         return IntPtr.Zero;
     }
 
-    void ShowMenu()
+    void ShowMenu(int x, int y)
     {
-        // One right-click can arrive as both WM_RBUTTONUP and WM_CONTEXTMENU. Opening again while the menu is up
-        // handed the foreground back to the hidden window, so Windows closed the menu the moment it appeared.
-        if (Menu.IsOpen || disposed) return;
-        // The menu must own the foreground, or it would not close when the user clicks elsewhere.
-        SetForegroundWindow(window.Handle);
-        Menu.IsOpen = true;
+        if (showing || disposed) return;
+        showing = true;
+        try
+        {
+            // Let the owners refresh ticks and words first, as they did when the WPF menu opened.
+            Menu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent, Menu));
+            if (x == 0 && y == 0 && GetCursorPos(out var p)) (x, y) = (p.X, p.Y);
+            FollowTheme();
+            var commands = new List<MenuItem>();
+            var native = Build(Menu.Items, commands);
+            try
+            {
+                // Microsoft's rule for notification-area menus: the owner window takes the foreground first, and a
+                // message is posted afterwards, or the menu would not close when the user clicks elsewhere.
+                SetForegroundWindow(window.Handle);
+                var flags = TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY | (L.RightToLeft ? TPM_LAYOUTRTL : 0);
+                var chosen = TrackPopupMenuEx(native, flags, x, y, window.Handle, IntPtr.Zero);
+                PostMessageW(window.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero);
+                if (chosen > 0 && chosen <= commands.Count) Run(commands[chosen - 1]);
+            }
+            finally { DestroyMenu(native); }
+        }
+        finally { showing = false; }
     }
 
-    void MenuOpened(object sender, RoutedEventArgs e)
+    /// <summary>A native menu from the WPF items. Each command gets the number of its place in the list.</summary>
+    static IntPtr Build(ItemCollection items, List<MenuItem> commands)
     {
-        // The popup window exists only once the menu has opened: give it the foreground now.
-        if (PresentationSource.FromVisual(Menu) is HwndSource popup) SetForegroundWindow(popup.Handle);
+        var menu = CreatePopupMenu();
+        var lastWasSeparator = true;
+        foreach (var o in items)
+        {
+            if (o is Separator)
+            {
+                if (!lastWasSeparator) AppendMenuW(menu, MF_SEPARATOR, IntPtr.Zero, null);
+                lastWasSeparator = true;
+                continue;
+            }
+            if (o is not MenuItem item || item.Visibility != Visibility.Visible) continue;
+            var text = Text(item.Header);
+            var flags = MF_STRING | (item.IsEnabled ? 0 : MF_GRAYED) | (item.IsChecked ? MF_CHECKED : 0);
+            if (item.HasItems)
+            {
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent, item));
+                AppendMenuW(menu, flags | MF_POPUP, Build(item.Items, commands), text);
+            }
+            else
+            {
+                commands.Add(item);
+                AppendMenuW(menu, flags, (IntPtr)commands.Count, text);
+            }
+            lastWasSeparator = false;
+        }
+        return menu;
+    }
+
+    /// <summary>WPF marks the access key with _, Windows with &amp;.</summary>
+    static string Text(object? header)
+    {
+        var s = header?.ToString() ?? "";
+        var b = new System.Text.StringBuilder(s.Length + 2);
+        for (var i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '&') b.Append("&&");
+            else if (s[i] == '_' && i + 1 < s.Length && s[i + 1] == '_') { b.Append('_'); i++; }
+            else if (s[i] == '_') b.Append('&');
+            else b.Append(s[i]);
+        }
+        return b.ToString();
+    }
+
+    /// <summary>What a click on the WPF item would do: tick or untick it, then its Click handlers.</summary>
+    static void Run(MenuItem item)
+    {
+        if (item.IsCheckable) item.IsChecked = !item.IsChecked;
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+    }
+
+    /// <summary>The native menu in the app's look: dark when the app is dark (Options → Appearance), light otherwise.</summary>
+    static void FollowTheme()
+    {
+        try
+        {
+#pragma warning disable WPF0001
+            var dark = Application.Current?.ThemeMode == ThemeMode.Dark;
+#pragma warning restore WPF0001
+            SetPreferredAppMode(dark ? 2 : 3);  // ForceDark : ForceLight
+            FlushMenuThemes();
+        }
+        catch { }  // older Windows: the standard light menu
     }
 
     public void Dispose()

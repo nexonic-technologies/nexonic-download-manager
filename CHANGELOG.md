@@ -1,3 +1,9 @@
+## 0.43.2
+
+- **Windows: the tray menu really stays open now.** On some PCs the menu from the Nexonic icon in the notification
+  area still closed the moment it opened. It is now a standard Windows menu, run by Windows itself, so it stays open
+  until you pick something or click elsewhere. It follows the app's light or dark look.
+
 ## 0.43.1
 
 - **Windows: the tray menu stays open.** Right-clicking the Nexonic icon in the notification area could open the menu

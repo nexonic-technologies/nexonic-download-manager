@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.1
+# Nexonic Download Manager 0.43.2
 
-A fix for the **Windows tray menu** that closed right after opening, a **quality choice** (every size the video has, with file sizes) in the browser extension's video button and menu, and the video button on **more sites**.
+A fix for the **Windows tray menu** that still closed right after opening on some PCs. The menu is now a standard Windows menu, so it stays open until you pick something or click elsewhere.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
