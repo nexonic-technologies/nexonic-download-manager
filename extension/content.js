@@ -59,7 +59,7 @@
   let current = t("Download this video");
   // Text, or only an arrow (the text stays as its tooltip and for screen readers).
   function setLabel() {
-    button.textContent = look.text ? current : "\u2B07";
+    button.textContent = look.text ? current : "⬇";
     button.title = current;
     button.setAttribute("aria-label", current);
   }
@@ -113,6 +113,13 @@
   const onVideoSite = SITES.test(location.hostname);
   const POST = /\/(watch|shorts|reel|reels|p|tv|videos?|status|post|clip)\b|\/v\//i;
 
+  // Picture sizes offered on video sites when the app can't say which ones a video has: it then picks the closest one
+  // the video has, never a bigger one.
+  const SIZES = [2160, 1440, 1080, 720, 480, 360, 240];
+  const sizesFor = new Map();  // video link → the sizes it really has, looked up once per page
+  const mb = (bytes) => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1048576))} MB`);
+  const sizeName = (h) => `${h}p${h >= 2160 ? " (4K)" : h >= 1440 ? " (2K)" : h >= 720 ? " (HD)" : ""}`;
+
   function safeUrl(href) {
     try { return new URL(href, location.href); } catch (e) { return null; }
   }
@@ -132,6 +139,7 @@
     const msg = { type: "send-link", url: m.url, referrer: location.href };
     if (m.kind === "stream") Object.assign(msg, { stream: true, fileName: m.name });
     if (m.kind === "site") Object.assign(msg, { site: true, audioOnly: !!m.audioOnly });
+    if (m.kind === "site" && m.maxHeight) msg.maxHeight = m.maxHeight;
     chrome.runtime.sendMessage(msg, (r) => {
       button.textContent = t(r && r.ok ? "Sent to Nexonic" : "Open Nexonic first");
       setTimeout(hide, 1500);
@@ -142,23 +150,40 @@
     e.preventDefault();
     e.stopPropagation();
     if (onVideoSite && target) {
-      // Shown at once: the app picks the best quality (its download window can choose another one).
-      list.textContent = "";
+      // Shown at once: best quality and sound only. The sizes this video really has (with their file sizes) are
+      // looked up by the app and added as soon as they are known; if the app can't tell, common sizes are offered
+      // (the app then takes the closest one the video has, never a bigger one).
       const link = postLink(target);
-      for (const [label, audioOnly] of [["Video, best quality", false], ["Sound only", true]]) {
-        const li = document.createElement("li");
-        li.textContent = t(label);
-        li.onclick = () => send({ url: link, kind: "site", audioOnly });
-        list.appendChild(li);
-      }
-      list.hidden = false;
+      const draw = (sizes, busy) => {
+        list.textContent = "";
+        const add = (text, audioOnly, maxHeight, note) => {
+          const li = document.createElement("li");
+          li.textContent = text;
+          if (note) li.className = "note";
+          else li.onclick = () => send({ url: link, kind: "site", audioOnly, maxHeight });
+          list.appendChild(li);
+        };
+        add(t("Video, best quality"), false, 0);
+        if (busy) add(t("Finding the qualities on offer…"), false, 0, true);
+        for (const q of sizes) add(`${sizeName(q.height)}${q.size > 0 ? ` (${mb(q.size)})` : ""}`, false, q.height);
+        add(t("Sound only"), true, 0);
+        list.hidden = false;
+      };
+      const known = sizesFor.get(link);
+      if (known) return draw(known, false);
+      draw([], true);
+      chrome.runtime.sendMessage({ type: "site-qualities", url: link, referrer: location.href }, (r) => {
+        const found = r && r.ok ? r.qualities : SIZES.map((height) => ({ height, size: 0 }));
+        if (r && r.ok) sizesFor.set(link, found);
+        if (!list.hidden && target && postLink(target) === link) draw(found, false);
+      });
       return;
     }
     const src = target && (target.currentSrc || target.src);
     chrome.runtime.sendMessage({ type: "video-button", src }, (r) => {
       const media = (r && r.media) || [];
       list.textContent = "";
-      if (media.length === 1) return send(media[0]);
+      if (media.length === 1 && !(media[0].qualities || []).length) return send(media[0]);
       if (!media.length) {
         const li = document.createElement("li");
         li.className = "note";
@@ -174,18 +199,50 @@
         li.title = m.url;
         li.onclick = () => send(m);
         list.appendChild(li);
+        // A stream offered in several sizes: each one can be picked.
+        for (const q of m.qualities || []) {
+          const sub = document.createElement("li");
+          sub.textContent = ` ${sizeName(q.height)}`;
+          sub.title = q.url;
+          sub.onclick = () => send({ url: q.url, kind: "stream", name: m.name.replace(/(\.mp4)?$/i, ` ${q.height}p.mp4`) });
+          list.appendChild(sub);
+        }
       }
       list.hidden = false;
     });
   });
 
-  /** The visible video under a point, through any layers on top of it (none when the pointer is on our button). */
+  const bigEnough = (v) => { const r = v.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; };
+  const under = (v, x, y) => { const r = v.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+
+  /** Every video on the page, including those inside players built as web components (shadow roots). */
+  function allVideos() {
+    const out = [];
+    const walk = (root, depth) => {
+      for (const v of root.querySelectorAll("video")) out.push(v);
+      if (depth > 4) return;
+      for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot, depth + 1);
+    };
+    walk(document, 0);
+    return out;
+  }
+  let videos = [], videosAt = 0;
+
+  /**
+   * The visible video under a point, through any layers on top of it (none when the pointer is on our button).
+   * Some players hide the video from the pointer (pointer-events: none) or keep it in a shadow root, so the video's
+   * own box counts too.
+   */
   function playerAt(x, y) {
     if (host.isConnected && host.contains(document.elementFromPoint(x, y))) return null;
-    const v = document.elementsFromPoint(x, y).find((n) => n.tagName === "VIDEO");
-    if (!v) return null;
-    const r = v.getBoundingClientRect();
-    return r.width >= 120 && r.height >= 80 ? v : null;
+    for (const n of document.elementsFromPoint(x, y)) {
+      if (n.tagName === "VIDEO") return bigEnough(n) ? n : null;
+      const inner = n.shadowRoot && n.shadowRoot.elementsFromPoint ? n.shadowRoot.elementsFromPoint(x, y).find((c) => c.tagName === "VIDEO") : null;
+      if (inner) return bigEnough(inner) ? inner : null;
+    }
+    // At most twice a second: the page's videos, found by their place on screen.
+    if (performance.now() - videosAt > 500) { videos = allVideos(); videosAt = performance.now(); }
+    return videos.find((v) => v.isConnected && under(v, x, y) && bigEnough(v)) || null;
   }
 
   host.addEventListener("mouseenter", () => clearTimeout(hideTimer));
@@ -196,7 +253,8 @@
       if (!enabled) return;
       // Instagram, Facebook, TikTok … lay see-through layers over their players, so the pointer is often over a
       // layer, not the video: the player under the pointer counts too.
-      const el = (e.target && e.target.closest ? e.target.closest("video, audio") : null) || playerAt(e.clientX, e.clientY);
+      const inShadow = e.composedPath ? e.composedPath().find((n) => n && (n.tagName === "VIDEO" || n.tagName === "AUDIO")) : null;
+      const el = inShadow || (e.target && e.target.closest ? e.target.closest("video, audio") : null) || playerAt(e.clientX, e.clientY);
       if (el) show(el);
       else if (target && !host.contains(e.target)) {
         const r = target.getBoundingClientRect();
