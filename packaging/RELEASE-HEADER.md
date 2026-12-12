@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.0
+# Nexonic Download Manager 0.43.1
 
-**Make smaller** now works on PDFs and on Word, Excel, PowerPoint and OpenDocument files, on every platform: the pictures inside get smaller, the text and layout stay exactly as they were. And for every kind of file you can choose **how much smaller**: Light, Medium or Strong.
+A fix for the **Windows tray menu** that closed right after opening, a **quality choice** (every size the video has, with file sizes) in the browser extension's video button and menu, and the video button on **more sites**.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
