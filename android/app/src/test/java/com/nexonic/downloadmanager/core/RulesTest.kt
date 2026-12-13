@@ -54,6 +54,14 @@ class RulesTest {
         assertNull(FileNames.fromContentDisposition(null))
         // A ';' inside a quoted name is part of the name; ISO-8859-1 names are read as such; "+" stays "+".
         assertEquals("Report; final.pdf", FileNames.fromContentDisposition("attachment; filename=\"Report; final.pdf\""))
+        // Names as servers really send them: UTF-8 read as Latin-1, %-escapes and MIME encoded words.
+        val garbled = String("گزارش.pdf".toByteArray(Charsets.UTF_8), Charsets.ISO_8859_1)
+        assertEquals("گزارش.pdf", FileNames.fromContentDisposition("attachment; filename=\"$garbled\""))
+        assertEquals("отчёт 2026.zip", FileNames.fromContentDisposition("attachment; filename=\"%D0%BE%D1%82%D1%87%D1%91%D1%82%202026.zip\""))
+        assertEquals("报告.docx", FileNames.fromContentDisposition("attachment; filename=\"=?UTF-8?B?5oql5ZGKLmRvY3g=?=\""))
+        assertEquals("café.txt", FileNames.fromContentDisposition("attachment; filename=\"=?ISO-8859-1?Q?caf=E9.txt?=\""))
+        assertEquals("résumé.pdf", FileNames.fromContentDisposition("attachment; filename=\"résumé.pdf\""))
+        assertEquals("100% done.txt", FileNames.fromContentDisposition("attachment; filename=\"100% done.txt\""))
         assertEquals("résumé.pdf", FileNames.fromContentDisposition("attachment; filename*=ISO-8859-1''r%E9sum%E9.pdf"))
         assertEquals("a+b.txt", FileNames.fromContentDisposition("attachment; filename*=UTF-8''a+b.txt"))
         assertEquals("good.bin", FileNames.fromContentDisposition("attachment; filename=\"\"; filename=good.bin"))

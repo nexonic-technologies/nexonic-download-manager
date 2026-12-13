@@ -1,3 +1,4 @@
+using System.Text;
 using Nexonic.Core;
 using Xunit;
 
@@ -40,6 +41,14 @@ public class CoreTests
         Assert.Equal("q d.txt", FileNames.FromContentDisposition("attachment; filename*=\"UTF-8''q%20d.txt\""));
         Assert.Equal("good.bin", FileNames.FromContentDisposition("attachment; filename=\"\"; filename=good.bin"));
         Assert.Null(FileNames.FromContentDisposition("attachment"));
+        // Names as servers really send them: UTF-8 read as Latin-1, %-escapes and MIME encoded words.
+        Assert.Equal("گزارش.pdf", FileNames.FromContentDisposition("attachment; filename=\"" + Encoding.Latin1.GetString(Encoding.UTF8.GetBytes("گزارش.pdf")) + "\""));
+        Assert.Equal("отчёт 2026.zip", FileNames.FromContentDisposition("attachment; filename=\"%D0%BE%D1%82%D1%87%D1%91%D1%82%202026.zip\""));
+        Assert.Equal("报告.docx", FileNames.FromContentDisposition("attachment; filename=\"=?UTF-8?B?5oql5ZGKLmRvY3g=?=\""));
+        Assert.Equal("café.txt", FileNames.FromContentDisposition("attachment; filename=\"=?ISO-8859-1?Q?caf=E9.txt?=\""));
+        // Real Latin-1 names and a lone '%' stay as they are.
+        Assert.Equal("résumé.pdf", FileNames.FromContentDisposition("attachment; filename=\"résumé.pdf\""));
+        Assert.Equal("100% done.txt", FileNames.FromContentDisposition("attachment; filename=\"100% done.txt\""));
         Assert.Equal("My File.zip", FileNames.FromUrl("https://example.com/files/My%20File.zip?x=1"));
         Assert.Equal("_.._etc_passwd", FileNames.Sanitize("../../etc/passwd"));
         Assert.Equal("_CON.txt", FileNames.Sanitize("CON.txt"));

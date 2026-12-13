@@ -15,9 +15,70 @@ public enum FileNames {
         }
         for (name, value) in parts where name.lowercased() == "filename" {
             let v = value.trimmingCharacters(in: .whitespaces)
-            if !v.isEmpty { return sanitize(v) }
+            if !v.isEmpty { return sanitize(repair(v)) }
         }
         return nil
+    }
+
+    /// Bytes as UTF-8, or nil when they are not valid UTF-8.
+    private static func strictUTF8(_ bytes: [UInt8]) -> String? { String(bytes: bytes, encoding: .utf8) }
+
+    /// The characters of a string read as Latin-1 bytes, or nil when one is above U+00FF.
+    private static func latin1Bytes(_ s: String) -> [UInt8]? {
+        var out: [UInt8] = []
+        for u in s.unicodeScalars {
+            guard u.value <= 0xFF else { return nil }
+            out.append(UInt8(u.value))
+        }
+        return out
+    }
+
+    /// A plain filename="…" as servers really send it: MIME encoded words ("=?UTF-8?B?…?="), UTF-8 bytes that arrived
+    /// read as Latin-1 ("Ã©" for "é"), or %-escapes ("%D8%A7"). Each is undone only when the result is valid text.
+    static func repair(_ value: String) -> String {
+        var v = value
+        if let re = try? NSRegularExpression(pattern: "=\\?([^?\\s]+)\\?([BbQq])\\?([^?\\s]*)\\?=") {
+            let ns = v as NSString
+            var out = ""
+            var last = 0
+            for m in re.matches(in: v, range: NSRange(location: 0, length: ns.length)) {
+                out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+                let charset = ns.substring(with: m.range(at: 1)).lowercased()
+                let kind = ns.substring(with: m.range(at: 2)).uppercased()
+                let text = ns.substring(with: m.range(at: 3))
+                let latin1 = charset == "iso-8859-1" || charset == "latin1"
+                var decoded: String?
+                if charset == "utf-8" || latin1 {
+                    if kind == "B" {
+                        decoded = Data(base64Encoded: text).flatMap { String(data: $0, encoding: latin1 ? .isoLatin1 : .utf8) }
+                    } else {
+                        let q = text.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "=", with: "%")
+                        decoded = unescape(q, latin1: latin1)
+                    }
+                }
+                out += decoded ?? ns.substring(with: m.range)
+                last = m.range.location + m.range.length
+            }
+            out += ns.substring(from: last)
+            v = out
+        }
+        if v.unicodeScalars.contains(where: { $0.value >= 0x80 }), let b = latin1Bytes(v), let fixed = strictUTF8(b) { v = fixed }
+        if v.range(of: "%[0-9A-Fa-f]{2}", options: .regularExpression) != nil {
+            var bytes: [UInt8] = []
+            let u = Array(v.utf8)
+            var i = 0
+            while i < u.count {
+                if u[i] == UInt8(ascii: "%"), i + 2 < u.count, let hi = hex(u[i + 1]), let lo = hex(u[i + 2]) {
+                    bytes.append(hi << 4 | lo)
+                    i += 3
+                } else {
+                    bytes.append(u[i])
+                    i += 1
+                }
+            }
+            if let fixed = strictUTF8(bytes) { v = fixed }
+        }
+        return v
     }
 
     /// The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';').

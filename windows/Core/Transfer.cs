@@ -216,7 +216,8 @@ public sealed class Transfer : IDownloader
         else if (res.Content.Headers.ContentLength is > 0 and var len) size = len;
 
         var validator = Network.Validator(res);
-        var cd = res.Content.Headers.ContentDisposition?.ToString();
+        // The raw header: the typed one is dropped when a server puts non-ASCII letters in it.
+        var cd = res.Content.Headers.NonValidated.TryGetValues("Content-Disposition", out var cdv) ? string.Join(", ", cdv) : null;
         if (FileNames.FromContentDisposition(cd) is { } name && Record.FileName == FileNames.FromUrl(Record.Url)) Record.FileName = name;
 
         // Resume only into the same file: same size and, when the server names its version, the same ETag/Last-Modified.

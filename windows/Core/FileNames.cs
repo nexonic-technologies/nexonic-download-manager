@@ -19,8 +19,50 @@ public static class FileNames
             if (decoded.Length > 0) return Sanitize(decoded);
         }
         foreach (var (_, value) in parts.Where(p => p.Name.Equals("filename", StringComparison.OrdinalIgnoreCase)))
-            if (value.Trim().Length > 0) return Sanitize(value.Trim());
+            if (value.Trim().Length > 0) return Sanitize(Repair(value.Trim()));
         return null;
+    }
+
+    static readonly System.Text.RegularExpressions.Regex EncodedWord =
+        new(@"=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
+    /// <summary>
+    /// A plain filename="…" as servers really send it: MIME encoded words ("=?UTF-8?B?…?="), UTF-8 bytes that arrived
+    /// read as Latin-1 ("Ã©" for "é"), or %-escapes ("%D8%A7"). Each is undone only when the result is valid text.
+    /// </summary>
+    public static string Repair(string value)
+    {
+        var v = EncodedWord.Replace(value, m =>
+        {
+            try
+            {
+                var enc = Encoding.GetEncoding(m.Groups[1].Value);
+                var text = m.Groups[3].Value;
+                if (m.Groups[2].Value is "B" or "b") return enc.GetString(Convert.FromBase64String(text));
+                return Unescape(text.Replace('_', ' ').Replace('=', '%'), m.Groups[1].Value);
+            }
+            catch { return m.Value; }
+        });
+        if (v.Any(c => c >= 0x80) && v.All(c => c <= 0xFF))
+            try { v = StrictUtf8.GetString(Encoding.Latin1.GetBytes(v)); } catch (DecoderFallbackException) { }
+        if (System.Text.RegularExpressions.Regex.IsMatch(v, "%[0-9A-Fa-f]{2}"))
+            try
+            {
+                var bytes = new List<byte>();
+                for (var i = 0; i < v.Length; i++)
+                {
+                    if (v[i] == '%' && i + 2 < v.Length && Uri.IsHexDigit(v[i + 1]) && Uri.IsHexDigit(v[i + 2]))
+                    {
+                        bytes.Add(Convert.ToByte(v.Substring(i + 1, 2), 16));
+                        i += 2;
+                    }
+                    else bytes.AddRange(Encoding.UTF8.GetBytes(v[i].ToString()));
+                }
+                v = StrictUtf8.GetString(bytes.ToArray());
+            }
+            catch (DecoderFallbackException) { }
+        return v;
     }
 
     /// <summary>The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';').</summary>
