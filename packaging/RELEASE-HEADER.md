@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.2
+# Nexonic Download Manager 0.43.3
 
-A fix for the **Windows tray menu** that still closed right after opening on some PCs. The menu is now a standard Windows menu, so it stays open until you pick something or click elsewhere.
+**File names in other languages now come out right.** Names in Arabic, Persian, Russian, Chinese and other scripts that some sites send were saved as garbled letters or as codes like `%D8%A7`; they are now saved with the real letters on Windows, Mac, iPhone, iPad and Android.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 

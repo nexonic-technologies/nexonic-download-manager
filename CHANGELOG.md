@@ -1,3 +1,10 @@
+## 0.43.3
+
+- **File names in other languages come out right.** Some sites send a file's name in a way the app misread, so names
+  in Arabic, Persian, Russian, Chinese and other scripts were saved as garbled letters ("Ã˜Â§...") or as codes
+  ("%D8%A7..."), and on Windows a name with such letters could be dropped for the link's own name. The app now reads
+  these names correctly on Windows, Mac, iPhone, iPad and Android, and Add URL shows the right name too.
+
 ## 0.43.2
 
 - **Windows: the tray menu really stays open now.** On some PCs the menu from the Nexonic icon in the notification
