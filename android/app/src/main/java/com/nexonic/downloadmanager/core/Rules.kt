@@ -60,9 +60,38 @@ object FileNames {
         }
         for ((name, value) in parts) if (name.lowercase(Locale.ROOT) == "filename") {
             val v = value.trim()
-            if (v.isNotEmpty()) return sanitize(v)
+            if (v.isNotEmpty()) return sanitize(repair(v))
         }
         return null
+    }
+
+    private val encodedWord = Regex("""=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=""")
+    private val percent = Regex("%[0-9A-Fa-f]{2}")
+
+    /** Bytes as UTF-8, or null when they are not valid UTF-8. */
+    private fun strictUtf8(bytes: ByteArray): String? = runCatching {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+            .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+    }.getOrNull()
+
+    /**
+     * A plain filename="…" as servers really send it: MIME encoded words ("=?UTF-8?B?…?="), UTF-8 bytes that arrived
+     * read as Latin-1 ("Ã©" for "é"), or %-escapes ("%D8%A7"). Each is undone only when the result is valid text.
+     */
+    internal fun repair(value: String): String {
+        var v = encodedWord.replace(value) { m ->
+            runCatching {
+                val cs = java.nio.charset.Charset.forName(m.groupValues[1])
+                val text = m.groupValues[3]
+                if (m.groupValues[2].equals("B", ignoreCase = true)) String(java.util.Base64.getDecoder().decode(text), cs)
+                else String(unescape(text.replace('_', ' ').replace('=', '%'), latin1 = true).toByteArray(Charsets.ISO_8859_1), cs)
+            }.getOrDefault(m.value)
+        }
+        if (v.any { it.code >= 0x80 } && v.all { it.code <= 0xFF }) strictUtf8(v.toByteArray(Charsets.ISO_8859_1))?.let { v = it }
+        if (percent.containsMatchIn(v)) strictUtf8(unescape(v, latin1 = true).toByteArray(Charsets.ISO_8859_1))?.let { v = it }
+        return v
     }
 
     /** The header's name=value parameters, split at ';' outside quoted text (a quoted name may hold ';'). */

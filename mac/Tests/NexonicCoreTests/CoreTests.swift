@@ -33,6 +33,14 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=a.txt; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf"), "résumé.pdf")
         // A ';' inside a quoted name is part of the name; ISO-8859-1 names are read as such.
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"Report; final.pdf\""), "Report; final.pdf")
+        // Names as servers really send them: UTF-8 read as Latin-1, %-escapes and MIME encoded words.
+        let garbled = String("گزارش.pdf".utf8.map { Character(Unicode.Scalar($0)) })
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"\(garbled)\""), "گزارش.pdf")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"%D0%BE%D1%82%D1%87%D1%91%D1%82%202026.zip\""), "отчёт 2026.zip")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"=?UTF-8?B?5oql5ZGKLmRvY3g=?=\""), "报告.docx")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"=?ISO-8859-1?Q?caf=E9.txt?=\""), "café.txt")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"résumé.pdf\""), "résumé.pdf")
+        XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"100% done.txt\""), "100% done.txt")
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename*=ISO-8859-1''r%E9sum%E9.pdf"), "résumé.pdf")
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename*=\"UTF-8''q%20d.txt\""), "q d.txt")
         XCTAssertEqual(FileNames.fromContentDisposition("attachment; filename=\"\"; filename=good.bin"), "good.bin")

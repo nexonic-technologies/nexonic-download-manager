@@ -28,8 +28,8 @@ public static class AddProbe
                 Network.AddPrivateHeaders(req, url, origin, job.Cookies, null, null);
                 return req;
             }, HttpCompletionOption.ResponseHeadersRead, ct);
-            var cd = res.Content.Headers.ContentDisposition;
-            var name = (cd?.FileNameStar ?? cd?.FileName)?.Trim('"');
+            var name = res.Content.Headers.NonValidated.TryGetValues("Content-Disposition", out var cdv)
+                ? FileNames.FromContentDisposition(string.Join(", ", cdv)) : null;
             if (res.StatusCode == HttpStatusCode.PartialContent && res.Content.Headers.ContentRange?.Length is long total)
                 return new Result(total, true, name);
             if (res.StatusCode == HttpStatusCode.OK)  // the whole file for a range request: this server can't continue
