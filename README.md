@@ -79,7 +79,7 @@ iPad in testing. No account, no ads, no tracking.
   <img src="docs/img/readme/ribbon-light.svg" alt="Up to 256 connections · Resume anything · Download all from a profile · Video from 1,000+ sites · Built-in converter · BitTorrent · Queues and scheduler · Browser extension · 110 languages" width="100%">
 </picture>
 
-## New in 0.42: a built-in Converter on every platform
+## Built-in Converter for Mac, Windows, Linux and Android
 
 > Convert, cut and combine files **offline** on Mac, Windows, Linux and Android. Nothing is uploaded, and your
 > originals are always kept.
@@ -93,7 +93,7 @@ iPad in testing. No account, no ads, no tracking.
 |---|---|
 | **Cut where you want** | Preview the video, set a start and an end, add as many parts as you need, then keep them or take them out. Or split a file into pieces every few minutes or at the times you choose. |
 | **PDF page tools** | Delete pages, insert files after any page, split by ranges (such as 1-3, 4-6) or every few pages, merge, and keep only the pages you need. |
-| **Combine into one file** | Put PDFs, pictures, text, Word, Excel and PowerPoint files in the order you choose and save them as one PDF or one Word document. |
+| **Combine into one file** | Combine PDFs, pictures and text into one PDF or Word document. On desktops, compatible Office tools also let you add Word, Excel and PowerPoint files. |
 | **30+ formats** | MP4 (H.264 or H.265), MKV, WebM, MOV, MP3, FLAC, M4A, JPG, PNG, WebP, PDF, Word, Excel and more, with resize, crop, speed, volume, watermark, subtitles and a target file size. |
 | **Convert with Nexonic** | In Chrome or Firefox, right-click a link, picture or video and choose MP4, MP3, JPG, PNG or PDF. You get only the converted file. |
 
@@ -308,8 +308,7 @@ Right-click a finished download → **Convert**, or open the **Converter** tab (
 - **Video** to MP4 (H.264 or H.265), MKV, WebM, MOV, AVI, WMV, FLV, 3GP, GIF or sound only.
 - **Sound** to MP3, M4A, WAV, FLAC, OGG, Opus, WMA, AIFF, AC3 or an iPhone ringtone.
 - **Pictures** to JPG, PNG, WebP, BMP, TIFF, ICO, GIF or PDF.
-- **PDF** to text, Word or Excel; merge, split, pick, delete and insert pages. Office and text files to PDF (Office
-  with LibreOffice or Microsoft Office). Combine PDFs, pictures, text and Office files into one PDF or Word document.
+- **PDF** to text, Word or Excel; merge, split, pick, delete and insert pages. Convert text files to PDF. Convert Office files on desktop with LibreOffice or Microsoft Office. Combine PDFs, pictures and text into one PDF or Word document, with Office inputs supported on desktop.
 - **Edit while converting:** cut with a preview, split into pieces, resize, crop, rotate, join, change speed and
   volume, fade, add a watermark or subtitles, or aim for a file size.
 

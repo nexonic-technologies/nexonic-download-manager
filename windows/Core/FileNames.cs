@@ -49,17 +49,7 @@ public static class FileNames
         if (System.Text.RegularExpressions.Regex.IsMatch(v, "%[0-9A-Fa-f]{2}"))
             try
             {
-                var bytes = new List<byte>();
-                for (var i = 0; i < v.Length; i++)
-                {
-                    if (v[i] == '%' && i + 2 < v.Length && Uri.IsHexDigit(v[i + 1]) && Uri.IsHexDigit(v[i + 2]))
-                    {
-                        bytes.Add(Convert.ToByte(v.Substring(i + 1, 2), 16));
-                        i += 2;
-                    }
-                    else bytes.AddRange(Encoding.UTF8.GetBytes(v[i].ToString()));
-                }
-                v = StrictUtf8.GetString(bytes.ToArray());
+                v = StrictUtf8.GetString(PercentDecodedBytes(v));
             }
             catch (DecoderFallbackException) { }
         return v;
@@ -104,17 +94,23 @@ public static class FileNames
     static string Unescape(string s, string charset)
     {
         var enc = charset.Equals("ISO-8859-1", StringComparison.OrdinalIgnoreCase) ? Encoding.Latin1 : Encoding.UTF8;
-        var bytes = new List<byte>();
-        for (var i = 0; i < s.Length; i++)
+        return enc.GetString(PercentDecodedBytes(s));
+    }
+
+    static byte[] PercentDecodedBytes(string text)
+    {
+        var input = Encoding.UTF8.GetBytes(text);
+        var length = 0;
+        for (var i = 0; i < input.Length; i++)
         {
-            if (s[i] == '%' && i + 2 < s.Length && Uri.IsHexDigit(s[i + 1]) && Uri.IsHexDigit(s[i + 2]))
+            if (input[i] == '%' && i + 2 < input.Length && Uri.IsHexDigit((char)input[i + 1]) && Uri.IsHexDigit((char)input[i + 2]))
             {
-                bytes.Add(Convert.ToByte(s.Substring(i + 1, 2), 16));
+                input[length++] = (byte)((Uri.FromHex((char)input[i + 1]) << 4) | Uri.FromHex((char)input[i + 2]));
                 i += 2;
             }
-            else bytes.AddRange(Encoding.UTF8.GetBytes(s[i].ToString()));
+            else input[length++] = input[i];
         }
-        return enc.GetString(bytes.ToArray());
+        return input[..length];
     }
 
     public static string FromUrl(string url)

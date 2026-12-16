@@ -32,15 +32,17 @@ cosign verify-blob SHA256SUMS.txt \
 
 "Verified OK" means the list came from this repository's GitHub Actions and was not changed.
 
-## 3. Check the build provenance (strongest)
+## 3. Check the release attestation
 
-Every release file has a GitHub build attestation. With the [GitHub CLI](https://cli.github.com/):
+The release verification workflow attests the downloaded assets before publication. With the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-gh attestation verify NexonicDownloadManager-Mac.dmg --repo nexonic-technologies/nexonic-download-manager
+gh attestation verify NexonicDownloadManager-Mac.dmg \
+  --repo nexonic-technologies/nexonic-download-manager \
+  --signer-workflow nexonic-technologies/nexonic-download-manager/.github/workflows/verify-release.yml
 ```
 
-It shows the workflow, commit and run that produced the file.
+This identifies the workflow and run that verified the release asset. The binaries are built in separate jobs.
 
 ## What is in each release
 

@@ -36,7 +36,7 @@ class TransferTest {
             cookiesSeen.add(ex.requestHeaders.getFirst("Cookie"))
             val range = ex.requestHeaders.getFirst("Range")
             val ifRange = ex.requestHeaders.getFirst("If-Range")
-            ex.responseHeaders.add("ETag", etag)
+            if (etag.isNotEmpty()) ex.responseHeaders.add("ETag", etag)
             ex.responseHeaders.add("Content-Type", "application/octet-stream")
             var start = 0; var end = content.size - 1; var code = 200
             if (ranges && range != null && (ifRange == null || ifRange == etag)) {
@@ -61,6 +61,16 @@ class TransferTest {
                 }
             } catch (_: Exception) {
             }
+        }
+        server.createContext("/empty") { ex ->
+            if (ex.requestHeaders.getFirst("Range") != null) {
+                ex.responseHeaders.add("Content-Range", "bytes */0")
+                ex.sendResponseHeaders(416, -1)
+            } else {
+                ex.responseHeaders.add("Content-Length", "0")
+                ex.sendResponseHeaders(200, -1)
+            }
+            ex.close()
         }
         server.createContext("/missing") { ex -> ex.sendResponseHeaders(404, -1); ex.close() }
         server.createContext("/same") { ex -> ex.responseHeaders.add("Location", "/file.bin"); ex.sendResponseHeaders(302, -1); ex.close() }
@@ -100,6 +110,26 @@ class TransferTest {
         val r = run(DownloadRequest("$base/file.bin"), f)
         assertNull(r.error)
         assertTrue(r.state!!.segments.size >= 8)
+        assertArrayEquals(content, f.readBytes())
+    }
+
+    @Test fun downloadsAnEmptyFileAfterA416Probe() {
+        val f = File(dir, "empty")
+        val r = run(DownloadRequest("$base/empty"), f)
+        assertNull(r.error)
+        assertTrue(f.isFile)
+        assertEquals(0L, f.length())
+    }
+
+    @Test fun startsOverWhenTheFileHasNoValidator() {
+        etag = ""
+        val f = File(dir, "changed.bin")
+        val half = content.size / 2
+        f.writeBytes(ByteArray(half) { i -> (content[i].toInt() xor 0xff).toByte() })
+        val previous = TransferState(content.size.toLong(), true, null,
+            mutableListOf(Segment(0, 0, content.lastIndex.toLong(), half.toLong())))
+        val r = run(DownloadRequest("$base/file.bin"), f, initial = previous)
+        assertNull(r.error)
         assertArrayEquals(content, f.readBytes())
     }
 

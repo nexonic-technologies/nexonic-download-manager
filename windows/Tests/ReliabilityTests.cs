@@ -20,6 +20,7 @@ public class ReliabilityTests
         public Func<int, int> Answer;
         /// <summary>No ETag: a Last-Modified of "now" on every answer (servers that stamp each response).</summary>
         public bool StampEveryAnswer;
+        public bool OmitValidator;
         /// <summary>Extra header lines sent with every answer.</summary>
         public string Extra = "";
         public int Port { get; }
@@ -55,6 +56,11 @@ public class ReliabilityTests
                 string? range = null, line;
                 while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync()))
                     if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase)) range = line[6..].Trim();
+                if (range != null && content.Length == 0)
+                {
+                    await s.WriteAsync("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */0\r\nContent-Length: 0\r\n\r\n"u8.ToArray());
+                    continue;
+                }
                 var what = range == null ? 0 : Answer(Interlocked.Increment(ref ranged));
                 if (what == -1) return;
                 if (what > 0)
@@ -64,7 +70,7 @@ public class ReliabilityTests
                 }
                 long from = 0, to = content.Length - 1;
                 var head = new StringBuilder();
-                var version = StampEveryAnswer ? $"Last-Modified: {DateTime.UtcNow.AddSeconds(Interlocked.Increment(ref stamps)):R}\r\n" : "ETag: \"v1\"\r\n";
+                var version = OmitValidator ? "" : StampEveryAnswer ? $"Last-Modified: {DateTime.UtcNow.AddSeconds(Interlocked.Increment(ref stamps)):R}\r\n" : "ETag: \"v1\"\r\n";
                 if (range == null) head.Append($"HTTP/1.1 200 OK\r\nAccept-Ranges: bytes\r\n{version}{Extra}");
                 else
                 {
@@ -199,20 +205,38 @@ public class ReliabilityTests
         Assert.All(SegmentPlanner.Plan(10_000_000, 4), p => Assert.Equal(0, p.Durable));
     }
 
-    [Fact]
-    public async Task AServerThatStampsEveryAnswerStillResumes()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileWithoutAMatchingValidatorStartsOver(bool stampsEveryAnswer)
     {
-        var content = Pattern(2 * 1024 * 1024);
-        using var server = new Server(content, n => n == 1 ? 0 : n == 2 ? -2 : -1) { StampEveryAnswer = true };
-        var r = await Run(new Transfer(Record(server, "stamped.bin"), 1, new SpeedLimiter(), options: Quick));
+        var oldContent = Pattern(2 * 1024 * 1024);
+        using var original = new Server(oldContent, n => n == 1 ? 0 : n == 2 ? -2 : -1)
+            { StampEveryAnswer = stampsEveryAnswer, OmitValidator = !stampsEveryAnswer };
+        var r = await Run(new Transfer(Record(original, "changed.bin"), 1, new SpeedLimiter(), options: Quick));
         Assert.True(AutoRetry.Waiting(r));
-        Assert.NotNull(r.Validator);
-        server.Answer = _ => 0;
+        Assert.True(r.Segments.Sum(s => s.Written) > 0);
+        // Mark the saved bytes as durable so using them again would corrupt the resulting file.
+        foreach (var segment in r.Segments) segment.Durable = segment.Written;
+
+        var newContent = oldContent.Select(b => (byte)(b ^ 0xff)).ToArray();
+        using var replacement = new Server(newContent, _ => 0)
+            { StampEveryAnswer = stampsEveryAnswer, OmitValidator = !stampsEveryAnswer };
+        r.Url = $"http://127.0.0.1:{replacement.Port}/changed.bin";
+        if (stampsEveryAnswer) r.Validator = "Mon, 02 Nov 2026 10:00:00 GMT";
         r.Status = DownloadStatus.Queued;
         r = await Run(new Transfer(r, 1, new SpeedLimiter(), options: Quick));
         Assert.Equal(DownloadStatus.Finished, r.Status);
-        Assert.Null(r.Validator);  // the date said nothing about the file: kept on, decided by size alone
-        Assert.True(content.AsSpan().SequenceEqual(File.ReadAllBytes(r.SavedPath!)));
+        Assert.True(newContent.AsSpan().SequenceEqual(File.ReadAllBytes(r.SavedPath!)));
+    }
+
+    [Fact]
+    public async Task AnEmptyFileCanBeDownloadedWhenItsRangeProbeReturns416()
+    {
+        using var server = new Server([], _ => 0);
+        var r = await Run(new Transfer(Record(server, "empty.txt"), 1, new SpeedLimiter(), options: Quick));
+        Assert.Equal(DownloadStatus.Finished, r.Status);
+        Assert.Equal(0, new FileInfo(r.SavedPath!).Length);
     }
 
     [Fact]

@@ -102,12 +102,18 @@ object Http {
 
     /** Asks for the first byte to learn the size, whether ranges work, the file's version and its name. */
     fun probe(request: DownloadRequest): ProbeResult {
-        val conn = open(request, range = "bytes=0-0")
+        val initial = open(request, range = "bytes=0-0")
+        val conn = if (initial.responseCode == 416 &&
+            initial.getHeaderField("Content-Range")?.trim().equals("bytes */0", ignoreCase = true)
+        ) {
+            initial.disconnect()
+            open(request)
+        } else initial
         try {
             val code = conn.responseCode
+            val cr = conn.getHeaderField("Content-Range")
             if (code >= 400) throw HttpStatusException(code)
             val finalUrl = conn.url.toString()
-            val cr = conn.getHeaderField("Content-Range")
             val ranged = code == 206 && cr != null
             val size = if (ranged) Net.totalFromContentRange(cr) else conn.getHeaderField("Content-Length")?.toLongOrNull()
             val type = conn.contentType
@@ -311,7 +317,7 @@ class Transfer(
         }
         startTicker()
         val workers = state.segments.filter { !it.isComplete }
-        if (workers.isEmpty()) { finishIfDone(); return }
+        if (probe.size == 0L || workers.isEmpty()) { finishIfDone(); return }
         pool = Executors.newFixedThreadPool(SegmentPlanner.MAX_CONNECTIONS)
         workers.take(governor.allowedNow).forEach { launch(it) }
     }
@@ -347,11 +353,11 @@ class Transfer(
     }
 
     private fun runSegment(seg: Segment, g: Int) {
-        var out: RandomAccessFile? = null
         var attempts = 0
         val buf = ByteArray(64 * 1024)
         while (alive(g)) {
             var conn: HttpURLConnection? = null
+            var out: RandomAccessFile? = null
             var progressed = false
             try {
                 val (from, end, resumable, validator) = synchronized(lock) {
@@ -378,7 +384,6 @@ class Transfer(
                 var finished = false
                 // Each connection writes through its own handle, outside the shared lock, so connections never wait for
                 // each other (or for a flush of the whole file). Where to write is still decided under the lock.
-                out?.close()
                 val handle = RandomAccessFile(file, "rw").also { out = it }
                 while (alive(g)) {
                     val n = input.read(buf)
@@ -414,7 +419,7 @@ class Transfer(
                         if (known == null) state.size = seg.written
                     }
                 }
-                if (synchronized(lock) { seg.isComplete }) break
+                if (synchronized(lock) { seg.isComplete || state.size == 0L }) break
                 throw IOException("The connection closed early")
             } catch (e: Exception) {
                 if (!alive(g)) return
@@ -443,10 +448,10 @@ class Transfer(
                 if (attempts > maxRetries) { fail(AutoRetry.describe(e), temporary = AutoRetry.isTemporary(e)); return }
                 Thread.sleep(minOf(30_000L, 1000L shl minOf(attempts, 5)))
             } finally {
+                runCatching { out?.close() }
                 conn?.let { c -> synchronized(lock) { open.remove(c) }; c.disconnect() }
             }
         }
-        runCatching { out?.close() }
         if (!alive(g)) return
         synchronized(lock) { running.remove(seg.id) }
         splitAndLaunch()
@@ -469,7 +474,7 @@ class Transfer(
     }
 
     private fun finishIfDone() {
-        val complete = synchronized(lock) { running.isEmpty() && state.segments.all { it.isComplete } }
+        val complete = synchronized(lock) { running.isEmpty() && (state.size == 0L || state.segments.all { it.isComplete }) }
         if (!complete || stopped.get() || !done.compareAndSet(false, true)) return
         closeAll()
         Thread.interrupted()

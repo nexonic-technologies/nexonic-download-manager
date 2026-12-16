@@ -31,7 +31,10 @@ final class HardeningTests: XCTestCase {
         XCTAssertEqual(Network.validator(response(["ETag": "W/\"weak\"", "Last-Modified": "Mon, 02 Nov 2026 10:00:00 GMT"])),
                        "Mon, 02 Nov 2026 10:00:00 GMT")
         XCTAssertNil(Network.validator(response([:])))
-        XCTAssertTrue(Network.sameVersion(nil, "\"v2\""))  // lists saved before 0.6.2
+        XCTAssertFalse(Network.sameVersion(nil, "\"v2\""))
+        XCTAssertFalse(Network.sameVersion("\"v2\"", nil))
+        XCTAssertFalse(Network.sameVersion(nil, nil))
+        XCTAssertTrue(Network.sameVersion("\"v2\"", "\"v2\""))
         XCTAssertFalse(Network.sameVersion("\"v1\"", "\"v2\""))
     }
 

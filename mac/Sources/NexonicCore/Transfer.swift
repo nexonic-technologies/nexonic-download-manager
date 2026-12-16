@@ -152,7 +152,11 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         record.retryAt = nil
         notify(force: true)
         // The probe is stopped as soon as the headers arrive, so a server that ignores ranges does not send the file.
-        let task = session.dataTask(with: request(range: "bytes=0-0"))
+        launchProbe(range: "bytes=0-0")
+    }
+
+    private func launchProbe(range: String?) {
+        let task = session.dataTask(with: request(range: range))
         probeTask = task.taskIdentifier
         task.resume()
     }
@@ -175,7 +179,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
            let total = cr.split(separator: "/").last, let n = Int64(total) {
             size = n
             ranges = true
-        } else if response.expectedContentLength > 0 {
+        } else if response.expectedContentLength >= 0 {
             size = response.expectedContentLength
         }
         if let name = FileNames.fromContentDisposition(response.value(forHTTPHeaderField: "Content-Disposition")),
@@ -235,6 +239,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
                               bytes: total - record.segments.reduce(0) { $0 + $1.written })
         }
         notify(force: true)
+        if size == 0 { finishIfDone(); return }
         for seg in record.segments.filter({ !$0.isComplete }).prefix(governor.allowed) { launch(seg.id) }
         startPacer()
         finishIfDone()
@@ -373,7 +378,13 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         if dataTask.taskIdentifier == probeTask {
             probeTask = nil
             completionHandler(.cancel)
-            probed(response as? HTTPURLResponse, error: nil)
+            if let http = response as? HTTPURLResponse, http.statusCode == 416,
+               http.value(forHTTPHeaderField: "Content-Range")?.trimmingCharacters(in: .whitespaces).lowercased() == "bytes */0",
+               dataTask.originalRequest?.value(forHTTPHeaderField: "Range") != nil, !stopping {
+                launchProbe(range: nil)
+            } else {
+                probed(response as? HTTPURLResponse, error: nil)
+            }
             return
         }
         let http = response as? HTTPURLResponse
@@ -471,7 +482,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             record.segments[i] = seg
             record.size = seg.written
         }
-        if record.segments[i].isComplete {
+        if record.segments[i].isComplete || record.size == 0 {
             splitAndLaunch()
             finishIfDone()
             return
@@ -502,7 +513,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     private func finishIfDone() {
         guard !stopping, running.isEmpty, record.status == .downloading,
-              !record.segments.isEmpty, record.segments.allSatisfy(\.isComplete) else { return }
+              record.size == 0 || (!record.segments.isEmpty && record.segments.allSatisfy(\.isComplete)) else { return }
         if let work = record.workFile { finishSingleFile(URL(fileURLWithPath: work)) } else { joinParts() }
     }
 
@@ -670,8 +681,8 @@ public enum Network {
         return nil
     }
 
-    /// True unless both versions are known and differ (older lists have none: the size decides, as before).
-    public static func sameVersion(_ saved: String?, _ now: String?) -> Bool { saved == nil || now == nil || saved == now }
+    /// A saved partial file can be reused only when both responses identify the same version.
+    public static func sameVersion(_ saved: String?, _ now: String?) -> Bool { saved?.isEmpty == false && saved == now }
 
     /// A 206 answer must start where we asked and belong to a file of the expected size ("bytes 5-9/10").
     public static func rangeMatches(_ header: String?, from: Int64, size: Int64?) -> Bool {

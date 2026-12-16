@@ -351,7 +351,7 @@ object Net {
         else -> null
     }
 
-    fun sameVersion(saved: String?, now: String?): Boolean = saved == null || now == null || saved == now
+    fun sameVersion(saved: String?, now: String?): Boolean = !saved.isNullOrEmpty() && saved == now
 
     private val contentRange = Regex("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)")
 
