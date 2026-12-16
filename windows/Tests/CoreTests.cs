@@ -49,6 +49,8 @@ public class CoreTests
         // Real Latin-1 names and a lone '%' stay as they are.
         Assert.Equal("résumé.pdf", FileNames.FromContentDisposition("attachment; filename=\"résumé.pdf\""));
         Assert.Equal("100% done.txt", FileNames.FromContentDisposition("attachment; filename=\"100% done.txt\""));
+        Assert.Equal("trip😀 photos.zip", FileNames.FromContentDisposition("attachment; filename=\"trip😀%20photos.zip\""));
+        Assert.Equal("trip😀 photos.zip", FileNames.FromContentDisposition("attachment; filename*=UTF-8''trip😀%20photos.zip"));
         Assert.Equal("My File.zip", FileNames.FromUrl("https://example.com/files/My%20File.zip?x=1"));
         Assert.Equal("_.._etc_passwd", FileNames.Sanitize("../../etc/passwd"));
         Assert.Equal("_CON.txt", FileNames.Sanitize("CON.txt"));

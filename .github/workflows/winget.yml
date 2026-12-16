@@ -1,21 +1,26 @@
 # Sends each published release to the Windows Package Manager (winget) as a pull request to microsoft/winget-pkgs,
-# so `winget upgrade` offers it. Runs after the Release workflow succeeds (a release published by the Release
-# workflow's own token would not start other workflows), or by hand for a given tag.
+# so `winget upgrade` offers it. Release verification calls this after publication. It can also run manually.
 # Needs the secret WINGET_TOKEN: a classic token with the public_repo scope, and a fork of microsoft/winget-pkgs
 # under the same account. Without the secret this does nothing.
 name: Winget
 
 on:
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      WINGET_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag, for example v0.18.1
         required: true
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: winget
@@ -23,7 +28,6 @@ concurrency:
 
 jobs:
   winget:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -32,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
-          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
+          TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail

@@ -116,7 +116,10 @@ class RulesTest {
         assertEquals(12345L, Net.totalFromContentRange("bytes 0-0/12345"))
         assertEquals("\"abc\"", Net.validator("\"abc\"", "Mon"))
         assertEquals("Mon", Net.validator("W/\"weak\"", "Mon"))
-        assertTrue(Net.sameVersion(null, "x"))
+        assertFalse(Net.sameVersion(null, "x"))
+        assertFalse(Net.sameVersion("x", null))
+        assertFalse(Net.sameVersion(null, null))
+        assertTrue(Net.sameVersion("x", "x"))
         assertFalse(Net.sameVersion("x", "y"))
     }
 

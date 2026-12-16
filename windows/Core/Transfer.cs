@@ -177,9 +177,6 @@ public sealed class Transfer : IDownloader
         string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar),
             OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A Last-Modified date (an ETag is quoted).</summary>
-    static bool IsDate(string? validator) => !string.IsNullOrEmpty(validator) && !validator.StartsWith('"') && !validator.StartsWith("W/");
-
     bool HasProgress()
     {
         lock (Record.Segments) return Record.Segments.Any(s => s.Written > 0);
@@ -201,6 +198,17 @@ public sealed class Transfer : IDownloader
     async Task ProbeAsync(CancellationToken ct)
     {
         using var res = await SendAsync("bytes=0-0", ct); // headers only; the body is never read
+        if (Network.IsEmptyRange(res))
+        {
+            using var full = await SendAsync(null, ct);
+            ProcessProbe(full);
+            return;
+        }
+        ProcessProbe(res);
+    }
+
+    void ProcessProbe(HttpResponseMessage res)
+    {
         var code = (int)res.StatusCode;
         if (code == 401) throw new InvalidOperationException("The server asks for a user name and password (use Properties → Login)");
         if (code == 407) throw new InvalidOperationException("The proxy asks for a user name and password (Options → Connection)");
@@ -213,29 +221,16 @@ public sealed class Transfer : IDownloader
             size = total;
             ranges = true;
         }
-        else if (res.Content.Headers.ContentLength is > 0 and var len) size = len;
+        else if (res.Content.Headers.ContentLength is >= 0 and var len) size = len;
 
         var validator = Network.Validator(res);
         // The raw header: the typed one is dropped when a server puts non-ASCII letters in it.
         var cd = res.Content.Headers.NonValidated.TryGetValues("Content-Disposition", out var cdv) ? string.Join(", ", cdv) : null;
         if (FileNames.FromContentDisposition(cd) is { } name && Record.FileName == FileNames.FromUrl(Record.Url)) Record.FileName = name;
 
-        // Resume only into the same file: same size and, when the server names its version, the same ETag/Last-Modified.
-        var sameVersion = Network.SameVersion(Record.Validator, validator);
-        if (!sameVersion && Record.Segments.Count > 0 && ranges && size == Record.Size && IsDate(Record.Validator) && IsDate(validator))
-        {
-            // Some servers stamp every answer with the current time as Last-Modified. Ask once more a moment later: if
-            // the date moved again, it says nothing about the file, so only the size decides (and If-Range isn't used).
-            await Task.Delay(1100, ct);
-            using var again = await SendAsync("bytes=0-0", ct);
-            if (Network.Validator(again) is { } later && IsDate(later) && later != validator)
-            {
-                sameVersion = true;
-                validator = null;
-                Record.Validator = null;
-            }
-        }
-        var canResume = Record.Segments.Count > 0 && ranges && Record.AcceptsRanges && size == Record.Size && sameVersion;
+        // A matching size alone cannot identify a file that changed between transfers.
+        var canResume = Record.Segments.Count > 0 && ranges && Record.AcceptsRanges && size == Record.Size
+            && Network.SameVersion(Record.Validator, validator);
         if (canResume && SingleFile && !File.Exists(Record.WorkFile)) canResume = false;  // the .nxpart file was deleted
         if (canResume && !SingleFile && !Directory.Exists(PartsFolder)) canResume = false;
         if (canResume && SingleFile)
@@ -312,6 +307,7 @@ public sealed class Transfer : IDownloader
         using var durability = new Durability(this);
         while (true)
         {
+            if (Record.Size == 0 && running.Count == 0) return;
             var now = DateTime.UtcNow;
             governor.Tick(now, running.Count);
             durability.Tick();
@@ -780,8 +776,13 @@ public static class Network
         return null;
     }
 
-    /// <summary>True unless both versions are known and differ (older lists have none: size decides as before).</summary>
-    public static bool SameVersion(string? saved, string? now) => saved == null || now == null || saved == now;
+    /// <summary>A saved partial file can be reused only when both responses identify the same version.</summary>
+    public static bool SameVersion(string? saved, string? now) => !string.IsNullOrEmpty(saved) && saved == now;
+
+    public static bool IsEmptyRange(HttpResponseMessage res) =>
+        res.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable &&
+        res.Content.Headers.ContentRange is { HasRange: false, Length: 0 } range &&
+        range.Unit.Equals("bytes", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The If-Range value: the server then answers 200 with the whole file if it changed, never a wrong part.</summary>
     public static string? IfRange(string? validator) => string.IsNullOrEmpty(validator) ? null : validator;

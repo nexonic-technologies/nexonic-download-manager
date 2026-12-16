@@ -26,11 +26,29 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$(tr -d '[:space:]' < VERSION)"
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "$tag already exists; nothing to do"
-            exit 0
+          repo="$GITHUB_REPOSITORY"
+          existing=$(git ls-remote origin "refs/tags/$tag")
+          if [ -z "$existing" ]; then
+            gh api "repos/$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
           fi
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          gh workflow run release.yml --ref "$tag"
-          gh workflow run android-release.yml --ref "$tag" -f tag="$tag"
-          echo "Tagged $tag at $GITHUB_SHA and started the release workflows"
+          tagged_sha=$(gh api "repos/$repo/commits/$tag" --jq .sha)
+          [ "$tagged_sha" = "$GITHUB_SHA" ] || { echo "::error::$tag points to a different commit"; exit 1; }
+
+          # Read the release list before retrying so published artifacts are never rebuilt here.
+          published=$(gh api --paginate "repos/$repo/releases" --jq ".[] | select(.tag_name == \"$tag\" and .draft == false) | .tag_name")
+          [ -z "$published" ] || { echo "$tag is already published"; exit 0; }
+
+          for workflow in release.yml android-release.yml; do
+            latest=$(gh run list --workflow "$workflow" --branch "$tag" --commit "$tagged_sha" --limit 1 \
+              --json databaseId,status,conclusion --jq '.[] | [.databaseId, .status, .conclusion] | @tsv')
+            if [ -z "$latest" ]; then
+              args=()
+              if [ "$workflow" = android-release.yml ]; then args=(-f "tag=$tag"); fi
+              gh workflow run "$workflow" --ref "$tag" "${args[@]}"
+            else
+              IFS=$'\t' read -r run_id status conclusion <<< "$latest"
+              if [ "$status" = completed ] && [ "$conclusion" != success ]; then
+                gh run rerun "$run_id" --failed
+              fi
+            fi
+          done

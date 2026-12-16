@@ -1,3 +1,11 @@
+## 0.43.4
+
+- Windows, Linux, Mac and Android restart a partial HTTP download when the server cannot confirm the saved file version, and accept empty files from servers that reject a byte-range probe.
+- The browser extension waits for Nexonic to accept a handoff before canceling the browser download. A failed handoff lets the browser continue.
+- Windows and Linux preserve file names containing both Unicode characters and percent escapes.
+- Android closes transfer files on pause, retry and error.
+- Release verification checks the full platform inventory before publication, and winget submission starts after the verified release is public.
+
 ## 0.43.3
 
 - **File names in other languages come out right.** Some sites send a file's name in a way the app misread, so names

@@ -13,7 +13,7 @@ SRC = ROOT / "extension"
 OUT = ROOT / "build"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 FIREFOX_ID = "{dec29d70-4c6f-43f7-aacd-af2ae04cd4c2}"
-SKIP = {"helpers.test.js", "helpers.fuzz.test.js", "store.test.js", "package.json", "package-lock.json", "node_modules"}
+SKIP = {"background.test.js", "helpers.test.js", "helpers.fuzz.test.js", "store.test.js", "package.json", "package-lock.json", "node_modules"}
 
 
 def copy(dest: Path):

@@ -30,10 +30,11 @@ public static class AddProbe
             }, HttpCompletionOption.ResponseHeadersRead, ct);
             var name = res.Content.Headers.NonValidated.TryGetValues("Content-Disposition", out var cdv)
                 ? FileNames.FromContentDisposition(string.Join(", ", cdv)) : null;
+            if (Network.IsEmptyRange(res)) return new Result(0, false, name);
             if (res.StatusCode == HttpStatusCode.PartialContent && res.Content.Headers.ContentRange?.Length is long total)
-                return new Result(total, true, name);
+                return new Result(total, Network.Validator(res) != null, name);
             if (res.StatusCode == HttpStatusCode.OK)  // the whole file for a range request: this server can't continue
-                return new Result(res.Content.Headers.ContentLength is > 0 and var n ? n : null, false, name);
+                return new Result(res.Content.Headers.ContentLength is >= 0 and var n ? n : null, false, name);
             return new Result(null, null, null);
         }
         catch { return new Result(null, null, null); }

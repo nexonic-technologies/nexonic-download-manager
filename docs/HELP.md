@@ -21,7 +21,7 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 **Add a download.** Click Add URL (⌘N), paste one or more links and press Start Download. Links you copy are offered automatically when the Add window opens.
 
-**Pause and resume.** Select a download and press Stop or Resume. Downloads continue where they stopped, even after you quit the app or restart the Mac.
+**Pause and resume.** Select a download and press Stop or Resume. HTTP downloads continue where they stopped when the server supports ranges and identifies the same file version. If the version changed or cannot be confirmed, the download starts again.
 
 **Find your files.** Finished files are saved in the folder chosen in the Add window (your Downloads folder by default). Double-click a download to open it, or right-click and choose Show in Finder.
 

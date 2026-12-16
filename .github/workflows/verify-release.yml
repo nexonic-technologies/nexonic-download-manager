@@ -2,7 +2,7 @@ name: Release verification
 # Verifies a release before anyone can download it, then publishes it. The Release workflow leaves the release as a
 # draft and starts this one; it waits until every file is attached, then:
 #   1. computes SHA256SUMS.txt and checks it against the digests in latest.json (what the apps' updaters trust),
-#   2. makes GitHub build attestations for every file and signs SHA256SUMS.txt with Sigstore (keyless),
+#   2. attests the release files and signs SHA256SUMS.txt with Sigstore (keyless),
 #   3. makes the software bill of materials (sbom.spdx.json),
 #   4. checks all of that (attestations, signature, SBOM) and attaches it,
 #   5. publishes the release as the latest only if every step passed. Any failure leaves it a draft (fail closed).
@@ -33,6 +33,8 @@ jobs:
       attestations: write
       actions: read
     runs-on: ubuntu-latest
+    outputs:
+      published_tag: ${{ steps.publish.outputs.tag }}
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
@@ -43,7 +45,10 @@ jobs:
         NexonicDownloadManager-Linux-x86_64.AppImage NexonicDownloadManager-Linux-aarch64.AppImage
         NexonicExtension-Chrome.zip NexonicAddon-Firefox.xpi
         NexonicDownloadManager-Android.apk NexonicDownloadManager-Android-32bit.apk
-        Android-GPL-Sources.tar.gz latest.json
+        Android-GPL-Sources.tar.gz Android-Torrent-Sources.tar.gz
+        NexonicDownloadManager-iOS-unsigned.ipa
+        NexonicDownloadManager-Linux-x86_64.AppImage.zsync NexonicDownloadManager-Linux-aarch64.AppImage.zsync
+        SHA256SUMS-linux-x64.txt SHA256SUMS-linux-arm64.txt latest.json
     steps:
       - name: Pick the release and wait until every file is attached
         id: pick
@@ -55,6 +60,8 @@ jobs:
           R="$GITHUB_REPOSITORY"
           tag="$INPUT_TAG"
           [ -n "$tag" ] || tag=$(gh release list --repo "$R" --limit 1 --json tagName -q '.[0].tagName')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected a release tag"; exit 1; }
+          version=${tag#v}
           draft=$(gh release view "$tag" --repo "$R" --json isDraft -q .isDraft)
           assets=$(gh release view "$tag" --repo "$R" --json assets -q '.assets[].name')
           if [ "$draft" = false ] && echo "$assets" | grep -qx 'SHA256SUMS.txt.sigstore.json' && [ -z "$INPUT_TAG" ]; then
@@ -67,18 +74,44 @@ jobs:
               echo "Draft $tag is less than 3 hours old"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
             fi
           fi
-          # The Release run's other jobs (the unsigned iPhone app among them) attach files too: wait for them to end.
-          if [ -n "$INPUT_RUN" ]; then
-            for i in $(seq 1 90); do
-              open=$(gh run view "$INPUT_RUN" --repo "$R" --json jobs -q '[.jobs[] | select(.status != "completed")] | length')
-              [ "$open" = 0 ] && break
-              echo "Waiting for $open Release job(s) to finish"; sleep 30
+          if [ "$draft" = true ]; then
+            sha=$(gh api "repos/$R/commits/$tag" --jq .sha)
+            for workflow in release.yml android-release.yml; do
+              run=""
+              if [ "$workflow" = release.yml ]; then run="$INPUT_RUN"; fi
+              if [ -z "$run" ]; then
+                run=$(gh run list --repo "$R" --workflow "$workflow" --branch "$tag" --commit "$sha" --limit 1 \
+                  --json databaseId --jq '.[0].databaseId // empty')
+              fi
+              if [ -z "$run" ]; then
+                if [ -z "$INPUT_TAG" ]; then echo "No $workflow run yet"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+                echo "::error::No $workflow run for $tag"; exit 1
+              fi
+              run_ref=$(gh api "repos/$R/actions/runs/$run" --jq '[(.path | split("@")[0]), .head_branch, .head_sha] | @tsv')
+              [ "$run_ref" = ".github/workflows/$workflow"$'\t'"$tag"$'\t'"$sha" ] || {
+                echo "::error::Run $run belongs to a different workflow, ref or commit"; exit 1;
+              }
+              if [ -z "$INPUT_TAG" ]; then
+                conclusion=$(gh run view "$run" --repo "$R" --json conclusion --jq .conclusion)
+                if [ "$conclusion" != success ]; then echo "$workflow is not successful yet"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+              else
+                for i in $(seq 1 90); do
+                  status=$(gh run view "$run" --repo "$R" --json status,conclusion --jq '[.status, .conclusion] | @tsv')
+                  [[ "$status" = completed$'\t'* ]] && break
+                  sleep 30
+                done
+                [ "$status" = completed$'\t'success ] || {
+                  echo "::error::$workflow run $run did not succeed"; exit 1;
+                }
+              fi
             done
           fi
-          for i in $(seq 1 120); do
+          packages="nexonic-download-manager_${version}_amd64.deb nexonic-download-manager_${version}_arm64.deb"
+          packages="$packages nexonic-download-manager-$version-1.x86_64.rpm nexonic-download-manager-$version-1.aarch64.rpm"
+          for i in $(seq 1 10); do
             assets=$(gh release view "$tag" --repo "$R" --json assets -q '.assets[] | select(.state == "uploaded" and .size > 0) | .name')
             missing=""
-            for f in $REQUIRED; do echo "$assets" | grep -qx "$f" || missing="$missing $f"; done
+            for f in $REQUIRED $packages; do echo "$assets" | grep -Fxq "$f" || missing="$missing $f"; done
             [ -z "$missing" ] && break
             if [ -z "$INPUT_TAG" ]; then echo "Not complete yet:$missing"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
             echo "Waiting for:$missing"; sleep 30
@@ -161,5 +194,40 @@ jobs:
             -p SHA256SUMS.txt -p SHA256SUMS.txt.sigstore.json -p sbom.spdx.json
           cmp back/SHA256SUMS.txt SHA256SUMS.txt && cmp back/SHA256SUMS.txt.sigstore.json SHA256SUMS.txt.sigstore.json && cmp back/sbom.spdx.json sbom.spdx.json
       - name: Publish the verified release
+        id: publish
         if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.draft == 'true'
-        run: gh release edit "${{ steps.pick.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  winget:
+    needs: verify
+    if: needs.verify.outputs.published_tag != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ needs.verify.outputs.published_tag }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+  package-manifests:
+    needs: verify
+    if: needs.verify.outputs.published_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check Homebrew, Scoop and winget manifests against the published release
+        env:
+          TAG: ${{ needs.verify.outputs.published_tag }}
+        run: |
+          python3 scripts/package-manifests.py "${TAG#v}"
+          if ! git diff --quiet -- Casks bucket packaging/winget; then
+            echo "::warning::Package manifests need a follow-up pull request for $TAG"
+            git diff --stat -- Casks bucket packaging/winget
+          fi

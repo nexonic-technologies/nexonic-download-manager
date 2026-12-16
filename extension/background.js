@@ -49,19 +49,21 @@ async function send(url, extra = {}) {
   if (!isWebLink(url)) return false;  // nothing else is ever sent to the app (or gets cookies looked up)
   const cookies = await cookiesFor(url);
   const message = { type: "download", url, cookies, userAgent: navigator.userAgent, ...extra };
+  let timeout;
+  let reply;
   try {
-    // A helper that doesn't answer within a few seconds counts as unreachable, so the browser keeps the download.
-    const reply = await Promise.race([
+    reply = await Promise.race([
       chrome.runtime.sendNativeMessage(HOST, message),
-      new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+      new Promise((resolve) => { timeout = setTimeout(() => resolve(null), 8000); }),
     ]);
-    const ok = !!(reply && reply.ok);
-    await showStatus(ok);
-    return ok;
   } catch (_) {
-    await showStatus(false);
-    return false;
+    // The native helper is unavailable.
+  } finally {
+    clearTimeout(timeout);
   }
+  const ok = !!reply?.ok;
+  void showStatus(ok).catch(() => {});
+  return ok;
 }
 
 /** The toolbar button shows "!" and says what to do while the app can't be reached. */
@@ -73,7 +75,8 @@ async function showStatus(ok) {
 
 // ---- Browser downloads go to the app ----
 
-const handedOver = new Map(); // link -> time, so one click is never sent to the app twice
+const pendingHandoffs = new Map(); // link -> outstanding acknowledgement
+const handedOver = new Map(); // link -> time the app accepted it
 
 chrome.downloads.onCreated.addListener(async (item) => {
   if (await bypassed(item)) return;
@@ -87,17 +90,23 @@ chrome.downloads.onCreated.addListener(async (item) => {
   const key = downloadKey(url);
   const now = Date.now();
   for (const [u, t] of handedOver) if (now - t > 10000) handedOver.delete(u);
-  if (handedOver.has(key)) {
-    // The same link a moment ago (a redirect or a double click): the app already has it.
-    await chrome.downloads.cancel(item.id).catch(() => {});
-    await chrome.downloads.erase({ id: item.id }).catch(() => {});
-    return;
+  let ok = handedOver.has(key);
+  if (!ok) {
+    let pending = pendingHandoffs.get(key);
+    if (!pending) {
+      const name = item.filename ? item.filename.split(/[\\/]/).pop() : undefined;
+      const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize > 0 ? item.fileSize : undefined;
+      pending = send(url, { referrer: item.referrer || "", fileName: name, size, browser: true })
+        .catch(() => false)
+        .then((accepted) => {
+          if (accepted) handedOver.set(key, Date.now());
+          pendingHandoffs.delete(key);
+          return accepted;
+        });
+      pendingHandoffs.set(key, pending);
+    }
+    ok = await pending;
   }
-  handedOver.set(key, now);
-  const name = item.filename ? item.filename.split(/[\\/]/).pop() : undefined;
-  const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize > 0 ? item.fileSize : undefined;
-  const ok = await send(url, { referrer: item.referrer || "", fileName: name, size, browser: true });
-  if (!ok) handedOver.delete(key);
   if (ok) {
     await chrome.downloads.cancel(item.id).catch(() => {});
     await chrome.downloads.erase({ id: item.id }).catch(() => {});

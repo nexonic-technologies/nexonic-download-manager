@@ -17,10 +17,10 @@ installs with the regular setup; Homebrew installs the .dmg's app into Applicati
 1. Publish the release (its files and `latest.json` must be on GitHub).
 2. Run `python3 scripts/package-manifests.py <version>` and commit the changed files in a pull request.
 3. winget: after the first version is accepted, the `Winget` workflow opens the pull request to microsoft/winget-pkgs
-   by itself when a release is published (it needs the secret `WINGET_TOKEN`, a classic token with the `public_repo`
+   by itself after Release verification publishes the release (it needs the secret `WINGET_TOKEN`, a classic token with the `public_repo`
    scope, and a fork of microsoft/winget-pkgs under the owner's account). The first version is submitted by hand from
    `packaging/winget/`.
-   Homebrew and Scoop read their files straight from this repository, so merging that pull request updates them.
+   Homebrew and Scoop read their files straight from this repository, so merging the package-manifest pull request updates them. The verification run warns if these files still need refreshing.
 
 Microsoft reviews every winget pull request; Scoop and Homebrew change only when the files here change.
 

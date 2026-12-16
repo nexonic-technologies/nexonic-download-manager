@@ -264,7 +264,10 @@ public class HardeningTests
         Assert.False(Network.RangeMatches(new ContentRangeHeaderValue(0, 4, 10), 5, 10));  // wrong part
         Assert.False(Network.RangeMatches(new ContentRangeHeaderValue(5, 9, 99), 5, 10));  // another file
         Assert.False(Network.RangeMatches(null, 5, 10));
-        Assert.True(Network.SameVersion(null, "\"x\""));
+        Assert.False(Network.SameVersion(null, "\"x\""));
+        Assert.False(Network.SameVersion("\"x\"", null));
+        Assert.False(Network.SameVersion(null, null));
+        Assert.True(Network.SameVersion("\"x\"", "\"x\""));
         Assert.False(Network.SameVersion("\"a\"", "\"b\""));
         var creds = Network.CredentialsFor(origin, new NetworkCredential("u", "p"));
         Assert.NotNull(creds.GetCredential(new Uri("https://files.example.com/x"), "Basic"));
