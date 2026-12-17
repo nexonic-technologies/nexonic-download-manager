@@ -210,7 +210,9 @@ public enum Shrink {
             }
         }
 
-        let xref = (Array(written.keys) + Array(pdf.packed.keys) + [0]).max()! + 1
+        let highest = (Array(written.keys) + Array(pdf.packed.keys) + [0]).max()!
+        guard highest < PdfFile.maxObject else { throw ShrinkError("This PDF can't be made smaller: it numbers its parts past 8 million") }
+        let xref = highest + 1
         let size = xref + 1
         let xrefOffset = out.count
         var rows = [UInt8](repeating: 0, count: size * 7)

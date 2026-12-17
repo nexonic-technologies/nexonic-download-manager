@@ -186,6 +186,8 @@ object Shrink {
             }
         }
         val xref = ((written.keys + pdf.packed.keys).maxOrNull() ?: 0) + 1
+        // The table has seven bytes per object number up to the highest: a hostile number would need more memory than a phone has.
+        if (xref > 8_000_000 || xref < 1) throw PdfFormatException("This PDF numbers its parts past 8 million")
         val size = xref + 1
         val xrefOffset = out.size()
         val rows = ByteArray(size * 7)
