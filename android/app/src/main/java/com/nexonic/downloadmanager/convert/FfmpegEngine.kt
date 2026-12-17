@@ -23,7 +23,7 @@ object FfmpegEngine {
 
     fun parseInfo(text: String): Info {
         val d = Regex("""Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)""").find(text)
-        val duration = d?.let { it.groupValues[1].toInt() * 3600 + it.groupValues[2].toInt() * 60 + it.groupValues[3].toDouble() }
+        val duration = d?.let { m -> m.groupValues[1].toLongOrNull()?.let { h -> h * 3600.0 + m.groupValues[2].toInt() * 60 + m.groupValues[3].toDouble() } }
         val v = Regex("""Stream #\S+.*?: Video: ([A-Za-z0-9_]+)[^\n]*?, (\d{1,5})x(\d{1,5})""").find(text)
         val a = Regex("""Stream #\S+.*?: Audio: ([A-Za-z0-9_]+)""").find(text)
         return Info(duration, v?.groupValues?.get(1), a?.groupValues?.get(1), v?.groupValues?.get(2)?.toInt() ?: 0, v?.groupValues?.get(3)?.toInt() ?: 0)

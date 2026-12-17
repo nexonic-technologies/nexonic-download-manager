@@ -106,6 +106,10 @@
         <receiver
             android:name=".service.ScheduleReceiver"
             android:exported="false" />
+        <!-- The widget's Pause all button (only its own PendingIntent reaches it). -->
+        <receiver
+            android:name=".service.WidgetPauseReceiver"
+            android:exported="false" />
         <!-- Home-screen widget (added in 0.32.0). -->
         <receiver
             android:name=".service.NexonicWidget"

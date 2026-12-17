@@ -263,10 +263,11 @@ public static class Converter
             int from, to;
             if (m.Success)
             {
-                from = m.Groups[1].Value.Length > 0 ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 1;
-                to = m.Groups[2].Value.Length > 0 ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : count;
+                // A number too big for a page is past the end (int.Parse would throw a different error).
+                from = m.Groups[1].Value.Length == 0 ? 1 : int.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out var f) ? f : int.MaxValue;
+                to = m.Groups[2].Value.Length == 0 ? count : int.TryParse(m.Groups[2].Value, CultureInfo.InvariantCulture, out var t) ? t : int.MaxValue;
             }
-            else if (int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var one)) from = to = one;
+            else if (part.All(char.IsAsciiDigit)) from = to = int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var one) ? one : int.MaxValue;
             else throw new ConvertException($"“{part}” is not a page number or a range like 2-5");
             if (from < 1 || to > count || from > to) throw new ConvertException($"Pages {part}: this PDF has {count} pages");
             for (var p = from; p <= to; p++) if (!pages.Contains(p)) pages.Add(p);
@@ -305,19 +306,29 @@ public static class Converter
         }
         return cues.OrderBy(c => c.Start).ToList();
 
+        // A time too big to be real (hours with many digits) is skipped instead of failing the whole file.
         static TimeSpan? SrtTime(string s)
         {
             var p = s.Replace(',', '.').Split(':');
-            var h = p.Length == 3 ? int.Parse(p[0], CultureInfo.InvariantCulture) : 0;
-            var m = int.Parse(p[^2], CultureInfo.InvariantCulture);
-            return double.TryParse(p[^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var sec) ? new TimeSpan(h, m, 0) + TimeSpan.FromSeconds(sec) : null;
+            var h = 0;
+            if (p.Length == 3 && !int.TryParse(p[0], CultureInfo.InvariantCulture, out h)) return null;
+            if (!int.TryParse(p[^2], CultureInfo.InvariantCulture, out var m)) return null;
+            return double.TryParse(p[^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var sec) ? Clock(h, m, sec) : null;
         }
         static TimeSpan? AssTime(string s)
         {
             var m = Regex.Match(s.Trim(), @"^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$");
-            return m.Success ? new TimeSpan(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), 0)
-                               + TimeSpan.FromSeconds(double.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture)) : null;
+            return m.Success && int.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out var h)
+                   ? Clock(h, int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture))
+                   : null;
         }
+    }
+
+    /// <summary>Hours, minutes and seconds as a time, or null past ten thousand hours (a broken file, not a real time).</summary>
+    static TimeSpan? Clock(long hours, long minutes, double seconds)
+    {
+        var total = hours * 3600.0 + minutes * 60.0 + seconds;
+        return double.IsFinite(total) && total >= 0 && total < 36_000_000 ? TimeSpan.FromSeconds(total) : null;
     }
 
     // ---- ffmpeg ----
@@ -383,10 +394,8 @@ public static class Converter
     {
         TimeSpan? duration = null;
         var d = Regex.Match(ffmpegOutput, @"Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)");
-        if (d.Success)
-            duration = TimeSpan.FromHours(int.Parse(d.Groups[1].Value, CultureInfo.InvariantCulture))
-                       + TimeSpan.FromMinutes(int.Parse(d.Groups[2].Value, CultureInfo.InvariantCulture))
-                       + TimeSpan.FromSeconds(double.Parse(d.Groups[3].Value, CultureInfo.InvariantCulture));
+        if (d.Success && long.TryParse(d.Groups[1].Value, CultureInfo.InvariantCulture, out var hours))
+            duration = Clock(hours, int.Parse(d.Groups[2].Value, CultureInfo.InvariantCulture), double.Parse(d.Groups[3].Value, CultureInfo.InvariantCulture));
         var v = Regex.Match(ffmpegOutput, @"Stream #\S+.*?: Video: ([A-Za-z0-9_]+)[^\n]*?, (\d{1,5})x(\d{1,5})");
         var a = Regex.Match(ffmpegOutput, @"Stream #\S+.*?: Audio: ([A-Za-z0-9_]+)");
         return new MediaInfo(duration, v.Success ? v.Groups[1].Value : null, a.Success ? a.Groups[1].Value : null,
@@ -1170,10 +1179,11 @@ public static class Converter
         double seconds = 0;
         foreach (var p in parts)
         {
-            if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || n < 0) return null;
+            // "NaN" and "Infinity" read as numbers too; neither is a time.
+            if (!double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || n < 0 || !double.IsFinite(n)) return null;
             seconds = seconds * 60 + n;
         }
-        return TimeSpan.FromSeconds(seconds);
+        return Clock(0, 0, seconds);
     }
 
     /// <summary>Times from "1:30, 5:00 10:15" (in order, each once); an unreadable one is an error.</summary>
@@ -1365,9 +1375,9 @@ public sealed class ConverterQueue
         }
         catch (OperationCanceledException) { job.State = ConvertState.Cancelled; }
         catch (ConvertException e) { job.State = ConvertState.Failed; job.Error = e.Message; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException
-                                      or System.ComponentModel.Win32Exception)
+        catch (Exception e)
         {
+            // Any other error (an unreadable file, a bug) fails the job instead of leaving it "running" for ever.
             job.State = ConvertState.Failed;
             job.Error = e.Message;
         }

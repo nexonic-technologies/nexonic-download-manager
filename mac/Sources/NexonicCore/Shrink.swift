@@ -210,7 +210,9 @@ public enum Shrink {
             }
         }
 
-        let xref = (Array(written.keys) + Array(pdf.packed.keys) + [0]).max()! + 1
+        let highest = (Array(written.keys) + Array(pdf.packed.keys) + [0]).max()!
+        guard highest < PdfFile.maxObject else { throw ShrinkError("This PDF can't be made smaller: it numbers its parts past 8 million") }
+        let xref = highest + 1
         let size = xref + 1
         let xrefOffset = out.count
         var rows = [UInt8](repeating: 0, count: size * 7)
@@ -244,7 +246,8 @@ public enum Shrink {
             if d.get("Mask")?.kind == .array { return nil }  // colour-key masks need the exact colours
             let w = pdf.intValue(d.get("Width")) ?? 0, h = pdf.intValue(d.get("Height")) ?? 0
             let bpc = pdf.intValue(d.get("BitsPerComponent"))
-            guard w > 0, h > 0, w * h >= 64 * 64, payload.count >= 20_000, let filters else { return nil }
+            // Sizes past 100,000 pixels are not real pictures; they would also overflow w * h * colours.
+            guard w > 0, h > 0, w <= 100_000, h <= 100_000, w * h >= 64 * 64, payload.count >= 20_000, let filters else { return nil }
             let colours = pdf.colourCount(d.get("ColorSpace"))
             guard let unwrapped = PdfFile.unwrap(filters, payload) else { return nil }
             let (rest, bytes) = unwrapped
@@ -707,10 +710,11 @@ final class PdfFile {
         let obj = try object(at: at.offset)
         guard let span = obj.stream else { return ([], []) }
         let data = decode(obj.value, Array(b[span.start..<span.end])) ?? []
-        let count = intValue(obj.value.get("N")) ?? 0, first = intValue(obj.value.get("First")) ?? 0
+        // A negative count or a number that is not a whole number would stop the app (Swift traps on them).
+        let count = max(0, intValue(obj.value.get("N")) ?? 0), first = intValue(obj.value.get("First")) ?? 0
         var index = [(number: Int, offset: Int)](), p = 0
         for _ in 0..<count {
-            guard let a = try? Self.parse(data, p), let o = try? Self.parse(data, a.end) else { break }
+            guard let a = try? Self.parse(data, p), let o = try? Self.parse(data, a.end), a.isInt, o.isInt else { break }
             index.append((number: Int(a.number), offset: first + Int(o.number)))
             p = o.end
         }
@@ -742,7 +746,12 @@ final class PdfFile {
         return nil
     }
 
+    /// Object numbers past this are not real (a PDF has at most a few million objects); the table written at the end
+    /// has seven bytes for each number up to the highest, so a huge one would need gigabytes.
+    static let maxObject = 8_000_000
+
     func add(_ n: Int, _ at: (offset: Int, gen: Int)?) {
+        guard (0...Self.maxObject).contains(n) else { return }
         if offsets[n] == nil && packed[n] == nil { offsets[n] = .some(at) }
     }
 
@@ -754,7 +763,7 @@ final class PdfFile {
                 p = Self.skip(b, p)
                 if Self.starts(b, p, "trailer") { p += 7; break }
                 let first = try Self.parse(b, p), count = try Self.parse(b, first.end)
-                guard first.isInt, count.isInt else { throw ShrinkError("bad cross-reference table") }
+                guard first.isInt, count.isInt, count.number >= 0 else { throw ShrinkError("bad cross-reference table") }
                 p = Self.skip(b, count.end)
                 for i in 0..<Int(count.number) {
                     guard p + 18 <= b.count, let off = Int(String(decoding: b[p..<(p + 10)], as: UTF8.self)),
@@ -774,11 +783,13 @@ final class PdfFile {
         guard obj.value.get("Type")?.isName("XRef") == true, let span = obj.stream else { throw ShrinkError("not a cross-reference stream") }
         let d = obj.value
         guard let data = decode(d, Array(b[span.start..<span.end])) else { throw ShrinkError("bad cross-reference stream") }
-        let w = (resolve(d.get("W"))?.elements ?? []).map { Int($0.number) }
+        // Only whole numbers in range: Int(…) of anything else would stop the app.
+        let w = (resolve(d.get("W"))?.elements ?? []).map { $0.isInt ? Int($0.number) : -1 }
         guard w.count == 3, w.allSatisfy({ $0 >= 0 && $0 <= 8 }) else { throw ShrinkError("bad /W") }
         let size = intValue(d.get("Size")) ?? 0
-        let idx = resolve(d.get("Index"))?.elements.map { Int($0.number) } ?? [0, size]
+        let idx = resolve(d.get("Index"))?.elements.map { $0.isInt ? Int($0.number) : 0 } ?? [0, size]
         let step = w.reduce(0, +)
+        guard step > 0 else { throw ShrinkError("bad /W") }
         var r = 0
         func field(_ at: Int, _ len: Int) -> Int { var v = 0; for k in 0..<len { v = v << 8 | Int(data[at + k]) }; return v }
         var k = 0
@@ -788,6 +799,7 @@ final class PdfFile {
                 let type = w[0] == 0 ? 1 : field(r, w[0])
                 let f1 = field(r + w[0], w[1]), f2 = field(r + w[0] + w[1], w[2])
                 defer { n += 1; r += step }
+                guard (0...Self.maxObject).contains(n), f1 >= 0, f1 <= Self.maxObject || type == 1 else { continue }
                 if packed[n] != nil { continue }
                 if let had = offsets[n], had != nil || !fillFree || type == 0 { continue }
                 if type == 1 { offsets[n] = .some((offset: f1, gen: f2)) }
@@ -818,7 +830,8 @@ final class PdfFile {
                     let g = Int(String(decoding: b[k..<m], as: UTF8.self))
                     var q = m
                     while q < b.count, Self.white(b[q]) { q += 1 }
-                    if m > k, q > m, Self.starts(b, q, "obj"), q + 3 >= b.count || !(b[q + 3] >= 0x61 && b[q + 3] <= 0x7A), let n, let g {
+                    if m > k, q > m, Self.starts(b, q, "obj"), q + 3 >= b.count || !(b[q + 3] >= 0x61 && b[q + 3] <= 0x7A), let n, let g,
+                       n <= Self.maxObject {
                         offsets[n] = .some((offset: i, gen: g))
                         i = q + 3
                         continue
@@ -927,6 +940,8 @@ final class PdfFile {
         if predictor == 1 { return data }
         if predictor < 10 { return nil }
         let colours = p("Colors", 1), bpc = p("BitsPerComponent", 8), columns = p("Columns", 1)
+        // Real values only: larger ones would overflow the products below, which stops the app.
+        guard (1...32).contains(colours), [1, 2, 4, 8, 16].contains(bpc), (1...1_000_000).contains(columns) else { return nil }
         let bpp = max(1, colours * bpc / 8)
         let row = (colours * bpc * columns + 7) / 8
         guard row > 0 else { return nil }

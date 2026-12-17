@@ -264,6 +264,8 @@ public static class Shrink
 
         // The new cross-reference stream: offsets of the objects written, and where packed objects are.
         var xref = Math.Max(written.Keys.Concat(pdf.Packed.Keys).DefaultIfEmpty(0).Max(), 0) + 1;
+        // The table has seven bytes per object number up to the highest: a hostile number would need gigabytes.
+        if (xref > 8_000_000) throw new PdfFormatException("it numbers its parts past 8 million");
         var size = xref + 1;
         var xrefOffset = output.Position;
         var rows = new byte[size * 7];

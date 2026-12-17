@@ -34,6 +34,19 @@ public sealed class ConverterEditTests : IDisposable
         Assert.Equal(S(2.5), Converter.ParseTime("2,5"));
         Assert.Null(Converter.ParseTime(""));
         Assert.Null(Converter.ParseTime("a:b"));
+        // Read as numbers by .NET but not times: no exception, no endless time.
+        Assert.Null(Converter.ParseTime("NaN"));
+        Assert.Null(Converter.ParseTime("Infinity"));
+        Assert.Null(Converter.ParseTime("00:99999999999900:10"));
+        Assert.Throws<ConvertException>(() => Converter.ParseTimes("0:10, NaN"));
+        // Page numbers too big for a page are an error with a message, not an overflow.
+        Assert.Throws<ConvertException>(() => Converter.ParsePages("99999999999", 50));
+        Assert.Throws<ConvertException>(() => Converter.ParsePages("1-99999999999", 50));
+        Assert.Equal(new[] { 2, 3 }, Converter.ParsePages("2-3", 50).ToArray());
+        // A subtitle time too big to be real is skipped, the others are kept.
+        var cues = Converter.ParseSubtitles("1\n0999999999990:00:01,000 --> 00:00:02,500\nA\n\n2\n00:00:03,000 --> 00:00:04,000\nB\n");
+        Assert.Single(cues);
+        Assert.Equal("B", cues[0].Text);
         Assert.Equal(new[] { S(30), S(90), S(300) }, Converter.ParseTimes("5:00, 1:30 0:30 1:30").ToArray());
         Assert.Empty(Converter.ParseTimes(" "));
         Assert.Throws<ConvertException>(() => Converter.ParseTimes("1:30, soon"));
