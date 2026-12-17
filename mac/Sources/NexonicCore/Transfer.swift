@@ -172,6 +172,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         guard (200..<300).contains(response.statusCode) else {
             return fail(AutoRetry.status(response.statusCode), temporary: AutoRetry.isTemporaryStatus(response.statusCode))
         }
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh link,
+        // instead of deleting it and saving the page as the file.
+        if response.statusCode == 200, record.acceptsRanges, hasProgress, notTheFile(response) { return expired(200) }
         record.autoRetries = nil  // the server answers again: the next problem waits only a short time
         var size: Int64?
         var ranges = false
@@ -390,6 +393,12 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let http = response as? HTTPURLResponse
         let code = http?.statusCode ?? 0
         let wantsRange = record.acceptsRanges
+        if code == 200, wantsRange, let http, notTheFile(http), hasProgress {
+            // A web page instead of the file (an expired download link sends you back to the site's page): keep
+            // everything and wait for a fresh link, never "the file changed".
+            completionHandler(.cancel)
+            return expired(200)
+        }
         if code == 200, wantsRange, let v = record.validator, !v.isEmpty {
             // If-Range said the file changed: never write the new file's bytes after the old one's.
             completionHandler(.cancel)
@@ -636,6 +645,15 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     private var hasProgress: Bool { record.segments.contains { $0.written > 0 } }
 
+    /// A web page, or a different length than the file: not the file this download is fetching.
+    private func notTheFile(_ response: HTTPURLResponse) -> Bool {
+        let type = (response.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
+        let name = record.fileName.lowercased()
+        if type.hasPrefix("text/html"), !name.hasSuffix(".html"), !name.hasSuffix(".htm") { return true }
+        if let size = record.size, size > 0, response.expectedContentLength > 0, response.expectedContentLength != size { return true }
+        return false
+    }
+
     /// The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the same file
     /// clicked again in the browser, which continues it).
     /// Automatic tries before a refused link (403/404/410 part-way) counts as expired. Some file hosts refuse a
@@ -646,7 +664,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     private func expired(_ code: Int) {
         guard !stopping else { return }
         if (record.autoRetries ?? 0) < Self.expiryChecks {
-            return fail("The server refused the link (HTTP \(code))", temporary: true)
+            return fail(code == 200 ? "The server sent a web page instead of the file" : "The server refused the link (HTTP \(code))", temporary: true)
         }
         stopping = true
         cancelAll()
@@ -654,7 +672,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         AutoRetry.clear(&record)
         record.awaitingRefresh = true
         record.status = .paused
-        record.error = "The link has expired (HTTP \(code)). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped"
+        record.error = (code == 200 ? "The link has expired (the server sent its web page instead of the file)" : "The link has expired (HTTP \(code))") + ". Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped"
         notify(force: true)
     }
 

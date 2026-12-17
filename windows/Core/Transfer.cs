@@ -129,7 +129,7 @@ public sealed class Transfer : IDownloader
             // Refused part-way: try again by itself from where it stopped. The check before the next try tells a
             // passing refusal (it continues) from a link that ran out (refused again, counted here).
             AutoRetry.Plan(Record, DateTime.UtcNow);
-            Record.Error = AutoRetry.WaitingMessage($"The server refused the link (HTTP {e.Code})", false);
+            Record.Error = AutoRetry.WaitingMessage(e.Code == 200 ? "The server sent a web page instead of the file" : $"The server refused the link (HTTP {e.Code})", false);
             Record.Status = DownloadStatus.Failed;
             Notify(true);
         }
@@ -196,6 +196,15 @@ public sealed class Transfer : IDownloader
     /// (some file hosts do this under load). Without it the last parts waited forever and the download sat at 100%.
     /// The part is tried again like any other dropped connection.
     /// </summary>
+    /// <summary>A web page, or a different length than the file: not the file this download is fetching.</summary>
+    bool NotTheFile(HttpResponseMessage res)
+    {
+        var type = res.Content.Headers.ContentType?.MediaType ?? "";
+        if (type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) && !Record.FileName.EndsWith(".htm", StringComparison.OrdinalIgnoreCase)
+            && !Record.FileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase)) return true;
+        return res.Content.Headers.ContentLength is long length && Record.Size is long size && size > 0 && length != size;
+    }
+
     async Task<HttpResponseMessage> AnsweredAsync(string? range, CancellationToken ct, string? ifRange, Uri src)
     {
         using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -239,6 +248,9 @@ public sealed class Transfer : IDownloader
         if (code == 407) throw new InvalidOperationException("The proxy asks for a user name and password (Options → Connection)");
         if (code is 403 or 404 or 410 && HasProgress()) throw new LinkExpiredException(code);
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"The server answered HTTP {code}", null, res.StatusCode);
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh link,
+        // instead of deleting it and saving the page as the file.
+        if (res.StatusCode == HttpStatusCode.OK && Record.AcceptsRanges && HasProgress() && NotTheFile(res)) throw new LinkExpiredException(200);
         long? size = null;
         var ranges = false;
         if (res.StatusCode == HttpStatusCode.PartialContent && res.Content.Headers.ContentRange?.Length is long total)
@@ -435,8 +447,15 @@ public sealed class Transfer : IDownloader
                     pool!.Drop(src);  // a different file: never mixed in
                     throw new IOException($"The mirror {src.Host} has a different file");
                 }
-                if (Record.AcceptsRanges && res.StatusCode == HttpStatusCode.OK && Network.IfRange(Record.Validator) != null)
-                    throw new FileChangedException();
+                if (Record.AcceptsRanges && res.StatusCode == HttpStatusCode.OK && !mirror)
+                {
+                    // A web page instead of the file (an expired download link sends you back to the site's page): keep
+                    // everything and wait for a fresh link, never "the file changed".
+                    if (NotTheFile(res) && HasProgress()) throw new LinkExpiredException(200);
+                    if (Network.IfRange(Record.Validator) != null) throw new FileChangedException();
+                    // The whole file again instead of the part asked for: this connection ignored the range. Retried.
+                    throw new IOException("The server sent the whole file instead of the part asked for");
+                }
                 var ok = res.StatusCode == HttpStatusCode.PartialContent || (res.StatusCode == HttpStatusCode.OK && !Record.AcceptsRanges);
                 if (!ok && ConnectionGovernor.IsRefusal(res.StatusCode))
                 {
@@ -666,7 +685,8 @@ public sealed class Transfer : IDownloader
 
     /// <summary>The address stopped working after part of the file arrived (a signed link that expired).</summary>
     sealed class LinkExpiredException(int code) : Exception(
-        $"The link has expired (HTTP {code}). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped")
+        (code == 200 ? "The link has expired (the server sent its web page instead of the file)" : $"The link has expired (HTTP {code})")
+        + ". Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped")
     {
         public int Code { get; } = code;
     }

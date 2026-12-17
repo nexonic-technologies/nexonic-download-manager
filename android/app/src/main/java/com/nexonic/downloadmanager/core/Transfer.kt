@@ -289,6 +289,16 @@ class Transfer(
     private fun begin() {
         val probe = Http.probe(request)
         if (stopped.get()) return
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh
+        // link, instead of deleting it and saving the page as the file.
+        val page = probe.contentType?.lowercase()?.startsWith("text/html") == true &&
+            !file.name.lowercase().let { it.endsWith(".html") || it.endsWith(".htm") || it.endsWith(".html.part") || it.endsWith(".htm.part") }
+        val known = synchronized(lock) { state.size }
+        val wrongSize = probe.size != null && known != null && known > 0 && probe.size != known
+        if (synchronized(lock) { state.written } > 0 && state.resumable && !probe.resumable && (page || wrongSize)) {
+            fail(AutoRetry.EXPIRED, expired = true)
+            return
+        }
         synchronized(lock) {
             val same = state.segments.isNotEmpty() && state.resumable && probe.resumable &&
                 state.size == probe.size && Net.sameVersion(state.validator, probe.validator) && file.exists()
