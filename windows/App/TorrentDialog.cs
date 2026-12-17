@@ -123,6 +123,14 @@ public static partial class Dialogs
                     Say($"{found.Name}\n{Row.Bytes(found.Size)} · {found.Files.Count(x => !x.Pad)} files");
                     return true;
                 }
+                catch (TimeoutException) when (requested.StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase) && requested == input.Text.Trim())
+                {
+                    // No peer sent the file list yet: the magnet can still be added. It downloads every file and starts
+                    // as soon as a peer sends the list; the choices below are kept.
+                    metadata = TorrentMetadata.Pending(requested); previewSource = requested; ShowFiles(false);
+                    Say("No peer has sent this magnet's file list yet. You can add it now: it downloads all of its files and starts as soon as peers are found.");
+                    return true;
+                }
                 catch (OperationCanceledException) { return false; }
                 catch (Exception e) { Say("Couldn't load the torrent: " + e.Message, true); return false; }
                 finally { loading = null; }
@@ -148,7 +156,7 @@ public static partial class Dialogs
             try
             {
                 if (!await Load() || metadata == null || previewSource == null) return;
-                metadata.FilePriorities = selection.Priorities.ToList(); _ = metadata.SelectedSize;
+                if (!metadata.MetadataPending) { metadata.FilePriorities = selection.Priorities.ToList(); _ = metadata.SelectedSize; }
                 if (!System.IO.Path.IsPathFullyQualified(folder.Text)) throw new ArgumentException("Choose an absolute destination folder.");
                 var limit = options!.Save(draft);
                 metadata.Seed = draft.Seed; metadata.Dht = draft.Dht; metadata.RatioLimit = draft.RatioLimit; metadata.SeedSeconds = draft.SeedSeconds;

@@ -34,11 +34,11 @@ object TorrentPreview {
             TorrentSession(dir).use { engine ->
                 var snap = engine.call(JSONObject().put("action", "add").put("id", "preview").put("preview", true)
                     .put("source", if (magnet) s else "").put("metainfo", metainfo))
-                val deadline = System.currentTimeMillis() + 100_000
+                // A magnet's file list comes from peers: a rarely shared torrent can take minutes, so it keeps looking
+                // until the list arrives or the sheet is closed (cancelled).
                 while (snap.optString("state") != "preview") {
                     if (cancelled()) throw IOException("Cancelled.")
                     if (snap.optString("state") == "failed") throw IOException(snap.optString("error"))
-                    if (System.currentTimeMillis() > deadline) throw IOException("Couldn't find the torrent's files. Check the link or try again later.")
                     Thread.sleep(250)
                     snap = engine.call(JSONObject().put("action", "status").put("id", "preview"))
                 }

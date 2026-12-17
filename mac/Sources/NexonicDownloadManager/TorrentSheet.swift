@@ -14,6 +14,8 @@ struct TorrentSheet: View {
 
     @State private var source = ""
     @State private var snapshot: TorrentSnapshot?
+    /// A magnet whose file list no peer has sent yet: it can still be added.
+    @State private var waitingMagnet = false
     @State private var priorities: [Int] = []
     @State private var folder = URL(fileURLWithPath: NSHomeDirectory())
     @State private var queue = DownloadQueue.mainID
@@ -101,8 +103,8 @@ struct TorrentSheet: View {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Cancel") { cancelLoad(); dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Download Later") { add(false) }.disabled(snapshot == nil)
-                Button("Start Download") { add(true) }.keyboardShortcut(.defaultAction).disabled(snapshot == nil)
+                Button("Download Later") { add(false) }.disabled(snapshot == nil && !waitingMagnet)
+                Button("Start Download") { add(true) }.keyboardShortcut(.defaultAction).disabled(snapshot == nil && !waitingMagnet)
             }
         }
         .padding(20)
@@ -158,6 +160,7 @@ struct TorrentSheet: View {
         guard TorrentSource.isTorrent(text) else { message = "Enter a magnet link, a link to a .torrent file or choose a .torrent file."; return }
         loading?.cancel()
         snapshot = nil
+        waitingMagnet = false
         let state = AppPaths.parts.appendingPathComponent("torrent-preview")
         let settings = manager.settings
         loading = Task {
@@ -167,6 +170,10 @@ struct TorrentSheet: View {
                 snapshot = found
                 priorities = found.files?.map { $0.pad ? 0 : 4 } ?? []
             } catch is CancellationError {
+            } catch let failure as TorrentFailure where failure.message == TorrentSource.noFileListYet && text.lowercased().hasPrefix("magnet:?") {
+                // The magnet can still be added: it downloads every file and starts as soon as a peer sends the list.
+                waitingMagnet = true
+                message = "No peer has sent this magnet's file list yet. You can add it now: it downloads all of its files and starts as soon as peers are found."
             } catch {
                 message = error.localizedDescription
             }
@@ -180,9 +187,9 @@ struct TorrentSheet: View {
     }
 
     private func add(_ start: Bool) {
-        guard let snapshot else { return }
+        guard snapshot != nil || waitingMagnet else { return }
         var task = TorrentTask(source: TorrentInbox.normalized(source), metadata: snapshot)
-        task.priorities = priorities
+        if snapshot != nil { task.priorities = priorities }
         task.options = options
         do {
             try options.validate()

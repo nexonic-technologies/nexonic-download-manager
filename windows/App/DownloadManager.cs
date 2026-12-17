@@ -266,7 +266,8 @@ public sealed partial class DownloadManager
     public Guid AddTorrent(string source, TorrentMetadata metadata, AddOptions options)
     {
         if (TorrentRuntime.Unavailable(Settings) is { } reason) throw new InvalidOperationException(reason);
-        if (SmartDownload.Detect(source) != DownloadEngine.Torrent || metadata.Files.Count == 0 || string.IsNullOrEmpty(metadata.Metainfo))
+        var waiting = metadata.MetadataPending && source.Trim().StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase);
+        if (SmartDownload.Detect(source) != DownloadEngine.Torrent || !waiting && (metadata.Files.Count == 0 || string.IsNullOrEmpty(metadata.Metainfo)))
             throw new ArgumentException("Preview a local torrent or magnet before adding it.");
         var rec = new DownloadRecord { Url = source, FileName = metadata.Name, Size = metadata.SelectedSize,
             Folder = options.Folder ?? Settings.Folder, QueueId = options.QueueId, Torrent = metadata,
