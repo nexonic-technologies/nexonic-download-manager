@@ -274,15 +274,24 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let quiet = now < governor.quietUntil
         // While the server's wait runs, nothing grows, but a finished connection is still replaced (one per sample) as
         // long as others are being served: idling them would only slow the download down.
+        // When the server named no wait, its refusal only meant "too many at once": with nothing running a connection
+        // opens again (after a short pause), and a free connection takes over a refused part at once.
+        let unnamed = !governor.serverNamedWait
         if quiet {
-            guard !running.isEmpty, running.count < governor.allowed,
-                  now.timeIntervalSince(lastQuietOpen) >= ConnectionGovernor.sample else { return }
-            lastQuietOpen = now
+            if running.isEmpty, unnamed {
+                guard now.timeIntervalSince(lastQuietOpen) >= 2 else { return }
+                lastQuietOpen = now
+            } else {
+                guard !running.isEmpty, running.count < governor.allowed,
+                      now.timeIntervalSince(lastQuietOpen) >= ConnectionGovernor.sample else { return }
+                lastQuietOpen = now
+            }
         }
         let limit = quiet ? min(governor.allowed, running.count + 1) : governor.allowed
         let busy = Set(running.values.map(\.segmentID))
+        let mayTakeResting = unnamed && running.count < governor.allowed
         for seg in record.segments where !seg.isComplete && !busy.contains(seg.id) && running.count < limit {
-            if let until = resting[seg.id], until > now { continue }
+            if !mayTakeResting, let until = resting[seg.id], until > now { continue }
             launch(seg.id)
         }
         while record.acceptsRanges && running.count < limit {
@@ -399,7 +408,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
             completionHandler(.cancel)
             return expired(200)
         }
-        if code == 200, wantsRange, let v = record.validator, !v.isEmpty {
+        if code == 200, wantsRange, let v = record.validator, !v.isEmpty, let http, !Network.sameVersion(v, Network.validator(http)) {
             // If-Range said the file changed: never write the new file's bytes after the old one's.
             completionHandler(.cancel)
             return fileChanged()
@@ -470,6 +479,14 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let refusal = refusals.removeValue(forKey: task.taskIdentifier)
         let status = badStatus.removeValue(forKey: task.taskIdentifier)
         guard !stopping, let i = record.segments.firstIndex(where: { $0.id == run.segmentID }) else { return }
+        // 403 on an extra connection while others download: the server allows fewer connections (mail.ru and others
+        // answer 403, not 429). The part waits and the download continues on fewer connections. When the link really
+        // ran out, the last connection is refused too and it counts as expired below.
+        if status == 403, !running.isEmpty, !record.segments[i].isComplete {
+            governor.refused(now: Date(), retryAfter: nil)
+            resting[run.segmentID] = governor.quietUntil
+            return
+        }
         // A signed address that ran out after part of the file arrived: retrying can't help, a fresh link can.
         if let status, [403, 404, 410].contains(status), hasProgress { return expired(status) }
         if let status, !AutoRetry.isTemporaryStatus(status), !record.segments[i].isComplete { return fail(AutoRetry.status(status)) }
