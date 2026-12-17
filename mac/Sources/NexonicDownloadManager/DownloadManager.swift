@@ -535,16 +535,26 @@ final class DownloadManager: ObservableObject {
             t.pause()
             return
         }
+        var fresh = false
         update(id) { r in
             if let link, let u = DownloadJob(url: link).validURL {
                 r.url = u
                 r.awaitingRefresh = nil
                 r.status = .queued
                 r.error = nil
+                AutoRetry.clear(&r)  // a fresh link starts with fresh retries
+                fresh = true
             } else {
                 r.awaitingRefresh = true  // the next browser download with this file name continues it
                 r.status = .paused
                 r.error = "Waiting for a fresh link from the browser"
+            }
+        }
+        if fresh {
+            // Like Resume: it starts even when its queue is stopped.
+            if UserDefaults.standard.integer(forKey: Self.manualKey) > 0 { manual.insert(id) }
+            else if let q = items.first(where: { $0.id == id })?.queue, let i = queues.firstIndex(where: { $0.id == q }), !queues[i].running {
+                queues[i].running = true
             }
         }
         schedule()
