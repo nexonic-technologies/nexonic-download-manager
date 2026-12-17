@@ -16,7 +16,7 @@ final class LiveTrackerProbe: XCTestCase {
         let engine = try NativeTorrentSession(stateDirectory: root.appendingPathComponent("state"))
         defer { engine.close() }
         _ = try engine.call(["action": "add", "id": "live", "preview": false, "source": path, "metainfo": metainfo,
-                             "destination": root.appendingPathComponent("data").path, "trackers": preview.trackers, "download_limit": 512 * 1024])
+                             "destination": root.appendingPathComponent("data").path, "trackers": preview.trackers + ["udp://tracker.opentrackr.org:1337/announce", "udp://open.demonii.com:1337/announce"], "download_limit": 512 * 1024])
         _ = try engine.call(["action": "resume", "id": "live"])
         var best = 0
         for second in stride(from: 0, through: 90, by: 15) {
