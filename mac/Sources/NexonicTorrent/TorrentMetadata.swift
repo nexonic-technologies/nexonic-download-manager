@@ -182,6 +182,8 @@ public struct TorrentTask: Codable, Equatable, Sendable {
         self.priorities = metadata?.files?.map { $0.pad ? 0 : 4 }
     }
     public func selectedPriorities() throws -> [Int] {
+        // A magnet added before its file list arrived downloads every file; the list comes when the download starts.
+        if metadata == nil, source.lowercased().hasPrefix("magnet:?") { return [] }
         guard let files = metadata?.files else { throw TorrentFailure("Load torrent metadata first.") }
         let values = priorities ?? files.map { $0.pad ? 0 : 4 }
         guard values.count == files.count, values.allSatisfy({ [0, 1, 4, 7].contains($0) }), values.contains(where: { $0 > 0 }),

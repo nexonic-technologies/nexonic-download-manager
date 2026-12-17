@@ -565,27 +565,26 @@ public partial class MainWindow : Window
 
     void OnOpen(object s, RoutedEventArgs e)
     {
-        if (One?.Record.SavedPath is { } p) Process.Start(new ProcessStartInfo(p) { UseShellExecute = true });
+        FileOpener.Open(One?.Record.SavedPath, this);
     }
 
     /// <summary>Double-click: a finished download opens its file; any other shows its progress window.</summary>
     void OnRowDoubleClick(object s, RoutedEventArgs e)
     {
         if (One is not { } row) return;
-        if (row.Record.Status == DownloadStatus.Finished && row.Record.SavedPath is { } p) Process.Start(new ProcessStartInfo(p) { UseShellExecute = true });
+        if (row.Record.Status == DownloadStatus.Finished && row.Record.SavedPath is { } p) FileOpener.Open(p, this);
         else DownloadWindows.ShowProgress(manager, row);
     }
 
     void OnShowInFolder(object s, RoutedEventArgs e)
     {
-        if (One?.Record.SavedPath is { } p) Process.Start("explorer.exe", $"/select,\"{p}\"");
+        FileOpener.ShowInFolder(One?.Record.SavedPath, this);
     }
 
     /// <summary>Windows' "Open with" list for a finished file.</summary>
     void OnOpenWith(object s, RoutedEventArgs e)
     {
-        if (One?.Record.SavedPath is { } p && System.IO.File.Exists(p))
-            Process.Start(new ProcessStartInfo("rundll32.exe") { ArgumentList = { "shell32.dll,OpenAs_RunDLL", p }, UseShellExecute = false });
+        FileOpener.OpenWith(One?.Record.SavedPath, this);
     }
 
     /// <summary>Play while downloading: the part already there opens in the player Windows uses for its type.</summary>

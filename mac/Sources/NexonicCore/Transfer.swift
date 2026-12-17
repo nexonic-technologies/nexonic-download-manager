@@ -172,6 +172,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         guard (200..<300).contains(response.statusCode) else {
             return fail(AutoRetry.status(response.statusCode), temporary: AutoRetry.isTemporaryStatus(response.statusCode))
         }
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh link,
+        // instead of deleting it and saving the page as the file.
+        if response.statusCode == 200, record.acceptsRanges, hasProgress, notTheFile(response) { return expired(200) }
         record.autoRetries = nil  // the server answers again: the next problem waits only a short time
         var size: Int64?
         var ranges = false
@@ -271,15 +274,24 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let quiet = now < governor.quietUntil
         // While the server's wait runs, nothing grows, but a finished connection is still replaced (one per sample) as
         // long as others are being served: idling them would only slow the download down.
+        // When the server named no wait, its refusal only meant "too many at once": with nothing running a connection
+        // opens again (after a short pause), and a free connection takes over a refused part at once.
+        let unnamed = !governor.serverNamedWait
         if quiet {
-            guard !running.isEmpty, running.count < governor.allowed,
-                  now.timeIntervalSince(lastQuietOpen) >= ConnectionGovernor.sample else { return }
-            lastQuietOpen = now
+            if running.isEmpty, unnamed {
+                guard now.timeIntervalSince(lastQuietOpen) >= 2 else { return }
+                lastQuietOpen = now
+            } else {
+                guard !running.isEmpty, running.count < governor.allowed,
+                      now.timeIntervalSince(lastQuietOpen) >= ConnectionGovernor.sample else { return }
+                lastQuietOpen = now
+            }
         }
         let limit = quiet ? min(governor.allowed, running.count + 1) : governor.allowed
         let busy = Set(running.values.map(\.segmentID))
+        let mayTakeResting = unnamed && running.count < governor.allowed
         for seg in record.segments where !seg.isComplete && !busy.contains(seg.id) && running.count < limit {
-            if let until = resting[seg.id], until > now { continue }
+            if !mayTakeResting, let until = resting[seg.id], until > now { continue }
             launch(seg.id)
         }
         while record.acceptsRanges && running.count < limit {
@@ -301,6 +313,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     private func launch(_ segmentID: Int) {
         guard !stopping, let i = record.segments.firstIndex(where: { $0.id == segmentID }) else { return }
+        // Never two connections for one part: a retry scheduled after an error and the pacer filling free connections
+        // can both pick the same part, and two writers counting into one part finish it with gaps (right size, wrong bytes).
+        guard !record.segments[i].isComplete, !running.values.contains(where: { $0.segmentID == segmentID }) else { return }
         if let down = Adapters.problem() { return fail(down.errorDescription ?? "") }
         let seg = record.segments[i]
         if !record.acceptsRanges { record.segments[i].written = 0 }
@@ -390,7 +405,13 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let http = response as? HTTPURLResponse
         let code = http?.statusCode ?? 0
         let wantsRange = record.acceptsRanges
-        if code == 200, wantsRange, let v = record.validator, !v.isEmpty {
+        if code == 200, wantsRange, let http, notTheFile(http), hasProgress {
+            // A web page instead of the file (an expired download link sends you back to the site's page): keep
+            // everything and wait for a fresh link, never "the file changed".
+            completionHandler(.cancel)
+            return expired(200)
+        }
+        if code == 200, wantsRange, let v = record.validator, !v.isEmpty, let http, !Network.sameVersion(v, Network.validator(http)) {
             // If-Range said the file changed: never write the new file's bytes after the old one's.
             completionHandler(.cancel)
             return fileChanged()
@@ -461,6 +482,14 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         let refusal = refusals.removeValue(forKey: task.taskIdentifier)
         let status = badStatus.removeValue(forKey: task.taskIdentifier)
         guard !stopping, let i = record.segments.firstIndex(where: { $0.id == run.segmentID }) else { return }
+        // 403 on an extra connection while others download: the server allows fewer connections (mail.ru and others
+        // answer 403, not 429). The part waits and the download continues on fewer connections. When the link really
+        // ran out, the last connection is refused too and it counts as expired below.
+        if status == 403, !running.isEmpty, !record.segments[i].isComplete {
+            governor.refused(now: Date(), retryAfter: nil)
+            resting[run.segmentID] = governor.quietUntil
+            return
+        }
         // A signed address that ran out after part of the file arrived: retrying can't help, a fresh link can.
         if let status, [403, 404, 410].contains(status), hasProgress { return expired(status) }
         if let status, !AutoRetry.isTemporaryStatus(status), !record.segments[i].isComplete { return fail(AutoRetry.status(status)) }
@@ -636,16 +665,34 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     private var hasProgress: Bool { record.segments.contains { $0.written > 0 } }
 
+    /// A web page, or a different length than the file: not the file this download is fetching.
+    private func notTheFile(_ response: HTTPURLResponse) -> Bool {
+        let type = (response.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
+        let name = record.fileName.lowercased()
+        if type.hasPrefix("text/html"), !name.hasSuffix(".html"), !name.hasSuffix(".htm") { return true }
+        if let size = record.size, size > 0, response.expectedContentLength > 0, response.expectedContentLength != size { return true }
+        return false
+    }
+
     /// The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the same file
     /// clicked again in the browser, which continues it).
+    /// Automatic tries before a refused link (403/404/410 part-way) counts as expired. Some file hosts refuse a
+    /// connection now and then while the link still works (a later Resume continued it), so it is tried again first;
+    /// a link that really ran out is refused by the check before every try and stops after these.
+    public static let expiryChecks = 3
+
     private func expired(_ code: Int) {
+        guard !stopping else { return }
+        if (record.autoRetries ?? 0) < Self.expiryChecks {
+            return fail(code == 200 ? "The server sent a web page instead of the file" : "The server refused the link (HTTP \(code))", temporary: true)
+        }
         stopping = true
         cancelAll()
         DiskSpace.release(record.id)
         AutoRetry.clear(&record)
         record.awaitingRefresh = true
         record.status = .paused
-        record.error = "The link has expired (HTTP \(code)). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped"
+        record.error = (code == 200 ? "The link has expired (the server sent its web page instead of the file)" : "The link has expired (HTTP \(code))") + ". Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped"
         notify(force: true)
     }
 

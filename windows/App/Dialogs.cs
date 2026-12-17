@@ -1262,8 +1262,8 @@ public static partial class Dialogs
             return b;
         }
         B("Close", Close, cancel: true);
-        B("Open Folder", () => { if (r.SavedPath is { } path) Process.Start("explorer.exe", $"/select,\"{path}\""); Close(); });
-        B("Open", () => { if (r.SavedPath is { } path) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); Close(); }, def: true);
+        B("Open Folder", () => { FileOpener.ShowInFolder(r.SavedPath); Close(); });
+        B("Open", () => { FileOpener.Open(r.SavedPath); Close(); }, def: true);
         p.Children.Add(buttons);
         w.Content = p;
         w.Show();

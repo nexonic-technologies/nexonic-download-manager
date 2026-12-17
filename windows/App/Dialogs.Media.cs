@@ -279,7 +279,7 @@ public static partial class Dialogs
         };
         var version = 0;
         string? Selected() => (list.SelectedItem as FrameworkElement)?.Tag as string;
-        void Play(string? path) { if (path != null && File.Exists(path)) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        void Play(string? path) { if (path != null && File.Exists(path)) FileOpener.Open(path); }
         void Fill()
         {
             var v = ++version;

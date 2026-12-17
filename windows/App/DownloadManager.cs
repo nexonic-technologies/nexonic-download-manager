@@ -266,7 +266,8 @@ public sealed partial class DownloadManager
     public Guid AddTorrent(string source, TorrentMetadata metadata, AddOptions options)
     {
         if (TorrentRuntime.Unavailable(Settings) is { } reason) throw new InvalidOperationException(reason);
-        if (SmartDownload.Detect(source) != DownloadEngine.Torrent || metadata.Files.Count == 0 || string.IsNullOrEmpty(metadata.Metainfo))
+        var waiting = metadata.MetadataPending && source.Trim().StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase);
+        if (SmartDownload.Detect(source) != DownloadEngine.Torrent || !waiting && (metadata.Files.Count == 0 || string.IsNullOrEmpty(metadata.Metainfo)))
             throw new ArgumentException("Preview a local torrent or magnet before adding it.");
         var rec = new DownloadRecord { Url = source, FileName = metadata.Name, Size = metadata.SelectedSize,
             Folder = options.Folder ?? Settings.Folder, QueueId = options.QueueId, Torrent = metadata,
@@ -406,11 +407,17 @@ public sealed partial class DownloadManager
             row.Record.Error = null;
             AutoRetry.Clear(row.Record);
         }
-        // With separate slots for downloads resumed by hand, this one starts in those without starting its whole queue.
-        if (Settings.MaxManualActive > 0) row.Record.Manual = true;
-        else if (Queues.FirstOrDefault(q => q.Id == row.Record.Queue) is { Running: false } queue) queue.Running = true;
+        StartSoon(row);
         row.Refresh();
         Schedule();
+    }
+
+    /// <summary>A download the user asked to continue starts now: with separate slots for downloads resumed by hand it
+    /// starts in those without starting its whole queue, otherwise its queue is started.</summary>
+    void StartSoon(Row row)
+    {
+        if (Settings.MaxManualActive > 0) row.Record.Manual = true;
+        else if (Queues.FirstOrDefault(q => q.Id == row.Record.Queue) is { Running: false } queue) queue.Running = true;
     }
 
     /// <summary>Stops the download and deletes what was downloaded, but keeps it in the list as Canceled (Resume starts it
@@ -470,6 +477,8 @@ public sealed partial class DownloadManager
             r.AwaitingRefresh = null;
             r.Status = DownloadStatus.Queued;
             r.Error = null;
+            AutoRetry.Clear(r);  // a fresh link starts with fresh retries
+            StartSoon(row);      // like Resume: it starts even when its queue is stopped
         }
         else
         {

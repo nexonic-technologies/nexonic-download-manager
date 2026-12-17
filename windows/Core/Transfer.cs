@@ -87,6 +87,8 @@ public sealed class Transfer : IDownloader
 
     public void Pause()
     {
+        // Paused at the moment it finished: the file is already saved, so it stays Finished (never downloaded twice).
+        if (Record.Status == DownloadStatus.Finished) return;
         Record.Status = DownloadStatus.Paused;
         cts?.Cancel();
         Notify(true);
@@ -124,6 +126,15 @@ public sealed class Transfer : IDownloader
             if (SingleFile) Finish(); else Join();
         }
         catch (Exception) when (ct.IsCancellationRequested) { /* paused or removed */ }
+        catch (LinkExpiredException e) when ((Record.AutoRetries ?? 0) < ExpiryChecks)
+        {
+            // Refused part-way: try again by itself from where it stopped. The check before the next try tells a
+            // passing refusal (it continues) from a link that ran out (refused again, counted here).
+            AutoRetry.Plan(Record, DateTime.UtcNow);
+            Record.Error = AutoRetry.WaitingMessage(e.Code == 200 ? "The server sent a web page instead of the file" : $"The server refused the link (HTTP {e.Code})", false);
+            Record.Status = DownloadStatus.Failed;
+            Notify(true);
+        }
         catch (LinkExpiredException e)
         {
             // The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the
@@ -182,6 +193,31 @@ public sealed class Transfer : IDownloader
         lock (Record.Segments) return Record.Segments.Any(s => s.Written > 0);
     }
 
+    /// <summary>
+    /// A part's request, given up when the server accepts the connection but sends no answer within the read timeout
+    /// (some file hosts do this under load). Without it the last parts waited forever and the download sat at 100%.
+    /// The part is tried again like any other dropped connection.
+    /// </summary>
+    /// <summary>A web page, or a different length than the file: not the file this download is fetching.</summary>
+    bool NotTheFile(HttpResponseMessage res)
+    {
+        var type = res.Content.Headers.ContentType?.MediaType ?? "";
+        if (type.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) && !Record.FileName.EndsWith(".htm", StringComparison.OrdinalIgnoreCase)
+            && !Record.FileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase)) return true;
+        return res.Content.Headers.ContentLength is long length && Record.Size is long size && size > 0 && length != size;
+    }
+
+    async Task<HttpResponseMessage> AnsweredAsync(string? range, CancellationToken ct, string? ifRange, Uri src)
+    {
+        using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        answer.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, options.ReadTimeoutSeconds)));
+        try { return await SendAsync(range, answer.Token, ifRange, src); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new IOException($"The server did not answer for {Math.Max(5, options.ReadTimeoutSeconds)} seconds");
+        }
+    }
+
     Task<HttpResponseMessage> SendAsync(string? range, CancellationToken ct, string? ifRange = null, Uri? from = null) =>
         Network.SendAsync(http, from ?? origin, url =>
         {
@@ -197,10 +233,10 @@ public sealed class Transfer : IDownloader
 
     async Task ProbeAsync(CancellationToken ct)
     {
-        using var res = await SendAsync("bytes=0-0", ct); // headers only; the body is never read
+        using var res = await AnsweredAsync("bytes=0-0", ct, null, origin); // headers only; the body is never read
         if (Network.IsEmptyRange(res))
         {
-            using var full = await SendAsync(null, ct);
+            using var full = await AnsweredAsync(null, ct, null, origin);
             ProcessProbe(full);
             return;
         }
@@ -214,6 +250,9 @@ public sealed class Transfer : IDownloader
         if (code == 407) throw new InvalidOperationException("The proxy asks for a user name and password (Options → Connection)");
         if (code is 403 or 404 or 410 && HasProgress()) throw new LinkExpiredException(code);
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"The server answered HTTP {code}", null, res.StatusCode);
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh link,
+        // instead of deleting it and saving the page as the file.
+        if (res.StatusCode == HttpStatusCode.OK && Record.AcceptsRanges && HasProgress() && NotTheFile(res)) throw new LinkExpiredException(200);
         long? size = null;
         var ranges = false;
         if (res.StatusCode == HttpStatusCode.PartialContent && res.Content.Headers.ContentRange?.Length is long total)
@@ -314,15 +353,19 @@ public sealed class Transfer : IDownloader
             // While the server's wait runs, nothing grows, but a finished connection is still replaced as long as others are
             // being served: the server accepts that many, and idling them would only slow the download down.
             var quiet = now < governor.QuietUntil;
-            if (!quiet || running.Count > 0 && running.Count < governor.Allowed && now - lastQuietOpen >= ConnectionGovernor.Sample)
+            if (!quiet || running.Count == 0 && !governor.ServerNamedWait
+                || running.Count > 0 && running.Count < governor.Allowed && now - lastQuietOpen >= ConnectionGovernor.Sample)
             {
                 // While waiting, open at most one connection now; otherwise up to the allowed number.
                 var limit = quiet ? Math.Min(governor.Allowed, running.Count + 1) : governor.Allowed;
                 if (quiet) lastQuietOpen = now;
+                // A refused part rests until the server's wait ends. When the server named no wait, the refusal only
+                // meant "too many at once": a connection below the allowed number takes the part over right away.
+                var mayTakeResting = !governor.ServerNamedWait && running.Count < governor.Allowed;
                 List<Segment> waiting;
                 lock (Record.Segments)
                     waiting = Record.Segments.Where(s => !s.IsComplete && !running.ContainsValue(s)
-                                                         && !(resting.TryGetValue(s, out var until) && until > now)).ToList();
+                                                         && (mayTakeResting || !(resting.TryGetValue(s, out var until) && until > now))).ToList();
                 foreach (var seg in waiting)
                 {
                     if (running.Count >= (Record.AcceptsRanges ? limit : 1)) break;
@@ -351,7 +394,11 @@ public sealed class Transfer : IDownloader
                 bool left;
                 lock (Record.Segments) left = Record.Segments.Any(s => !s.IsComplete);
                 if (!left) return;
-                await Task.Delay(Max(TimeSpan.FromMilliseconds(200), governor.QuietUntil - DateTime.UtcNow), outer);
+                // Nothing runs: "too many connections" no longer applies. Wait the server's own wait when it named one,
+                // otherwise a short pause before trying with fewer connections.
+                var pause = governor.ServerNamedWait ? governor.QuietUntil - DateTime.UtcNow : TimeSpan.FromSeconds(2);
+                await Task.Delay(Max(TimeSpan.FromMilliseconds(200), pause), outer);
+                if (!governor.ServerNamedWait) resting.Clear();
                 continue;
             }
             var tick = Task.Delay(ConnectionGovernor.Sample, outer);
@@ -378,6 +425,18 @@ public sealed class Transfer : IDownloader
     /// <param name="mayYield">Other parts are running: when the server refuses this one, give it back instead of retrying.</param>
     async Task SegmentAsync(Segment seg, CancellationToken ct, bool mayYield = false)
     {
+        Interlocked.Increment(ref inFlight);
+        try { await SegmentBodyAsync(seg, ct, mayYield); }
+        finally { Interlocked.Decrement(ref inFlight); }
+    }
+
+    /// <summary>Connections working right now. Parts opened together reach the server in any order, so whether another
+    /// connection is running is decided when the server answers, not when the part was started.</summary>
+    int inFlight;
+    bool OthersRunning => Volatile.Read(ref inFlight) > 1;
+
+    async Task SegmentBodyAsync(Segment seg, CancellationToken ct, bool mayYield)
+    {
         var buffer = new byte[256 * 1024];
         long writtenAtStart = -1;
         var refusals = 0;
@@ -399,7 +458,7 @@ public sealed class Transfer : IDownloader
                 var srcFailed = false;
                 try
                 {
-                using var res = await SendAsync(range, ct, mirror ? null : Network.IfRange(Record.Validator), src);
+                using var res = await AnsweredAsync(range, ct, mirror ? null : Network.IfRange(Record.Validator), src);
                 if (mirror && res.StatusCode != HttpStatusCode.PartialContent && !ConnectionGovernor.IsRefusal(res.StatusCode))
                 {
                     pool!.Drop(src);  // a mirror that cannot send parts is not used again
@@ -410,13 +469,23 @@ public sealed class Transfer : IDownloader
                     pool!.Drop(src);  // a different file: never mixed in
                     throw new IOException($"The mirror {src.Host} has a different file");
                 }
-                if (Record.AcceptsRanges && res.StatusCode == HttpStatusCode.OK && Network.IfRange(Record.Validator) != null)
-                    throw new FileChangedException();
+                if (Record.AcceptsRanges && res.StatusCode == HttpStatusCode.OK && !mirror)
+                {
+                    // A web page instead of the file (an expired download link sends you back to the site's page): keep
+                    // everything and wait for a fresh link, never "the file changed".
+                    if (NotTheFile(res) && HasProgress()) throw new LinkExpiredException(200);
+                    // Only a different version is a changed file; the same version sent whole means this connection
+                    // ignored the range (busy servers do that now and then), and the part is simply asked for again.
+                    if (Network.IfRange(Record.Validator) != null && !Network.SameVersion(Record.Validator, Network.Validator(res)))
+                        throw new FileChangedException();
+                    // The whole file again instead of the part asked for: this connection ignored the range. Retried.
+                    throw new IOException("The server sent the whole file instead of the part asked for");
+                }
                 var ok = res.StatusCode == HttpStatusCode.PartialContent || (res.StatusCode == HttpStatusCode.OK && !Record.AcceptsRanges);
                 if (!ok && ConnectionGovernor.IsRefusal(res.StatusCode))
                 {
                     var after = ConnectionGovernor.RetryAfter(res.Headers.RetryAfter, DateTime.UtcNow);
-                    if (mayYield) throw new RefusedException(after, (int)res.StatusCode);
+                    if (mayYield || OthersRunning) throw new RefusedException(after, (int)res.StatusCode);
                     governor.Refused(DateTime.UtcNow, after);
                     // The only connection: wait as long as asked (bounded), then try again without using up a retry.
                     await Task.Delay(Max(TimeSpan.FromSeconds(1), governor.QuietUntil - DateTime.UtcNow), ct);
@@ -425,6 +494,11 @@ public sealed class Transfer : IDownloader
                     if (refusals > 20) throw new HttpRequestException($"The server stayed busy (HTTP {(int)res.StatusCode})");
                     continue;
                 }
+                // 403 on an extra connection while others are downloading: the server allows fewer connections (mail.ru
+                // and others answer 403, not 429). The part waits and the download continues on fewer connections. When
+                // the link really ran out, the last connection is refused too and it counts as expired below.
+                if (!ok && !mirror && res.StatusCode == HttpStatusCode.Forbidden && (mayYield || OthersRunning))
+                    throw new RefusedException(null, 403);
                 if (!ok && !mirror && (int)res.StatusCode is 403 or 404 or 410 && HasProgress())
                     throw new LinkExpiredException((int)res.StatusCode);  // a signed address that ran out: retrying can't help
                 if (!ok) throw new HttpRequestException($"HTTP {(int)res.StatusCode}", null, res.StatusCode);
@@ -641,7 +715,18 @@ public sealed class Transfer : IDownloader
 
     /// <summary>The address stopped working after part of the file arrived (a signed link that expired).</summary>
     sealed class LinkExpiredException(int code) : Exception(
-        $"The link has expired (HTTP {code}). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped");
+        (code == 200 ? "The link has expired (the server sent its web page instead of the file)" : $"The link has expired (HTTP {code})")
+        + ". Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped")
+    {
+        public int Code { get; } = code;
+    }
+
+    /// <summary>
+    /// Automatic tries before a refused link (403/404/410 part-way) counts as expired. Some file hosts refuse a
+    /// connection now and then while the link still works (a later Resume continued it), so it is tried again first;
+    /// a link that really ran out is refused by the check before every try and stops after these.
+    /// </summary>
+    public const int ExpiryChecks = 3;
 
     sealed class FileChangedException() : Exception(
         "The file changed on the server since this download started. Resume to download the new version from the start");

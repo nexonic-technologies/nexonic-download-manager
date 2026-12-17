@@ -158,6 +158,27 @@ enum Converter {
     }
 
     /// A path for the result that does not exist yet and is never the original: "name.ext", else "name (2).ext"…
+    /// Moves a finished result to the first free name `pick` gives. The name is claimed atomically first (created only
+    /// if no file has it), so two conversions finishing at once ("song.mp4" and "song.webm" to MP3) never collide: the
+    /// second gets "song (2).mp3" instead of failing and losing its result. Folders are moved the same way.
+    static func moveToFreeName(_ source: String, _ pick: () -> String) throws -> String {
+        var isFolder: ObjCBool = false
+        _ = FileManager.default.fileExists(atPath: source, isDirectory: &isFolder)
+        for _ in 0..<100 {
+            let target = pick()
+            if isFolder.boolValue {
+                do { try FileManager.default.moveItem(atPath: source, toPath: target); return target }
+                catch where FileManager.default.fileExists(atPath: target) { continue }  // taken meanwhile: the next name
+            }
+            let claim = open(target, O_WRONLY | O_CREAT | O_EXCL, 0o644)
+            if claim < 0 { if errno == EEXIST { continue }; throw ConvertError("The result could not be saved in \((target as NSString).deletingLastPathComponent)") }
+            close(claim)
+            guard rename(source, target) == 0 else { unlink(target); throw ConvertError("The result could not be saved") }
+            return target
+        }
+        throw ConvertError("The result could not be saved: no free name")
+    }
+
     static func outputPath(_ input: String, ext: String, folder: String? = nil, suffix: String? = nil) -> String {
         let dir = folder ?? (input as NSString).deletingLastPathComponent
         let stem = ((input as NSString).lastPathComponent as NSString).deletingPathExtension + (suffix.map { " " + $0 } ?? "")
@@ -884,6 +905,11 @@ enum Converter {
             try? FileManager.default.removeItem(atPath: work)
         }
         let infos = inputs.map { probe(ffmpeg, $0) }
+        // A part that starts at or after the end would be an empty, broken file.
+        if let from = o.start, from > 0, let whole = infos.first?.duration, from >= whole, [.trim, .convert, .compress].contains(action) {
+            func clock(_ t: Double) -> String { let s = Int(t); return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60) }
+            throw ConvertError("\((inputs[0] as NSString).lastPathComponent) is only \(clock(whole)) long; the part starts at \(clock(from))")
+        }
         let video = kind(inputs[0]) == .video
         let picture = kind(inputs[0]) == .image || video
         var overlays = Overlays()
@@ -927,8 +953,7 @@ enum Converter {
         }
         var exists: ObjCBool = false
         guard FileManager.default.fileExists(atPath: temp, isDirectory: &exists) else { throw ConvertError("The file could not be converted") }
-        final = outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix)
-        try FileManager.default.moveItem(atPath: temp, toPath: final)
+        final = try moveToFreeName(temp) { outputPath(inputs[0], ext: format, folder: o.folder, suffix: suffix) }
         job.report(1)
         return final
     }
@@ -968,8 +993,7 @@ enum Converter {
             for (i, m) in made.enumerated() {
                 try FileManager.default.moveItem(atPath: m, toPath: (parts as NSString).appendingPathComponent("\(stem) - part \(i + 1).\((m as NSString).pathExtension)"))
             }
-            let final = outputPath(input, ext: "", folder: o.folder, suffix: suffix)
-            try FileManager.default.moveItem(atPath: parts, toPath: final)
+            let final = try moveToFreeName(parts) { outputPath(input, ext: "", folder: o.folder, suffix: suffix) }
             job.span = (0, 1)
             job.report(1)
             return final
@@ -983,8 +1007,7 @@ enum Converter {
             job.span = (share, 1)
             result = try convert(job, made, .join, j)
         }
-        let target = outputPath(input, ext: (result as NSString).pathExtension, folder: o.folder, suffix: suffix)
-        try FileManager.default.moveItem(atPath: result, toPath: target)
+        let target = try moveToFreeName(result) { outputPath(input, ext: (result as NSString).pathExtension, folder: o.folder, suffix: suffix) }
         job.span = (0, 1)
         job.report(1)
         return target
@@ -1272,9 +1295,7 @@ enum DocumentTools {
         defer { try? FileManager.default.removeItem(atPath: temp) }
         guard try write(temp), FileManager.default.fileExists(atPath: temp) else { throw ConvertError("The result could not be saved") }
         let ext = (output as NSString).pathExtension
-        let final = FileManager.default.fileExists(atPath: output) ? Converter.outputPath(output, ext: ext) : output
-        try FileManager.default.moveItem(atPath: temp, toPath: final)
-        return final
+        return try Converter.moveToFreeName(temp) { FileManager.default.fileExists(atPath: output) ? Converter.outputPath(output, ext: ext) : output }
     }
 
     static func saveFolder(_ output: String, _ fill: (String) throws -> Void) throws -> String {
@@ -1283,9 +1304,7 @@ enum DocumentTools {
         defer { try? FileManager.default.removeItem(atPath: temp) }
         try FileManager.default.createDirectory(atPath: temp, withIntermediateDirectories: true)
         try fill(temp)
-        let final = FileManager.default.fileExists(atPath: output) ? Converter.outputPath(output, ext: "") : output
-        try FileManager.default.moveItem(atPath: temp, toPath: final)
-        return final
+        return try Converter.moveToFreeName(temp) { FileManager.default.fileExists(atPath: output) ? Converter.outputPath(output, ext: "") : output }
     }
 
     static func xml(_ s: String) -> String {

@@ -55,8 +55,7 @@ struct TorrentDetailPane: View {
             if let e = item.error { Text(e).font(.caption).foregroundStyle(.red).lineLimit(2) }
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 210)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onReceive(timer) { _ in if tab == .peers { peers = manager.torrentPeers(item.id) } }
         .onChange(of: tab) { value in if value == .peers { peers = manager.torrentPeers(item.id) } }
     }

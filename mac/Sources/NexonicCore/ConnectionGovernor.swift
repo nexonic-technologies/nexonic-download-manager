@@ -14,6 +14,9 @@ public final class ConnectionGovernor {
     private let ceiling: Int
     public private(set) var allowed: Int
     public private(set) var quietUntil: Date = .distantPast
+    /// The server named the wait (Retry-After). Without it a refusal only means "too many at once", so a connection that
+    /// frees up may take over a refused part at once, as long as fewer than `allowed` run.
+    public private(set) var serverNamedWait = false
     private var bytes: Int64 = 0
     private var sampleStart: Date
     private var bestRate: Double = 0
@@ -68,7 +71,7 @@ public final class ConnectionGovernor {
         refusedAt = min(refusedAt, accepted + 1)
         if auto { allowed = min(allowed, accepted) } else if !sameBurst { allowed = max(1, allowed / 2) }
         let wait = retryAfter.map { min(max($0, 1), 600) } ?? 30
-        quietUntil = max(quietUntil, now.addingTimeInterval(wait))
+        if now.addingTimeInterval(wait) > quietUntil { quietUntil = now.addingTimeInterval(wait); serverNamedWait = retryAfter != nil }
         bestRate = 0
     }
 

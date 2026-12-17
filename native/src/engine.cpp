@@ -243,6 +243,7 @@ struct Engine {
     // Report the IPv4 loopback port (what same-machine peers reach), else the first IPv4 port.
     int listen_v4 = 0, listen_loopback = 0;
     std::string listen_error; // the last listen socket that could not open, shown by "list"
+    std::set<std::string> listening; // every socket that opened ("address:port tcp/udp"), shown by "list"
     lt::session session;
     std::map<std::string, Job> jobs;
     static lt::session_params settings(json const& config) {
@@ -348,12 +349,14 @@ struct Engine {
     void pump() {
         std::vector<lt::alert*> alerts; session.pop_alerts(&alerts);
         for (auto* alert : alerts)
-            if (auto* ls = lt::alert_cast<lt::listen_succeeded_alert>(alert))
+            if (auto* ls = lt::alert_cast<lt::listen_succeeded_alert>(alert)) {
+                if (listening.size() < 64) { listening.insert(ls->address.to_string() + ":" + std::to_string(ls->port) + (ls->socket_type == lt::socket_type_t::tcp ? " tcp" : " udp")); }
                 if (ls->socket_type == lt::socket_type_t::tcp && ls->address.is_v4())
                 {
                     if (ls->address.is_loopback()) listen_loopback = ls->port;
                     else if (!listen_v4) listen_v4 = ls->port;
                 }
+            }
         for (auto* alert : alerts)
             if (auto* lf = lt::alert_cast<lt::listen_failed_alert>(alert)) listen_error = lf->message();
         for (auto* alert : alerts) for (auto& [id,j] : jobs) {
@@ -421,14 +424,28 @@ struct Engine {
         result["trackers"] = json::array(); result["tracker_status"] = json::array();
         for (auto const& t : j.handle.trackers()) {
             result["trackers"].push_back(t.url);
-            std::string message; int seeds = -1, peers = -1; bool working = false, updating = false;
+            // libtorrent announces once per network connection (Wi-Fi, VPN, loopback, IPv6...). Connections without a
+            // route to the tracker answer "skipping tracker announce (unreachable)", which is normal; show that only
+            // when no connection at all can reach the tracker, and otherwise what the connections that tried said.
+            std::string error, note; int seeds = -1, peers = -1, tried = 0, skipped = 0; bool working = false, updating = false;
+            json endpoints = json::array();
             for (auto const& endpoint : t.endpoints) for (auto version : {lt::protocol_version::V1, lt::protocol_version::V2}) {
                 auto const& hash = endpoint.info_hashes[version];
-                if (hash.last_error) message = hash.last_error.message(); else if (!hash.message.empty() && message.empty()) message = hash.message;
+                if (version == lt::protocol_version::V2 && !hash.start_sent && !hash.last_error && !hash.updating) continue;
+                bool skip = hash.last_error == lt::errors::announce_skipped;
+                ++tried; if (skip) ++skipped;
+                if (hash.last_error && !skip && error.empty()) error = hash.last_error.message();
+                if (!hash.message.empty() && note.empty()) note = hash.message;
                 seeds = std::max(seeds, hash.scrape_complete); peers = std::max(peers, hash.scrape_incomplete);
-                working = working || (hash.start_sent && hash.fails == 0 && !hash.last_error); updating = updating || hash.updating;
+                bool ok = hash.start_sent && hash.fails == 0 && !hash.last_error;
+                working = working || ok; updating = updating || hash.updating;
+                auto local = endpoint.local_endpoint;
+                endpoints.push_back({{"local", local.address().to_string() + ":" + std::to_string(local.port())}, {"working",ok}, {"updating",hash.updating},
+                    {"fails",int(hash.fails)}, {"message", hash.last_error ? hash.last_error.message() : hash.message}});
             }
-            result["tracker_status"].push_back({{"url",t.url},{"tier",int(t.tier)},{"working",working},{"updating",updating},{"message",message},{"seeds",seeds},{"peers",peers}});
+            std::string message = working ? note : updating ? std::string() : !error.empty() ? error
+                : tried > 0 && skipped == tried ? std::string("No network connection on this computer can reach this tracker") : note;
+            result["tracker_status"].push_back({{"url",t.url},{"tier",int(t.tier)},{"working",working},{"updating",updating},{"message",message},{"seeds",seeds},{"peers",peers},{"endpoints",endpoints}});
         }
         // What a BitTorrent client shows for a torrent: swarm size, connections, availability and the pieces it has.
         result["connections"] = s.num_connections; result["seeds_total"] = s.num_complete; result["peers_total"] = s.num_incomplete;
@@ -509,7 +526,7 @@ struct Engine {
         if (action == "restore") {
             auto value = read_file(manifest(valid_id(r.at("id").get<std::string>())),MAX_REQUEST); auto saved = json::parse(value.begin(),value.end()); saved["preview"] = false; add(saved); return snapshot(job(saved));
         }
-        if (action == "list") { json list = json::array(); for (auto& [id,j] : jobs) list.push_back(snapshot(j)); return {{"jobs",list},{"listen_port",listen_loopback ? listen_loopback : listen_v4 ? listen_v4 : session.listen_port()},{"listen_error",listen_error}}; }
+        if (action == "list") { json list = json::array(); for (auto& [id,j] : jobs) list.push_back(snapshot(j)); return {{"jobs",list},{"listen_port",listen_loopback ? listen_loopback : listen_v4 ? listen_v4 : session.listen_port()},{"listen_error",listen_error},{"listening",listening}}; }
         if (action == "status") return snapshot(job(r));
         if (action == "configure") { auto& j = job(r); configure(j,r); return snapshot(j); }
         if (action == "resume") { auto& j = job(r); if (j.preview) throw std::runtime_error("Metadata-only task cannot be resumed as a download"); j.error.clear(); j.running = true; j.handle.unset_flags(lt::torrent_flags::upload_mode); j.handle.resume(); persist(j); return snapshot(j); }

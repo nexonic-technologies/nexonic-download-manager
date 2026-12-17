@@ -64,6 +64,23 @@ public sealed class TorrentMetadata
     public long PieceSize { get; set; }
     public long ActiveSeconds { get; set; }
     public List<TorrentTrackerStatus> TrackerStatus { get; set; } = new();
+    /// <summary>The choices made for a magnet before its file list arrived (seeding, limits, order, trackers) carried over
+    /// to the file list the peers sent.</summary>
+    public TorrentMetadata KeepingChoicesOf(TorrentMetadata chosen)
+    {
+        Seed = chosen.Seed; RatioLimit = chosen.RatioLimit; SeedSeconds = chosen.SeedSeconds; UploadLimitKBps = chosen.UploadLimitKBps;
+        MaxConnections = chosen.MaxConnections; MaxUploads = chosen.MaxUploads; Sequential = chosen.Sequential; Dht = chosen.Dht;
+        if (chosen.Trackers.Count > 0) Trackers = Trackers.Union(chosen.Trackers).ToList();
+        return this;
+    }
+
+    /// <summary>A magnet added before any peer sent its file list: every file is downloaded once the list arrives.</summary>
+    public static TorrentMetadata Pending(string magnet)
+    {
+        var dn = System.Web.HttpUtility.ParseQueryString(magnet.Length > 8 ? magnet[8..] : "")["dn"];
+        return new TorrentMetadata { MetadataPending = true, Name = FileNames.Sanitize(dn ?? "") is { Length: > 0 } n ? n : "Magnet link" };
+    }
+
     /// <summary>Engine settings for this torrent's limits, connections, seeding and order (-1 = no limit).</summary>
     public Dictionary<string, object> EngineSettings() => new()
     {
@@ -139,11 +156,28 @@ public static class TorrentRuntime
         return mine == 0 ? shared : shared == 0 ? mine : Math.Min(mine, shared);
     }
 
-    public static Task<TorrentMetadata> PreviewAsync(string source, CancellationToken cancellation = default, ProxySettings? proxy = null) => Task.Run(async () =>
+    /// <summary>How long a preview waits for a magnet's file list before saying so (the download itself waits as long as it takes).</summary>
+    public static readonly TimeSpan PreviewLimit = TimeSpan.FromSeconds(100);
+
+    public static Task<TorrentMetadata> PreviewAsync(string source, CancellationToken cancellation = default, ProxySettings? proxy = null) =>
+        PreviewAsync(source, PreviewLimit, cancellation, proxy);
+
+    /// <summary>The torrent's file list. A magnet gets it from peers: with <paramref name="limit"/> null it waits as long as
+    /// that takes; when the limit runs out a <see cref="TimeoutException"/> says so (the magnet can still be added).</summary>
+    public static Task<TorrentMetadata> PreviewAsync(string source, TimeSpan? limit, CancellationToken cancellation = default, ProxySettings? proxy = null) => Task.Run(async () =>
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(100));
+        if (limit is { } l) timeout.CancelAfter(l);
         var token = timeout.Token;
+        try { return await Preview(source, token, proxy); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            throw new TimeoutException("No peer has sent this torrent's file list yet");
+        }
+    }, cancellation);
+
+    static Task<TorrentMetadata> Preview(string source, CancellationToken token, ProxySettings? proxy) => Task.Run(async () =>
+    {
         var state = Path.Combine(AppPaths.Parts, "Torrent previews", Guid.NewGuid().ToString("N"));
         try
         {
@@ -164,7 +198,7 @@ public static class TorrentRuntime
             return ReadMetadata(status);
         }
         finally { try { Directory.Delete(state, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-    }, cancellation);
+    }, token);
 
     /// <summary>Swarm, connection, piece and tracker details from an engine snapshot (missing fields are skipped).</summary>
     internal static void ReadDetails(JsonElement e, TorrentMetadata t)
@@ -278,8 +312,9 @@ public sealed class TorrentTransfer : IDownloader
             var torrent = Record.Torrent ?? throw new InvalidOperationException("Torrent metadata is missing.");
             if (torrent.MetadataPending)
             {
-                Record.Status = DownloadStatus.Probing; Changed?.Invoke(Record);
-                torrent = await TorrentRuntime.PreviewAsync(Record.Url, cancellation.Token, context.Proxy);
+                // Waits as long as it takes for a peer to send the file list (a slow magnet is not a failure).
+                Record.Status = DownloadStatus.Probing; Record.Error = null; Changed?.Invoke(Record);
+                torrent = (await TorrentRuntime.PreviewAsync(Record.Url, null, cancellation.Token, context.Proxy)).KeepingChoicesOf(torrent);
                 Record.Torrent = torrent; Record.FileName = torrent.Name; Record.Size = torrent.SelectedSize;
             }
             var priorities = torrent.Priorities();

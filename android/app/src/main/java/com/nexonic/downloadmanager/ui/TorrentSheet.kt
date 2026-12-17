@@ -55,6 +55,8 @@ fun TorrentSheet(source: String, onDone: (String?) -> Unit) {
     var loading by remember { mutableStateOf(false) }
     val chosen = remember { mutableStateListOf<Boolean>() }
     var cancelled by remember { mutableStateOf(false) }
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) { slow = false; if (loading) { kotlinx.coroutines.delay(100_000); slow = true } }
 
     LaunchedEffect(enabled) {
         if (!enabled || info != null || loading || !NativeTorrent.available) return@LaunchedEffect
@@ -95,7 +97,9 @@ fun TorrentSheet(source: String, onDone: (String?) -> Unit) {
                 !NativeTorrent.available -> Text(tr("This version of the app doesn't include the torrent engine."), color = MaterialTheme.colorScheme.error)
                 !enabled -> Text(tr("Turn on torrents to see this torrent's files."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.padding(4.dp)); Spacer(Modifier.width(8.dp)); Text(tr("Finding the torrent's files…"))
+                    CircularProgressIndicator(Modifier.padding(4.dp)); Spacer(Modifier.width(8.dp))
+                    Text(if (slow) tr("Still looking for peers that have this torrent's file list. A rarely shared torrent can take several minutes; close this to stop.")
+                         else tr("Finding the torrent's files…"))
                 }
             }
             info?.let { found ->

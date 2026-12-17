@@ -321,6 +321,15 @@ public static class ProfileBatch
             ForgetScan(url);
             throw new InvalidOperationException(p.ExitCode != 0 || err.Contains("ERROR") ? SiteVideo.Error(err) : L.T("No videos were found at this link"));
         }
+        if (p.ExitCode != 0 && scan.Entries.Count < max)
+        {
+            // The site stopped the list part-way (a rate limit, a lost connection): what was found is shown and kept, and
+            // isn't taken for the whole profile. Find Videos later continues after it.
+            SaveScan(scan);
+            scan.Note = string.Join(" ", new[] { Note(err), string.Format(L.T("The site stopped the list after {0} videos ({1}). Find Videos again later to continue from there."),
+                scan.Entries.Count, SiteVideo.Error(err).TrimEnd('.')) }.Where(x => x.Length > 0));
+            return scan;
+        }
         scan.Complete = true;
         scan.Note = Note(err);
         ForgetScan(url);

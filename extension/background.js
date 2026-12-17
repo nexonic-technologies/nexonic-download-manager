@@ -96,7 +96,8 @@ chrome.downloads.onCreated.addListener(async (item) => {
     if (!pending) {
       const name = item.filename ? item.filename.split(/[\\/]/).pop() : undefined;
       const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize > 0 ? item.fileSize : undefined;
-      pending = send(url, { referrer: item.referrer || "", fileName: name, size, browser: true })
+      // handoff: the app first checks it can fetch the file itself; if not, the browser keeps its download.
+      pending = send(url, { referrer: item.referrer || "", fileName: name, size, browser: true, handoff: true })
         .catch(() => false)
         .then((accepted) => {
           if (accepted) handedOver.set(key, Date.now());

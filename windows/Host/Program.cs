@@ -147,6 +147,13 @@ while (NativeMessaging.Read(input) is { } msg)
                 NativeMessaging.Write(output, new { ok = false, error = "Only http and https links can be downloaded" });
                 break;
             }
+            // A download the browser started and is holding: the browser lets go of it only when the app can fetch it.
+            if (msg["handoff"]?.GetValue<bool>() == true && job.Site != true && job.Stream != true && job.Gallery != true && job.Profile != true
+                && await Handoff.RefusedAsync(job) is { } refused)
+            {
+                NativeMessaging.Write(output, new { ok = false, keep = true, error = refused });
+                break;
+            }
             try
             {
                 new Inbox().Drop(job);

@@ -253,6 +253,28 @@ public static class Converter
         return path;
     }
 
+    /// <summary>
+    /// Moves a finished result to the first free name <paramref name="pick"/> gives. The name is claimed atomically first
+    /// (created only if no file has it), so two conversions finishing at once ("song.mp4" and "song.webm" to MP3) never
+    /// write the same file; the second gets "song (2).mp3". Folder results are moved the same way.
+    /// </summary>
+    public static string MoveToFreeName(string source, Func<string> pick)
+    {
+        var folder = Directory.Exists(source);
+        for (var tries = 0; ; tries++)
+        {
+            var target = pick();
+            try
+            {
+                if (folder) { Directory.Move(source, target); return target; }
+                using (new FileStream(target, FileMode.CreateNew, FileAccess.Write)) { }  // claimed: nobody else can take it now
+                File.Move(source, target, overwrite: true);
+                return target;
+            }
+            catch (IOException) when (tries < 100 && (File.Exists(target) || Directory.Exists(target))) { }  // taken meanwhile: the next name
+        }
+    }
+
     /// <summary>Page numbers from "1-3, 5, 8-" (1-based, in that order, each once), within 1..count.</summary>
     public static List<int> ParsePages(string? text, int count)
     {
@@ -1031,6 +1053,19 @@ public static class Converter
     public static async Task<string> ConvertAsync(ConvertAction action, IReadOnlyList<string> inputs, ConvertOptions o, string? ffmpeg,
         Action<double>? progress = null, CancellationToken ct = default)
     {
+        try { return await ConvertCoreAsync(action, inputs, o, ffmpeg, progress, ct); }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // The converter's program is gone or can't run (removed by an antivirus, a damaged update).
+            throw new ConvertException("The converter's tools can't be started (damaged, or blocked by security software). Reinstalling Nexonic Download Manager restores them");
+        }
+    }
+
+    static string ShowTime(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+
+    static async Task<string> ConvertCoreAsync(ConvertAction action, IReadOnlyList<string> inputs, ConvertOptions o, string? ffmpeg,
+        Action<double>? progress, CancellationToken ct)
+    {
         if (inputs.Count == 0) throw new ConvertException("Add a file to convert");
         foreach (var input in inputs) if (!File.Exists(input)) throw new ConvertException($"{Path.GetFileName(input)} is no longer there");
         foreach (var extra in new[] { o.WatermarkImage, o.Subtitles })
@@ -1066,6 +1101,10 @@ public static class Converter
         {
             var infos = new List<MediaInfo>();
             foreach (var input in inputs) infos.Add(await ProbeAsync(tool, input, ct));
+            // A part that starts at or after the end would be an empty, broken file.
+            if (o.Start is { } from && from > TimeSpan.Zero && infos[0].Duration is { } whole && from >= whole
+                && action is ConvertAction.Trim or ConvertAction.Convert or ConvertAction.Compress)
+                throw new ConvertException($"{Path.GetFileName(inputs[0])} is only {ShowTime(whole)} long; the part starts at {ShowTime(from)}");
 
             // Text drawn on the picture: the font and the words go into the working folder.
             List<SubtitleCue>? cues = null;
@@ -1097,8 +1136,7 @@ public static class Converter
                 ScriptLongGraph(args, work);
                 await RunMediaAsync(tool, args, temp, work, length, progress, ct);
             }
-            final = OutputPath(inputs[0], format, folder, suffix);  // taken meanwhile? then the next free name
-            if (folderResult) Directory.Move(temp, final); else File.Move(temp, final);
+            final = MoveToFreeName(temp, () => OutputPath(inputs[0], format, folder, suffix));
             progress?.Invoke(1);
             return final;
         }
@@ -1145,8 +1183,7 @@ public static class Converter
                 Directory.CreateDirectory(parts);
                 for (var i = 0; i < made.Count; i++)
                     File.Move(made[i], Path.Combine(parts, $"{stem} - part {i + 1}{Path.GetExtension(made[i])}"));
-                var final = OutputPath(input, "", folder, suffix);
-                Directory.Move(parts, final);
+                var final = MoveToFreeName(parts, () => OutputPath(input, "", folder, suffix));
                 progress?.Invoke(1);
                 return final;
             }
@@ -1163,8 +1200,7 @@ public static class Converter
                 j.Format = Path.GetExtension(made[0]).TrimStart('.');
                 result = await ConvertAsync(ConvertAction.Join, made, j, ffmpeg, x => progress?.Invoke(share + x * (1 - share)), ct);
             }
-            var target = OutputPath(input, Path.GetExtension(result).TrimStart('.'), folder, suffix);
-            File.Move(result, target);
+            var target = MoveToFreeName(result, () => OutputPath(input, Path.GetExtension(result).TrimStart('.'), folder, suffix));
             progress?.Invoke(1);
             return target;
         }

@@ -121,6 +121,16 @@ public class ReliabilityTests
         // The check (bytes=0-0) works, the first part arrives halfway, then the address answers 403.
         using var server = new Server(content, n => n == 1 ? 0 : n == 2 ? -2 : 403);
         var r = await Run(new Transfer(Record(server, "expires.bin"), 1, new SpeedLimiter(), options: Quick));
+        // Some hosts refuse now and then while the link still works: it is tried again by itself a few times first.
+        for (var tries = 1; tries <= Transfer.ExpiryChecks; tries++)
+        {
+            Assert.Equal(DownloadStatus.Failed, r.Status);
+            Assert.NotNull(r.RetryAt);
+            Assert.True(r.Segments.Sum(s => s.Written) > 0, "what arrived is kept while it is tried again");
+            r.Status = DownloadStatus.Queued;
+            r.RetryAt = null;
+            r = await Run(new Transfer(r, 1, new SpeedLimiter(), options: Quick));
+        }
         Assert.Equal(DownloadStatus.Paused, r.Status);
         Assert.True(r.AwaitingRefresh);
         Assert.Contains("expired", r.Error);

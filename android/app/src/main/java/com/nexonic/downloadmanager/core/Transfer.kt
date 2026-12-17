@@ -221,6 +221,8 @@ object AutoRetry {
         if (startsOver) "$reason. Trying again automatically; this server can't resume, so the file starts over"
         else "$reason. Trying again automatically from where it stopped"
 
+    /** Automatic tries before a link refused part-way (403/404/410) counts as expired. */
+    const val EXPIRY_CHECKS = 3
     const val EXPIRED = "The link has expired. Open the page again and start the download, or use Refresh link: it continues from where it stopped"
 }
 
@@ -287,6 +289,16 @@ class Transfer(
     private fun begin() {
         val probe = Http.probe(request)
         if (stopped.get()) return
+        // An expired link that sends you back to the site's web page: keep what was downloaded and wait for a fresh
+        // link, instead of deleting it and saving the page as the file.
+        val page = probe.contentType?.lowercase()?.startsWith("text/html") == true &&
+            !file.name.lowercase().let { it.endsWith(".html") || it.endsWith(".htm") || it.endsWith(".html.part") || it.endsWith(".htm.part") }
+        val known = synchronized(lock) { state.size }
+        val wrongSize = probe.size != null && known != null && known > 0 && probe.size != known
+        if (synchronized(lock) { state.written } > 0 && state.resumable && !probe.resumable && (page || wrongSize)) {
+            fail(AutoRetry.EXPIRED, expired = true)
+            return
+        }
         synchronized(lock) {
             val same = state.segments.isNotEmpty() && state.resumable && probe.resumable &&
                 state.size == probe.size && Net.sameVersion(state.validator, probe.validator) && file.exists()
@@ -373,6 +385,22 @@ class Transfer(
                 val code = conn.responseCode
                 if (ConnectionGovernor.isRefusal(code)) {
                     throw RefusedException(ConnectionGovernor.retryAfterMs(conn.getHeaderField("Retry-After"), System.currentTimeMillis()), code)
+                }
+                // 403 on an extra connection while others download: the server allows fewer connections (mail.ru and
+                // others answer 403, not 429). The part waits; when the link really ran out the last one counts as expired.
+                if (code == 403 && resumable && synchronized(lock) { running.size > 1 }) throw RefusedException(null, 403)
+                if (resumable && code == 200) {
+                    val type = conn.contentType?.lowercase() ?: ""
+                    val name = file.name.lowercase()
+                    val page = type.startsWith("text/html") && !name.contains(".htm")
+                    val length = conn.contentLengthLong
+                    val wrongSize = length > 0 && state.size != null && length != state.size
+                    // A web page (an expired link sends you back to the site) or another length: keep everything and
+                    // wait for a fresh link, never "the file changed".
+                    if ((page || wrongSize) && synchronized(lock) { state.written } > 0) { fail(AutoRetry.EXPIRED, expired = true); return }
+                    // The same version sent whole: this connection ignored the range; the part is asked for again.
+                    if (!validator.isNullOrEmpty() && Net.sameVersion(validator, Net.validator(conn.getHeaderField("ETag"), conn.getHeaderField("Last-Modified"))))
+                        throw IOException("The server sent the whole file instead of the part asked for")
                 }
                 if (resumable) {
                     if (code == 200 && !validator.isNullOrEmpty()) { fileChanged(); return }
