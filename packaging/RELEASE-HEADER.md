@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.5
+# Nexonic Download Manager 0.43.6
 
-**iPhone and iPad: the Share extension works after self-signing, and a new guide to install with xtool from Linux, Windows or a Mac.** "Make smaller" now refuses files built to fill the memory, and three languages lose texts that could close the Mac and iPhone apps.
+**Downloads that survive real-world servers.** Expired links (MediaFire and others) keep what you downloaded instead of starting over, nothing gets stuck at 100%, busy servers keep going, and the Mac can no longer finish a file with damaged contents. On Windows, double-clicking a file no app can open no longer closes Nexonic. Magnets, the browser handoff, the Converter and Profile Batch got the same treatment.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
