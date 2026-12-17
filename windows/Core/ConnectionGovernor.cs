@@ -42,6 +42,11 @@ public sealed class ConnectionGovernor
     /// <summary>Until then the server asked to wait: no new connections are opened.</summary>
     public DateTime QuietUntil { get { lock (gate) return quietUntil; } }
 
+    /// <summary>The server named the wait (Retry-After). Without it the refusal only means "too many at once", so a
+    /// connection that frees up may take over a refused part at once, as long as fewer than <see cref="Allowed"/> run.</summary>
+    public bool ServerNamedWait { get { lock (gate) return namedWait; } }
+    bool namedWait;
+
     public void Received(long n) { lock (gate) bytes += n; }
 
     /// <summary>Called regularly: at the end of each sample (half a second), Auto doubles the connections while the speed is still
@@ -96,7 +101,7 @@ public sealed class ConnectionGovernor
             if (auto) allowed = Math.Min(allowed, accepted);
             else if (!sameBurst) allowed = Math.Max(1, allowed / 2);
             var wait = retryAfter is { } r ? TimeSpan.FromSeconds(Math.Clamp(r.TotalSeconds, 1, 600)) : TimeSpan.FromSeconds(30);
-            if (now + wait > quietUntil) quietUntil = now + wait;
+            if (now + wait > quietUntil) { quietUntil = now + wait; namedWait = retryAfter != null; }
             bestRate = 0;  // measure again at the new number
             flat = 0;
         }

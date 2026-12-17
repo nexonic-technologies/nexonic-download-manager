@@ -20,7 +20,19 @@ public partial class App : Application
         {
             if (x.ExceptionObject is Exception ex) CrashReports.Write(ex, "app", HelpWindows.Version);
         };
-        DispatcherUnhandledException += (_, x) => CrashReports.Write(x.Exception, "window", HelpWindows.Version);
+        // A problem in a window (a button, a double-click) is reported and the app keeps running: downloads in progress
+        // and the list are never lost to one failed click.
+        DispatcherUnhandledException += (_, x) =>
+        {
+            CrashReports.Write(x.Exception, "window", HelpWindows.Version);
+            x.Handled = true;
+            try
+            {
+                MessageBox.Show($"That didn't work: {x.Exception.Message}\n\nNexonic keeps running. A report was saved (Help → Crash Reports).",
+                    "Nexonic Download Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch { /* no window can be shown right now */ }
+        };
         TaskScheduler.UnobservedTaskException += (_, x) => { CrashReports.Write(x.Exception, "background task", HelpWindows.Version); x.SetObserved(); };
         // A .torrent file or magnet link the app was opened with goes to the running copy (or this one) to show.
         var torrents = TorrentInbox.Drop(e.Args);
