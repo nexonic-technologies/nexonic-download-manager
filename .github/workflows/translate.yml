@@ -19,7 +19,7 @@ concurrency:
 
 env:
   MODEL_ID: google/madlad400-3b-mt
-  MODEL_KEY: madlad400-3b-mt-ct2-int8-v1
+  MODEL_KEY: madlad400-3b-mt-ct2-int8-v2
 
 jobs:
   model:
