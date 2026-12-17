@@ -72,6 +72,8 @@ struct ContentView: View {
     @AppStorage(Units.sizeKey) private var sizeUnits = "binary"
     @AppStorage(Units.speedKey) private var speedUnits = "bytes"
     @AppStorage(Units.dateKey) private var dateStyle = "absolute"
+    /// Height of the details under the list; the bar above it drags up and down.
+    @AppStorage("detailPaneHeight") private var detailHeight = 210.0
     @Environment(\.openWindow) private var openWindow
     @EnvironmentObject var manager: DownloadManager
     @ObservedObject private var converter = ConverterQueue.shared
@@ -153,12 +155,16 @@ struct ContentView: View {
                 }
                 if shown.isEmpty { emptyState } else { table }
                 if selection.count == 1, let id = selection.first, let item = manager.items.first(where: { $0.id == id }) {
-                    Divider()
-                    if item.torrent != nil {
-                        TorrentDetailPane(item: item)
-                    } else {
-                        DetailPane(item: item, bps: manager.speeds[id] ?? 0, eta: manager.eta(item), queue: manager.queueName(item.queue))
+                    PaneSplitter(height: $detailHeight)
+                    Group {
+                        if item.torrent != nil {
+                            TorrentDetailPane(item: item)
+                        } else {
+                            DetailPane(item: item, bps: manager.speeds[id] ?? 0, eta: manager.eta(item), queue: manager.queueName(item.queue))
+                        }
                     }
+                    .frame(height: PaneSplitter.clamp(detailHeight), alignment: .top)
+                    .clipped()
                 }
                 Divider()
                 StatusBar()
@@ -843,6 +849,38 @@ struct AppFont: ViewModifier {
             content.font(.system(size: points))
         } else {
             content.font(.custom(name, size: points))
+        }
+    }
+}
+
+/// The bar between the download list and the details under it. Drag it up or down to make the details taller or
+/// shorter; double-click puts it back. The height is remembered.
+struct PaneSplitter: View {
+    @Binding var height: Double
+    @State private var start: Double?
+    static let minimum = 110.0, maximum = 700.0, standard = 210.0
+    static func clamp(_ value: Double) -> Double { value.isFinite ? min(max(value, minimum), maximum) : standard }
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Color.clear).frame(height: 7)
+            Divider()
+        }
+        .contentShape(Rectangle())
+        .onHover { inside in if inside { NSCursor.resizeUpDown.push() } else { NSCursor.pop() } }
+        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { drag in
+                let from = start ?? Self.clamp(height)
+                if start == nil { start = from }
+                height = Self.clamp(from - drag.translation.height)
+            }
+            .onEnded { _ in start = nil })
+        .onTapGesture(count: 2) { height = Self.standard }
+        .accessibilityElement()
+        .accessibilityLabel("Details height")
+        .accessibilityValue("\(Int(Self.clamp(height))) points")
+        .accessibilityAdjustableAction { direction in
+            height = Self.clamp(height + (direction == .increment ? 20 : -20))
         }
     }
 }
