@@ -299,8 +299,17 @@ public enum ProfileBatch {
             let errors = (try? String(contentsOf: errorFile, encoding: .utf8)) ?? ""
             throw ProfileBatchError(p.terminationStatus != 0 || errors.contains("ERROR") ? SiteVideo.error(errors) : "No videos were found at this link")
         }
+        let errors = (try? String(contentsOf: errorFile, encoding: .utf8)) ?? ""
+        if p.terminationStatus != 0, scan.entries.count < max {
+            // The site stopped the list part-way (a rate limit, a lost connection): what was found is shown and kept, and
+            // isn't taken for the whole profile. Find Videos later continues after it.
+            saveScan(scan)
+            let stopped = "The site stopped the list after \(scan.entries.count) videos (\(SiteVideo.error(errors).trimmingCharacters(in: CharacterSet(charactersIn: ".")))). Find Videos again later to continue from there."
+            scan.note = [note(errors), stopped].filter { !$0.isEmpty }.joined(separator: " ")
+            return scan
+        }
         scan.complete = true
-        scan.note = note((try? String(contentsOf: errorFile, encoding: .utf8)) ?? "")
+        scan.note = note(errors)
         forgetScan(link)
         return scan
     }
