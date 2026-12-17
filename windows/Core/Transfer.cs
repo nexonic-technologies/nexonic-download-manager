@@ -191,6 +191,22 @@ public sealed class Transfer : IDownloader
         lock (Record.Segments) return Record.Segments.Any(s => s.Written > 0);
     }
 
+    /// <summary>
+    /// A part's request, given up when the server accepts the connection but sends no answer within the read timeout
+    /// (some file hosts do this under load). Without it the last parts waited forever and the download sat at 100%.
+    /// The part is tried again like any other dropped connection.
+    /// </summary>
+    async Task<HttpResponseMessage> AnsweredAsync(string? range, CancellationToken ct, string? ifRange, Uri src)
+    {
+        using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        answer.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, options.ReadTimeoutSeconds)));
+        try { return await SendAsync(range, answer.Token, ifRange, src); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new IOException($"The server did not answer for {Math.Max(5, options.ReadTimeoutSeconds)} seconds");
+        }
+    }
+
     Task<HttpResponseMessage> SendAsync(string? range, CancellationToken ct, string? ifRange = null, Uri? from = null) =>
         Network.SendAsync(http, from ?? origin, url =>
         {
@@ -206,10 +222,10 @@ public sealed class Transfer : IDownloader
 
     async Task ProbeAsync(CancellationToken ct)
     {
-        using var res = await SendAsync("bytes=0-0", ct); // headers only; the body is never read
+        using var res = await AnsweredAsync("bytes=0-0", ct, null, origin); // headers only; the body is never read
         if (Network.IsEmptyRange(res))
         {
-            using var full = await SendAsync(null, ct);
+            using var full = await AnsweredAsync(null, ct, null, origin);
             ProcessProbe(full);
             return;
         }
@@ -408,7 +424,7 @@ public sealed class Transfer : IDownloader
                 var srcFailed = false;
                 try
                 {
-                using var res = await SendAsync(range, ct, mirror ? null : Network.IfRange(Record.Validator), src);
+                using var res = await AnsweredAsync(range, ct, mirror ? null : Network.IfRange(Record.Validator), src);
                 if (mirror && res.StatusCode != HttpStatusCode.PartialContent && !ConnectionGovernor.IsRefusal(res.StatusCode))
                 {
                     pool!.Drop(src);  // a mirror that cannot send parts is not used again
