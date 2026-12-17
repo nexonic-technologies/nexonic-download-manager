@@ -113,6 +113,12 @@ while let message = try? NativeMessaging.read(from: input) {
             reply(["ok": false, "error": "Only http and https links can be downloaded"])
             continue
         }
+        // A download the browser started and is holding: the browser lets go of it only when the app can fetch it.
+        if message["handoff"] as? Bool == true, job.site != true, job.stream != true, job.gallery != true, job.profile != true,
+           let refused = Handoff.refused(job) {
+            reply(["ok": false, "keep": true, "error": refused])
+            continue
+        }
         do {
             try Inbox().drop(job)
             openApp("nexonicdm://inbox")

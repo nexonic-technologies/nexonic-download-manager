@@ -150,6 +150,18 @@ public class RealWorldServerTests(BadServer server) : IClassFixture<BadServer>
     });
 
     [Fact]
+    public Task TheBrowserKeepsADownloadTheAppCouldNotFetch() => Scenario(async () =>
+    {
+        async Task<string?> Check(string path, string name = "file.bin") => await Handoff.RefusedAsync(new DownloadJob($"{server.Url}{path}", name));
+        Assert.Null(await Check("/s/ok/file.bin"));                       // the app can fetch it: the browser lets go
+        Assert.Null(await Check("/page", "index.html"));                  // a web page that is the file itself
+        Assert.Contains("web page", await Check("/page"));               // a web page instead of the file
+        Assert.Contains("404", await Check("/s/nothing-here"));
+        for (var i = 0; i < 2; i++) try { await server.Http.GetByteArrayAsync($"{server.Url}/s/expire403/x"); } catch (HttpRequestException) { }
+        Assert.Contains("403", await Check("/s/expire403/file.bin"));     // a link that no longer works for anyone but the browser
+    });
+
+    [Fact]
     public Task SmallAndEmptyFiles() => Scenario(async () =>
     {
         AssertFile(await Drive(Fresh("small"), auto: true), await server.Http.GetByteArrayAsync($"{server.Url}/s/small/x"));
