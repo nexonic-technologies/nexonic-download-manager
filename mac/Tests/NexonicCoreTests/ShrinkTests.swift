@@ -187,7 +187,8 @@ final class ShrinkTests: XCTestCase {
         let tokens = ["-1", "-99", "0", "99999999999999999999", "2147483647", "4294967296", " R ", " obj ", "endobj", "stream\n",
                       "endstream", "/W [1 9 2]", "/W [0 0 0]", "/N -5", "/First -7", "/Index [0 -3]", "/Columns 99999999999",
                       "/Colors 2147483646", "/Predictor 15", "/Width 2147483646", "/Height 2147483646", "<<", ">>", "[", "]",
-                      "#", "#4", "/", "(", ")", "<", ">", "xref\n0 -2\n", "trailer", "startxref\n-1\n", "1e400", "nan"]
+                      "#", "#4", "/", "(", ")", "<", ">", "xref\n0 -2\n", "trailer", "startxref\n-1\n", "1e400", "nan",
+                      "\n9223372036854775807 0 obj\n<< >>\nendobj\n", "/Index [2147483000 1]", "/Size 2147483646"]
             .map { Array($0.utf8) }
         let seeds = [[UInt8](makePdf(packed: false)), [UInt8](makePdf(packed: true))]
         for _ in 0..<1500 {

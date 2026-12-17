@@ -744,7 +744,12 @@ final class PdfFile {
         return nil
     }
 
+    /// Object numbers past this are not real (a PDF has at most a few million objects); the table written at the end
+    /// has seven bytes for each number up to the highest, so a huge one would need gigabytes.
+    static let maxObject = 8_000_000
+
     func add(_ n: Int, _ at: (offset: Int, gen: Int)?) {
+        guard (0...Self.maxObject).contains(n) else { return }
         if offsets[n] == nil && packed[n] == nil { offsets[n] = .some(at) }
     }
 
@@ -792,6 +797,7 @@ final class PdfFile {
                 let type = w[0] == 0 ? 1 : field(r, w[0])
                 let f1 = field(r + w[0], w[1]), f2 = field(r + w[0] + w[1], w[2])
                 defer { n += 1; r += step }
+                guard (0...Self.maxObject).contains(n), f1 >= 0, f1 <= Self.maxObject || type == 1 else { continue }
                 if packed[n] != nil { continue }
                 if let had = offsets[n], had != nil || !fillFree || type == 0 { continue }
                 if type == 1 { offsets[n] = .some((offset: f1, gen: f2)) }
@@ -822,7 +828,8 @@ final class PdfFile {
                     let g = Int(String(decoding: b[k..<m], as: UTF8.self))
                     var q = m
                     while q < b.count, Self.white(b[q]) { q += 1 }
-                    if m > k, q > m, Self.starts(b, q, "obj"), q + 3 >= b.count || !(b[q + 3] >= 0x61 && b[q + 3] <= 0x7A), let n, let g {
+                    if m > k, q > m, Self.starts(b, q, "obj"), q + 3 >= b.count || !(b[q + 3] >= 0x61 && b[q + 3] <= 0x7A), let n, let g,
+                       n <= Self.maxObject {
                         offsets[n] = .some((offset: i, gen: g))
                         i = q + 3
                         continue
