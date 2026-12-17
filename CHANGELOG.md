@@ -1,3 +1,32 @@
+## 0.43.6
+
+- **Expired download links keep what you downloaded.** When a link from a site like MediaFire runs out, the site sends
+  its web page instead of the file. Nexonic stopped with "The server answered HTTP 200", and pressing Resume deleted
+  the downloaded part, started over and could save the web page as your file. Now the progress is kept, the link is
+  tried again a few times, and then it waits for Refresh Link (or the same download clicked again in the browser) and
+  continues from where it stopped. Windows, Linux, Mac and Android.
+- **No more downloads stuck at 100%.** On Windows and Linux a server that accepted a connection and never answered
+  left the last pieces waiting forever. They now give up after the time limit and are tried again.
+- **Busy servers keep downloading.** Servers that allow only a few connections and refuse the rest with 403 (mail.ru
+  and others) were taken for an expired link; now the download continues on fewer connections. Refused pieces are
+  picked up at once instead of after 30 seconds (about 10 times faster on such servers), and a server that sends the
+  whole file instead of the part asked for no longer makes the download start over.
+- **Mac: no more damaged files after server errors.** After an error, two connections could download the same piece,
+  so a file could finish at the right size with wrong contents. Each piece now has one connection only.
+- **Windows: opening a file never closes the app.** Double-clicking a file Windows has no app for (a .dmg, say) closed
+  Nexonic. Now Windows' "Open with" list appears, a moved file gets a message, and no click can close the app.
+- **The browser keeps downloads Nexonic can't fetch.** Before the browser lets go of a download, Nexonic checks that it
+  can fetch the file itself; links that work only once or only in the browser stay with the browser instead of being
+  lost.
+- **Magnet links:** a magnet whose peers are slow to send the file list can be added anyway and starts when the list
+  arrives, instead of failing with "A task was canceled". The Trackers tab shows what your main connection got instead
+  of "skipping tracker announce (unreachable)" from the computer's other connections.
+- **Converter:** two files with the same name converted at once (song.mp4 and song.webm to MP3) no longer overwrite
+  each other; a trim that starts after the end explains why.
+- **Profile Batch:** a list the site stopped part-way (rate limit) is kept and continued, not shown as the whole profile.
+- Refresh Link starts the download even when its queue is stopped. Pausing at the moment a download finishes no longer
+  downloads it twice. Windows saves the list when you log off. Mac: the bar above the details drags up and down.
+
 ## 0.43.5
 
 - **iPhone and iPad: the Share extension works after you sign the app yourself.** The App Group that the app and its
