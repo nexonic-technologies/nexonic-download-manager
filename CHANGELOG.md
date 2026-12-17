@@ -1,3 +1,16 @@
+## 0.43.5
+
+- **iPhone and iPad: the Share extension works after you sign the app yourself.** The App Group that the app and its
+  Share extension use to pass links was missing from every iPhone build, so after signing the release IPA with your
+  Apple ID (Sideloadly, AltStore or xtool), links shared from Safari or other apps never reached Nexonic. The App Group
+  is now in the app, and Nexonic also finds it under the new name these tools give it.
+- **iPhone and iPad: install with xtool.** The iOS guide explains how to sign and install the IPA from Linux, Windows
+  or a Mac with xtool, and Apple's limits for a free Apple ID (7 days, 3 apps per device).
+- **Make smaller is safe with damaged or hostile files.** A small PDF or Office file built to unpack to gigabytes could
+  fill the memory (and close the app on Android). Such a part is now left as it is, or the file is refused with a
+  message, and very large files are not loaded.
+- Hausa, Kinyarwanda and Sesotho: a few broken texts that could close the Mac and iPhone apps now show in English.
+
 ## 0.43.4
 
 - Windows, Linux, Mac and Android restart a partial HTTP download when the server cannot confirm the saved file version, and accept empty files from servers that reject a byte-range probe.

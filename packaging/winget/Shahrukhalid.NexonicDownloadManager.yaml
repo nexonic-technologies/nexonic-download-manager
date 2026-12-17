@@ -1,6 +1,6 @@
 # Created with scripts/package-manifests.py
 PackageIdentifier: Shahrukhalid.NexonicDownloadManager
-PackageVersion: 0.43.3
+PackageVersion: 0.43.4
 DefaultLocale: en-US
 ManifestType: version
 ManifestVersion: 1.6.0
