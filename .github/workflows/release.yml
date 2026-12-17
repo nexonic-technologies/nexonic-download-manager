@@ -167,6 +167,7 @@ jobs:
           xcodebuild archive -project ios/Nexonic.xcodeproj -scheme Nexonic -configuration Release -destination "generic/platform=iOS" \
             -archivePath build/Nexonic.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
           mkdir -p out/Payload && cp -R build/Nexonic.xcarchive/Products/Applications/Nexonic.app out/Payload/
+          bash scripts/ios-embed-entitlements.sh out/Payload/Nexonic.app
           (cd out && zip -qry NexonicDownloadManager-iOS-unsigned.ipa Payload)
       - name: Add it to the release
         env:
