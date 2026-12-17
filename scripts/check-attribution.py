@@ -3,7 +3,7 @@
 
 Real contributors may author commits under their own GitHub account. Automated accounts may author or commit only when
 they are on the allowlist below, co-author trailers must name the allowlist or a person's GitHub account, and commit
-messages may not carry a "generated with/by" credit line.
+messages and the pull request text may not carry a "generated with/by" credit line or a link to a tool's session.
 """
 import os
 import re
@@ -25,6 +25,8 @@ ALLOWED = {
 TRAILER = re.compile(r"^(?:co-authored-by|authored-by|signed-off-by)\s*:\s*(.*)$", re.IGNORECASE | re.MULTILINE)
 EMAIL = re.compile(r"<([^<>\s]+@[^<>\s]+)>")
 GENERATED = re.compile(r"(?:generated|authored|written|created|assisted)\s+(?:with|by)\s+\[", re.IGNORECASE)
+# A link back to a tool's session or chat, as tools add to pull request texts.
+SESSION_LINK = re.compile(r"/code/session_\w+|/(?:chat|share|c)/[0-9a-f]{8}-[0-9a-f-]{27}", re.IGNORECASE)
 
 SKIP_DIRS = {".git", ".gradle", ".native-cache", ".ffmpeg-cache", ".tools-cache", "build", "out", "node_modules"}
 
@@ -95,8 +97,16 @@ def check_commits():
     return errors
 
 
+def check_pull_request():
+    """The pull request's own text (CI passes it in PR_BODY): no co-author lines, "generated with" credits or session links."""
+    body = os.environ.get("PR_BODY") or ""
+    if outside_trailers(body) or GENERATED.search(body) or SESSION_LINK.search(body):
+        return ["the pull request text credits someone outside the project; edit it and run the checks again"]
+    return []
+
+
 def main():
-    errors = check_files() + check_commits()
+    errors = check_files() + check_commits() + check_pull_request()
     if errors:
         for e in errors:
             print(f"Attribution check failed: {e}", file=sys.stderr)

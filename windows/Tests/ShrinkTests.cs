@@ -266,4 +266,20 @@ public sealed class ShrinkTests : IDisposable
         var e = await Assert.ThrowsAsync<ConvertException>(() => Converter.ConvertAsync(ConvertAction.Compress, new[] { input }, new ConvertOptions(), null));
         Assert.Contains("already as small", e.Message);
     }
+
+    [Fact]
+    public void AZipBombIsRefusedInsteadOfFillingTheMemory()
+    {
+        // A small Word file whose one part unpacks to 300 MB of zeros.
+        var file = new MemoryStream();
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Create, true))
+        {
+            using var w = zip.CreateEntry("word/document.xml", CompressionLevel.SmallestSize).Open();
+            var zeros = new byte[1024 * 1024];
+            for (var i = 0; i < 300; i++) w.Write(zeros);
+        }
+        Assert.True(file.Length < 2 * 1024 * 1024);
+        var e = Assert.Throws<ConvertException>(() => Shrink.Office(file.ToArray(), ShrinkLevel.Medium, null));
+        Assert.Contains("256 MB", e.Message);
+    }
 }

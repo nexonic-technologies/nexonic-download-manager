@@ -43,10 +43,15 @@ public static class Shrink
     public static int FfmpegQ(ShrinkLevel l) => l switch { ShrinkLevel.Light => 4, ShrinkLevel.Strong => 12, _ => 7 };
 
     /// <summary>The Converter job: the result is written next to the input (or in the chosen folder) as "name (small).pdf".</summary>
+    /// <summary>The biggest PDF or Office file that is made smaller (it is worked on in memory).</summary>
+    public const long MaxInput = 1024L * 1024 * 1024;
+
     internal static string Run(string input, string output, ConvertOptions o, string? ffmpeg, Action<double>? progress, CancellationToken ct)
     {
         var level = LevelOf(o.Quality);
         PictureShrinker? pictures = string.IsNullOrEmpty(ffmpeg) ? null : (p, l) => WithFfmpeg(ffmpeg, p, l, ct);
+        if (new FileInfo(input).Length > MaxInput)
+            throw new ConvertException($"{Path.GetFileName(input)} is too big to make smaller here (the limit is 1 GB)");
         var data = File.ReadAllBytes(input);
         byte[] result;
         try
@@ -60,6 +65,21 @@ public static class Shrink
         if (result.Length > data.Length * 0.98)
             throw new ConvertException($"{Path.GetFileName(input)} is already as small as it can get at this level. Try “Strong”.");
         return PdfTools.Save(output, s => s.Write(result));
+    }
+
+    /// <summary>Copies at most <paramref name="max"/> bytes; false (and the copy stopped) when there is more.</summary>
+    internal static bool CopyAtMost(Stream from, Stream to, long max)
+    {
+        var buffer = new byte[81920];
+        long total = 0;
+        int n;
+        while ((n = from.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            total += n;
+            if (total > max) return false;
+            to.Write(buffer, 0, n);
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ pictures with ffmpeg
@@ -121,7 +141,12 @@ public static class Shrink
                 progress?.Invoke((double)i / entries.Count);
                 var e = entries[i];
                 byte[] bytes;
-                using (var s = e.Open()) { var m = new MemoryStream(); s.CopyTo(m); bytes = m.ToArray(); }
+                using (var s = e.Open())
+                {
+                    var m = new MemoryStream();
+                    if (!CopyAtMost(s, m, PdfFile.MaxInflated)) throw new ConvertException("This file can't be made smaller: a part of it unpacks to more than 256 MB");
+                    bytes = m.ToArray();
+                }
                 var mimetype = e.FullName == "mimetype";
                 if (!mimetype && pictures != null && MediaFolders.Any(f => e.FullName.StartsWith(f, StringComparison.Ordinal)))
                     bytes = SmallerPicture(e.FullName, bytes, level, pictures) ?? bytes;
@@ -835,13 +860,19 @@ sealed class PdfFile
         return o.ToArray();
     }
 
+    /// <summary>
+    /// The most one stream may unpack to. A small file can hold a "zip bomb" that unpacks to gigabytes; such a stream
+    /// is left as it is instead of filling the memory.
+    /// </summary>
+    public const int MaxInflated = 256 * 1024 * 1024;
+
     static byte[]? Inflate(byte[] data)
     {
         var o = new MemoryStream();
         try
         {
             using var z = new ZLibStream(new MemoryStream(data), CompressionMode.Decompress);
-            z.CopyTo(o);
+            if (!Shrink.CopyAtMost(z, o, MaxInflated)) return null;
         }
         catch (InvalidDataException) { if (o.Length == 0) return null; }  // keeps what a cut-off stream had
         return o.ToArray();

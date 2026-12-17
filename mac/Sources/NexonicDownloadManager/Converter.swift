@@ -1010,6 +1010,8 @@ enum DocumentTools {
     static func shrink(_ input: String, _ o: ConvertOptions, output: String, job: ConverterJob) throws -> String {
         let name = (input as NSString).lastPathComponent
         let level: ShrinkLevel = o.quality == .best ? .light : o.quality == .small ? .strong : .medium
+        let size = (try? FileManager.default.attributesOfItem(atPath: input)[.size] as? NSNumber)?.int64Value ?? 0
+        if size > Shrink.maxInput { throw ConvertError("\(name) is too big to make smaller here (the limit is 1 GB)") }
         guard let data = FileManager.default.contents(atPath: input) else { throw ConvertError("\(name) can't be read") }
         let result: Data
         do {

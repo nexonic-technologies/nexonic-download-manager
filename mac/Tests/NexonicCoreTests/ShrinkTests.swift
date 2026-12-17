@@ -166,4 +166,13 @@ final class ShrinkTests: XCTestCase {
         XCTAssertEqual(back.first?.data, big)
         XCTAssertEqual(Flate.inflate(Flate.compress(big)), big)
     }
+
+    /// A "zip bomb" is noticed while it unpacks, before it fills the memory.
+    func testAZipBombIsNoticed() {
+        let zeros = [UInt8](repeating: 0, count: 4 * 1024 * 1024)
+        guard let packed = Flate.deflate(zeros) else { return XCTFail("deflate failed") }
+        XCTAssertTrue(Flate.unpacksBeyond(packed, 1024 * 1024))
+        XCTAssertFalse(Flate.unpacksBeyond(packed, 8 * 1024 * 1024))
+        XCTAssertEqual(Flate.inflateRaw(packed)?.count, zeros.count)
+    }
 }

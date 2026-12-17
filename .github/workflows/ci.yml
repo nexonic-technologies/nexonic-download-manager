@@ -215,4 +215,6 @@ jobs:
       - name: Firefox add-on passes the linter
         run: npx --yes web-ext@8 lint --source-dir build/extension-firefox --warnings-as-errors=false
       - name: No outside names or AI co-authors
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/check-attribution.py

@@ -41,6 +41,28 @@ object Shrink {
 
     private val mediaFolders = listOf("word/media/", "ppt/media/", "xl/media/", "Pictures/")
 
+    /**
+     * The most one part of a file may unpack to. A small file can hold a "zip bomb" that unpacks to gigabytes and
+     * would end the app for lack of memory; such a part is left as it is (PDF) or the file is refused (Office).
+     */
+    const val MAX_INFLATED = 96 * 1024 * 1024
+
+    /** The biggest PDF or Office file that is made smaller (it is worked on in memory). */
+    const val MAX_INPUT = 256L * 1024 * 1024
+
+    /** All of a stream, or null when it holds more than [max] bytes. */
+    internal fun readAtMost(input: java.io.InputStream, max: Int): ByteArray? {
+        val o = ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            if (o.size() + n > max) return null
+            o.write(buf, 0, n)
+        }
+        return o.toByteArray()
+    }
+
     /** A Word, Excel, PowerPoint or OpenDocument file with its pictures made smaller. */
     fun office(data: ByteArray, level: ShrinkLevel, pictures: ((ShrinkPicture, ShrinkLevel) -> ByteArray?)?,
                progress: (Float) -> Unit = {}, cancelled: () -> Boolean = { false }): ByteArray {
@@ -48,7 +70,8 @@ object Shrink {
         ZipInputStream(ByteArrayInputStream(data)).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
-                entries += Triple(e.name, zip.readBytes(), e.time)
+                entries += Triple(e.name, readAtMost(zip, MAX_INFLATED)
+                    ?: throw ConvertException("This file can't be made smaller: a part of it unpacks to more than 96 MB"), e.time)
             }
         }
         if (entries.isEmpty()) throw ConvertException("This file can't be read: it isn't a complete Office file")
@@ -476,6 +499,7 @@ internal class PdfFile(private val b: ByteArray) {
                 while (!inf.finished()) {
                     val n = inf.inflate(buf)
                     if (n == 0 && (inf.needsInput() || inf.needsDictionary())) break  // a cut-off stream keeps what it had
+                    if (o.size() + n > Shrink.MAX_INFLATED) return null  // a "zip bomb": the stream is left as it is
                     o.write(buf, 0, n)
                 }
             } catch (e: java.util.zip.DataFormatException) {
