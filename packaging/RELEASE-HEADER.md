@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.4
+# Nexonic Download Manager 0.43.5
 
-**More reliable downloads and browser handoff.** The app checks the server’s file version before resuming, and the browser keeps its download until Nexonic accepts it. This release also fixes empty downloads and some mixed Unicode file names.
+**iPhone and iPad: the Share extension works after self-signing, and a new guide to install with xtool from Linux, Windows or a Mac.** "Make smaller" now refuses files built to fill the memory, and three languages lose texts that could close the Mac and iPhone apps.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
