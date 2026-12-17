@@ -43,7 +43,7 @@ class H(http.server.BaseHTTPRequestHandler):
         start = int(a); end = int(b) if b else size - 1
         return (start, min(end, size - 1))
 
-    def send_body(self, data, status=200, headers=(), chunked=False, length=True, drip=0, cut=None, hang_after=None):
+    def send_body(self, data, status=200, headers=(), chunked=False, length=True, drip=0, cut=None, hang_after=None, count=None):
         self.send_response(status)
         for k, v in headers: self.send_header(k, v)
         if chunked: self.send_header("Transfer-Encoding", "chunked")
@@ -63,6 +63,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 if chunked: self.wfile.write(b"%x\r\n" % len(part) + part + b"\r\n")
                 else: self.wfile.write(part)
                 sent += len(part)
+                if count and bump(count, "bytes", len(part)) >= 3 * 1024 * 1024:  # bytes that really went out
+                    # The link dies now: connections still sending are cut too, like a real expiring link.
+                    setv(count, "dead", 1); self.close_connection = True; self.connection.shutdown(2); return
                 if drip: time.sleep(drip)
             if chunked: self.wfile.write(b"0\r\n\r\n")
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -125,7 +128,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if S == "expirehtml":
                     self.send_response(302); self.send_header("Location", "/page"); self.send_header("Content-Length", "0"); self.end_headers(); return
                 return self.send_body(b"expired", int(S[-3:]), [("Content-Type", "text/plain")])
-            h, st, body = self.file(S, data); bump(S, "bytes", len(body)); return self.send_body(body, st, h)
+            h, st, body = self.file(S, data); return self.send_body(body, st, h, count=S)
         if S == "hangheaders":   # the 3rd ranged request is accepted and never answered
             if ranged and rn == 3: time.sleep(3600); return
             h, st, body = self.file(S, data); return self.send_body(body, st, h)
@@ -206,7 +209,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if get(S, "bytes") >= 3 * 1024 * 1024 or get(S, "dead"):
                 setv(S, "dead", 1)
                 return self.send_body(b"<html>please log in</html>" * 50, 200, [("Content-Type", "text/html")])
-            h, st, body = self.file(S, data); bump(S, "bytes", len(body)); return self.send_body(body, st, h)
+            h, st, body = self.file(S, data); return self.send_body(body, st, h, count=S)
         return self.send_body(b"unknown scenario", 404)
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
