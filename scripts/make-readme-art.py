@@ -475,7 +475,8 @@ def follow(t):
 
 
 BUTTONS = [('mac', 'macOS', 'DOWNLOAD FOR'), ('windows', 'Windows', 'DOWNLOAD FOR'),
-           ('linux', 'Linux', 'DOWNLOAD FOR'), ('android', 'Android', 'DOWNLOAD FOR')]
+           ('linux', 'Linux', 'DOWNLOAD FOR'), ('android', 'Android', 'DOWNLOAD FOR'),
+           ('ios', 'iPhone &amp; iPad', 'DOWNLOAD FOR')]
 
 
 CARDS = [

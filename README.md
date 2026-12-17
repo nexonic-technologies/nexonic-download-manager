@@ -41,7 +41,10 @@ iPad in testing. No account, no ads, no tracking.
   <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Windows-Setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-windows-dark.svg"><img src="docs/img/readme/button-windows-light.svg" alt="Download for Windows" width="230"></picture></a>
   <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Linux-x86_64.AppImage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-linux-dark.svg"><img src="docs/img/readme/button-linux-light.svg" alt="Download for Linux" width="230"></picture></a>
   <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android.apk"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-android-dark.svg"><img src="docs/img/readme/button-android-light.svg" alt="Download for Android" width="230"></picture></a>
+  <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-iOS-unsigned.ipa"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/button-ios-dark.svg"><img src="docs/img/readme/button-ios-light.svg" alt="Download for iPhone and iPad" width="230"></picture></a>
 </p>
+
+<sub>iPhone and iPad (in testing): sign the IPA with your Apple ID before installing, with Sideloadly, AltStore or xtool. <a href="ios/README.md#install-the-release-ipa">How to install it</a></sub>
 
 <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/mac-main.png" alt="Nexonic Download Manager on macOS" width="880">
 
@@ -216,8 +219,10 @@ Updates install over the old version and keep your downloads list.
 
 <br>
 
-Not on the App Store yet. Build and run it from Xcode, or sign the release IPA before installing; see the
-[iOS setup guide](ios/README.md). Then use **Share → Download with Nexonic** from Safari, Chrome or another app.
+Not on the App Store yet. [Download the IPA](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-iOS-unsigned.ipa)
+and sign it with your Apple ID before installing (Sideloadly or AltStore on a Mac or PC, or xtool on Linux, Windows
+or a Mac), or build and run it from Xcode; see [Install the release IPA](ios/README.md#install-the-release-ipa).
+A free Apple ID signs it for 7 days at a time. Then use **Share → Download with Nexonic** from Safari, Chrome or another app.
 Files are saved in **Files › On My iPhone/iPad › Nexonic**.
 
 </details>
