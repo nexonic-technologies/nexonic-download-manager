@@ -25,5 +25,6 @@
     <Compile Include="..\..\windows\Tests\LocalizationTests.cs" Link="LocalizationTests.cs" />
     <Compile Include="..\..\windows\Tests\LicenseTests.cs" Link="LicenseTests.cs" />
     <Compile Include="..\..\windows\Tests\ServerAndGalleryTests.cs" Link="ServerAndGalleryTests.cs" />
+    <Compile Include="..\..\windows\Tests\RealWorldServerTests.cs" Link="RealWorldServerTests.cs" />
   </ItemGroup>
 </Project>
