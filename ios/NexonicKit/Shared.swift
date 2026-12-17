@@ -3,7 +3,29 @@ import Foundation
 /// The folder the app and the Share extension share (an App Group). Unsigned test builds have no App Group:
 /// then the app's own folder is used, which is enough for the app and the tests.
 public enum AppGroup {
-    public static let id = "group.com.nexonic.downloadmanager"
+    /// The App Group that builds from this project (Xcode, build-ipa.sh) are signed with.
+    public static let builtID = "group.com.nexonic.downloadmanager"
+
+    /// The App Group this copy was signed with. Tools that sign the app with a person's own Apple ID (xtool,
+    /// AltStore, Sideloadly) give it a new name, which is "group." and the app's new bundle ID.
+    public static let id: String = {
+        let names = candidates(bundleID: Bundle.main.bundleIdentifier, isExtension: Bundle.main.bundleURL.pathExtension == "appex")
+        return names.first { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil } ?? builtID
+    }()
+
+    /// The names to try, in order: the built one, then "group." + the app's bundle ID. The Share extension's bundle
+    /// ID is the app's with ".share" added (at the end, or before the suffix a signing tool adds).
+    public static func candidates(bundleID: String?, isExtension: Bool) -> [String] {
+        var names = [builtID]
+        guard var bundle = bundleID, !bundle.isEmpty else { return names }
+        if isExtension {
+            if bundle.hasSuffix(".share") { bundle.removeLast(".share".count) }
+            else if let r = bundle.range(of: ".share.", options: .backwards) { bundle.replaceSubrange(r, with: ".") }
+        }
+        let derived = "group." + bundle
+        if derived != builtID { names.append(derived) }
+        return names
+    }
 
     public static var folder: URL {
         if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) { return url }

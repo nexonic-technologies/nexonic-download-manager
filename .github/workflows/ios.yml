@@ -4,9 +4,9 @@ name: iOS
 on:
   push:
     branches: [main, feature/mobile-platforms]
-    paths: ["VERSION", "ios/**", "mac/Sources/NexonicCore/**", "mac/Sources/NexonicTorrent/**", "native/**", "android/demo/page.html", ".github/workflows/ios.yml"]
+    paths: ["VERSION", "ios/**", "scripts/ios-embed-entitlements.sh", "mac/Sources/NexonicCore/**", "mac/Sources/NexonicTorrent/**", "native/**", "android/demo/page.html", ".github/workflows/ios.yml"]
   pull_request:
-    paths: ["VERSION", "ios/**", "mac/Sources/NexonicCore/**", "mac/Sources/NexonicTorrent/**", "native/**", ".github/workflows/ios.yml"]
+    paths: ["VERSION", "ios/**", "scripts/ios-embed-entitlements.sh", "mac/Sources/NexonicCore/**", "mac/Sources/NexonicTorrent/**", "native/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,6 +63,7 @@ jobs:
             -archivePath build/Nexonic.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
           mkdir -p out/Payload
           cp -R build/Nexonic.xcarchive/Products/Applications/Nexonic.app out/Payload/
+          bash scripts/ios-embed-entitlements.sh out/Payload/Nexonic.app
           (cd out && zip -qry NexonicDownloadManager-iOS-unsigned.ipa Payload && rm -rf Payload)
           (cd "$(dirname "$APP")" && zip -qry "$GITHUB_WORKSPACE/out/Nexonic-simulator.app.zip" Nexonic.app)
           ls -la out

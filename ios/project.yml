@@ -51,6 +51,10 @@ targets:
       - sdk: libresolv.tbd
     entitlements:
       path: App/Nexonic.entitlements
+      # XcodeGen writes this file from these properties on every generate (without them it writes an empty one).
+      properties:
+        com.apple.security.application-groups:
+          - group.com.nexonic.downloadmanager
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexonic.downloadmanager
@@ -67,6 +71,10 @@ targets:
         embed: false
     entitlements:
       path: ShareExtension/ShareExtension.entitlements
+      # XcodeGen writes this file from these properties on every generate (without them it writes an empty one).
+      properties:
+        com.apple.security.application-groups:
+          - group.com.nexonic.downloadmanager
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexonic.downloadmanager.share

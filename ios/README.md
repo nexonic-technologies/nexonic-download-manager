@@ -40,14 +40,34 @@ Windows apps' rules for file names, categories, links and batch patterns (`mac/S
 The release file `NexonicDownloadManager-iOS-unsigned.ipa` is **not signed**, so tapping it or opening it on the iPhone
 does nothing. It has to be signed with your own Apple ID first:
 
-1. On a Mac or PC, install a sideloading tool that signs with your Apple ID (for example Sideloadly or AltStore), or
-   build from source with Xcode (below).
+1. On a Mac or PC, install a sideloading tool that signs with your Apple ID (for example Sideloadly, AltStore or
+   xtool, below), or build from source with Xcode (below).
 2. Connect the iPhone or iPad with a cable, trust the computer, and sign and install the IPA with your Apple ID.
 3. **Settings › Privacy & Security › Developer Mode**: turn it on and restart (iOS 16 and later).
 4. **Settings › General › VPN & Device Management**: tap your Apple ID and **Trust** it.
 
-A free Apple ID signs for 7 days; after that the app stops opening until it is signed again. If the app installs but
-the Share extension is missing, the signing tool dropped the App Group: sign it again with the extension included.
+A free Apple ID signs for 7 days; after that the app stops opening until it is signed again. Apple also allows a free
+Apple ID 3 signed apps per device and 10 new App IDs a week (Nexonic uses 2: the app and its Share extension).
+
+The IPA carries its App Group, so the Share extension works after any of these tools signs it, even though they give
+the group a new name. If the Share extension is missing, sign the app again with the extension included.
+
+### Install with xtool (Linux, Windows or Mac)
+
+xtool is a free command-line tool that signs and installs an IPA with your Apple ID, also from Linux and from
+Windows (through WSL). Installing Nexonic needs only the steps below, not the Xcode download that xtool asks for
+when you build your own apps.
+
+1. Install xtool with the installation guide on [xtool.sh](https://xtool.sh) (Linux, Windows through WSL, or Mac).
+   On Linux and WSL it also needs `usbmuxd` to talk to the iPhone over the cable.
+2. Log in once: `xtool auth`. With a free Apple ID, choose **Password**. It uses Apple's private sign-in, so a
+   separate Apple ID just for this is a good idea. With a paid Apple Developer Program membership, choose **API Key**.
+3. Connect the iPhone or iPad with a cable, unlock it and tap **Trust**. Check that it shows up: `xtool devices`.
+4. Download `NexonicDownloadManager-iOS-unsigned.ipa` from the latest release and install it:
+   `xtool install NexonicDownloadManager-iOS-unsigned.ipa`
+5. On the iPhone: turn on **Developer Mode** and **Trust** your Apple ID, as in steps 3 and 4 above.
+
+Run step 4 again within 7 days to keep the app opening (your downloads and settings stay).
 
 **Still not working?** Please open an issue with your iPhone or iPad model, iOS version, how you installed it, and
 the exact message you see (a screenshot helps).

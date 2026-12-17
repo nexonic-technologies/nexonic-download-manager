@@ -12,6 +12,24 @@ final class NexonicKitTests: XCTestCase {
         XCTAssertFalse(Net.sameSpace(host: "evil.com", port: 443, proto: "https", origin: origin))
     }
 
+    func testAppGroupNamesAfterSelfSigning() {
+        let built = "group.com.nexonic.downloadmanager"
+        // Built with Xcode: only the built name.
+        XCTAssertEqual(AppGroup.candidates(bundleID: "com.nexonic.downloadmanager", isExtension: false), [built])
+        XCTAssertEqual(AppGroup.candidates(bundleID: "com.nexonic.downloadmanager.share", isExtension: true), [built])
+        // A signing tool that adds a prefix: app and Share extension find the same group.
+        XCTAssertEqual(AppGroup.candidates(bundleID: "XTL-ABC123.com.nexonic.downloadmanager", isExtension: false),
+                       [built, "group.XTL-ABC123.com.nexonic.downloadmanager"])
+        XCTAssertEqual(AppGroup.candidates(bundleID: "XTL-ABC123.com.nexonic.downloadmanager.share", isExtension: true),
+                       [built, "group.XTL-ABC123.com.nexonic.downloadmanager"])
+        // A signing tool that adds a suffix.
+        XCTAssertEqual(AppGroup.candidates(bundleID: "com.nexonic.downloadmanager.TEAM1", isExtension: false),
+                       [built, "group.com.nexonic.downloadmanager.TEAM1"])
+        XCTAssertEqual(AppGroup.candidates(bundleID: "com.nexonic.downloadmanager.share.TEAM1", isExtension: true),
+                       [built, "group.com.nexonic.downloadmanager.TEAM1"])
+        XCTAssertEqual(AppGroup.candidates(bundleID: nil, isExtension: false), [built])
+    }
+
     func testOnlyWebLinks() {
         XCTAssertNotNil(Net.webURL(" https://x.com/a.zip "))
         XCTAssertNil(Net.webURL("javascript:alert(1)"))
