@@ -45,8 +45,7 @@ static class PdfTools
         {
             Directory.CreateDirectory(temp);
             fill(temp);
-            var final = File.Exists(output) || Directory.Exists(output) ? Converter.OutputPath(output, "") : output;
-            Directory.Move(temp, final);
+            var final = Converter.MoveToFreeName(temp, () => File.Exists(output) || Directory.Exists(output) ? Converter.OutputPath(output, "") : output);
             return final;
         }
         finally { try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { } }
@@ -389,8 +388,7 @@ static class PdfTools
         try
         {
             using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) write(f);
-            var final = File.Exists(output) ? Converter.OutputPath(output, Path.GetExtension(output)) : output;
-            File.Move(temp, final);
+            var final = Converter.MoveToFreeName(temp, () => File.Exists(output) ? Converter.OutputPath(output, Path.GetExtension(output)) : output);
             return final;
         }
         finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
