@@ -221,6 +221,8 @@ object AutoRetry {
         if (startsOver) "$reason. Trying again automatically; this server can't resume, so the file starts over"
         else "$reason. Trying again automatically from where it stopped"
 
+    /** Automatic tries before a link refused part-way (403/404/410) counts as expired. */
+    const val EXPIRY_CHECKS = 3
     const val EXPIRED = "The link has expired. Open the page again and start the download, or use Refresh link: it continues from where it stopped"
 }
 

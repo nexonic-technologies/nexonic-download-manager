@@ -124,6 +124,15 @@ public sealed class Transfer : IDownloader
             if (SingleFile) Finish(); else Join();
         }
         catch (Exception) when (ct.IsCancellationRequested) { /* paused or removed */ }
+        catch (LinkExpiredException e) when ((Record.AutoRetries ?? 0) < ExpiryChecks)
+        {
+            // Refused part-way: try again by itself from where it stopped. The check before the next try tells a
+            // passing refusal (it continues) from a link that ran out (refused again, counted here).
+            AutoRetry.Plan(Record, DateTime.UtcNow);
+            Record.Error = AutoRetry.WaitingMessage($"The server refused the link (HTTP {e.Code})", false);
+            Record.Status = DownloadStatus.Failed;
+            Notify(true);
+        }
         catch (LinkExpiredException e)
         {
             // The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the
@@ -641,7 +650,17 @@ public sealed class Transfer : IDownloader
 
     /// <summary>The address stopped working after part of the file arrived (a signed link that expired).</summary>
     sealed class LinkExpiredException(int code) : Exception(
-        $"The link has expired (HTTP {code}). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped");
+        $"The link has expired (HTTP {code}). Open the page in your browser and click the download again, or use Refresh Link: it continues from where it stopped")
+    {
+        public int Code { get; } = code;
+    }
+
+    /// <summary>
+    /// Automatic tries before a refused link (403/404/410 part-way) counts as expired. Some file hosts refuse a
+    /// connection now and then while the link still works (a later Resume continued it), so it is tried again first;
+    /// a link that really ran out is refused by the check before every try and stops after these.
+    /// </summary>
+    public const int ExpiryChecks = 3;
 
     sealed class FileChangedException() : Exception(
         "The file changed on the server since this download started. Resume to download the new version from the start");

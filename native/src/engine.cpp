@@ -350,7 +350,7 @@ struct Engine {
         std::vector<lt::alert*> alerts; session.pop_alerts(&alerts);
         for (auto* alert : alerts)
             if (auto* ls = lt::alert_cast<lt::listen_succeeded_alert>(alert)) {
-                if (listening.size() < 64) { lt::error_code ignored; listening.insert(ls->address.to_string(ignored) + ":" + std::to_string(ls->port) + (ls->socket_type == lt::socket_type_t::tcp ? " tcp" : " udp")); }
+                if (listening.size() < 64) { listening.insert(ls->address.to_string() + ":" + std::to_string(ls->port) + (ls->socket_type == lt::socket_type_t::tcp ? " tcp" : " udp")); }
                 if (ls->socket_type == lt::socket_type_t::tcp && ls->address.is_v4())
                 {
                     if (ls->address.is_loopback()) listen_loopback = ls->port;
@@ -439,8 +439,8 @@ struct Engine {
                 seeds = std::max(seeds, hash.scrape_complete); peers = std::max(peers, hash.scrape_incomplete);
                 bool ok = hash.start_sent && hash.fails == 0 && !hash.last_error;
                 working = working || ok; updating = updating || hash.updating;
-                lt::error_code ignored; auto local = endpoint.local_endpoint;
-                endpoints.push_back({{"local", local.address().to_string(ignored) + ":" + std::to_string(local.port())}, {"working",ok}, {"updating",hash.updating},
+                auto local = endpoint.local_endpoint;
+                endpoints.push_back({{"local", local.address().to_string() + ":" + std::to_string(local.port())}, {"working",ok}, {"updating",hash.updating},
                     {"fails",int(hash.fails)}, {"message", hash.last_error ? hash.last_error.message() : hash.message}});
             }
             std::string message = working ? note : updating ? std::string() : !error.empty() ? error

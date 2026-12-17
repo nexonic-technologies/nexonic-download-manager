@@ -638,7 +638,16 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     /// The address stopped working part-way: keep everything and wait for a fresh link (Refresh Link, or the same file
     /// clicked again in the browser, which continues it).
+    /// Automatic tries before a refused link (403/404/410 part-way) counts as expired. Some file hosts refuse a
+    /// connection now and then while the link still works (a later Resume continued it), so it is tried again first;
+    /// a link that really ran out is refused by the check before every try and stops after these.
+    public static let expiryChecks = 3
+
     private func expired(_ code: Int) {
+        guard !stopping else { return }
+        if (record.autoRetries ?? 0) < Self.expiryChecks {
+            return fail("The server refused the link (HTTP \(code))", temporary: true)
+        }
         stopping = true
         cancelAll()
         DiskSpace.release(record.id)

@@ -784,6 +784,12 @@ object Downloads {
             }
 
             override fun expired(message: String, state: TransferState) {
+                // Some file hosts refuse a connection now and then while the link still works: try again by itself a
+                // few times first. A link that really ran out is refused before every try and stops here after them.
+                if ((get(id)?.autoRetries ?: 0) < com.nexonic.downloadmanager.core.AutoRetry.EXPIRY_CHECKS) {
+                    retryLater(com.nexonic.downloadmanager.core.AutoRetry.waitingMessage("The server refused the link", !state.resumable), state)
+                    return
+                }
                 synchronized(this@Downloads) { transfers.remove(id) }
                 update(id) { it.copy(status = Status.PAUSED, error = message, speed = 0, state = state, retryAt = null, autoRetries = 0) }
                 get(id)?.let { Notifier.failed(app, it) }
