@@ -386,6 +386,22 @@ class Transfer(
                 if (ConnectionGovernor.isRefusal(code)) {
                     throw RefusedException(ConnectionGovernor.retryAfterMs(conn.getHeaderField("Retry-After"), System.currentTimeMillis()), code)
                 }
+                // 403 on an extra connection while others download: the server allows fewer connections (mail.ru and
+                // others answer 403, not 429). The part waits; when the link really ran out the last one counts as expired.
+                if (code == 403 && resumable && synchronized(lock) { running.size > 1 }) throw RefusedException(null, 403)
+                if (resumable && code == 200) {
+                    val type = conn.contentType?.lowercase() ?: ""
+                    val name = file.name.lowercase()
+                    val page = type.startsWith("text/html") && !name.contains(".htm")
+                    val length = conn.contentLengthLong
+                    val wrongSize = length > 0 && state.size != null && length != state.size
+                    // A web page (an expired link sends you back to the site) or another length: keep everything and
+                    // wait for a fresh link, never "the file changed".
+                    if ((page || wrongSize) && synchronized(lock) { state.written } > 0) { fail(AutoRetry.EXPIRED, expired = true); return }
+                    // The same version sent whole: this connection ignored the range; the part is asked for again.
+                    if (!validator.isNullOrEmpty() && Net.sameVersion(validator, Net.validator(conn.getHeaderField("ETag"), conn.getHeaderField("Last-Modified"))))
+                        throw IOException("The server sent the whole file instead of the part asked for")
+                }
                 if (resumable) {
                     if (code == 200 && !validator.isNullOrEmpty()) { fileChanged(); return }
                     if (code != 206 || !Net.rangeMatches(conn.getHeaderField("Content-Range"), from, state.size)) {
