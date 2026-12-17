@@ -38,7 +38,7 @@ final class RealWorldServerTests: XCTestCase {
         return DownloadRecord(url: URL(string: "\(base)/s/\(scenario)/file.bin")!, folder: folder, fileName: "file.bin")
     }
 
-    private final class Box: @unchecked Sendable { let lock = NSLock(); var record: DownloadRecord; init(_ r: DownloadRecord) { record = r } }
+    private final class Box: @unchecked Sendable { let lock = NSLock(); var record: DownloadRecord; var changes = 0; init(_ r: DownloadRecord) { record = r } }
 
     /// Runs the download like the app: automatic retries at once, the list saved and loaded between runs.
     private func drive(_ start: DownloadRecord, auto: Bool, connections: Int = 8, pauseAt: Int64? = nil) throws -> DownloadRecord {
@@ -48,18 +48,22 @@ final class RealWorldServerTests: XCTestCase {
             var options = TransferOptions(); options.readTimeoutSeconds = 5; options.autoConnections = auto
             let t = Transfer(record: r, connections: connections, limiter: SpeedLimiter(), options: options)
             let box = Box(r)
-            t.onChange = { rec in box.lock.lock(); box.record = rec; box.lock.unlock() }
+            t.onChange = { rec in box.lock.lock(); box.record = rec; box.changes += 1; box.lock.unlock() }
             t.start()
             let deadline = Date().addingTimeInterval(120)
             var seenActive = false
             while Date() < deadline {
                 Thread.sleep(forTimeInterval: 0.05)
-                box.lock.lock(); let now = box.record; box.lock.unlock()
+                box.lock.lock(); let now = box.record; let changed = box.changes > 0; box.lock.unlock()
                 if now.status.isActive { seenActive = true }
                 if let at = pauseAt, now.received >= at, now.status.isActive { pauseAt = nil; t.pause() }
-                if [.finished, .failed, .paused].contains(now.status), seenActive || now.status != .paused { r = now; break }
+                // Only what this run reported counts: the record it started from may already say failed or paused.
+                if changed, [.finished, .failed, .paused].contains(now.status), seenActive || now.status != .paused || now.awaitingRefresh == true { r = now; break }
             }
-            guard Date() < deadline else { t.pause(); XCTFail("Stuck: \(r.status) \(r.received) \(r.error ?? "")"); return r }
+            guard Date() < deadline else {
+                box.lock.lock(); let now = box.record; box.lock.unlock()
+                t.pause(); XCTFail("Stuck: \(now.status) \(now.received) \(now.error ?? "")"); return now
+            }
             if r.status == .failed, r.retryAt != nil {
                 r = try JSONDecoder().decode(DownloadRecord.self, from: JSONEncoder().encode(r))
                 continue

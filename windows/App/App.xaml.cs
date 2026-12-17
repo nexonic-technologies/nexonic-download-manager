@@ -53,6 +53,8 @@ public partial class App : Application
         Directory.CreateDirectory(AppPaths.Support);
         RegisterBrowserHost();
         var manager = new DownloadManager();
+        // Windows is logging off or shutting down: save the list now (progress is otherwise saved every 2 seconds).
+        SessionEnding += (_, _) => { try { manager.Save(); } catch { } };
         L.Use(manager.Settings.Language);
         AppTheme.HookWindows();
         AppTheme.Apply(manager.Settings.Theme, manager.Settings.ColorSchemeJson, manager.Settings.FontFamily);

@@ -313,6 +313,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     private func launch(_ segmentID: Int) {
         guard !stopping, let i = record.segments.firstIndex(where: { $0.id == segmentID }) else { return }
+        // Never two connections for one part: a retry scheduled after an error and the pacer filling free connections
+        // can both pick the same part, and two writers counting into one part finish it with gaps (right size, wrong bytes).
+        guard !record.segments[i].isComplete, !running.values.contains(where: { $0.segmentID == segmentID }) else { return }
         if let down = Adapters.problem() { return fail(down.errorDescription ?? "") }
         let seg = record.segments[i]
         if !record.acceptsRanges { record.segments[i].written = 0 }
