@@ -290,7 +290,7 @@
 "Peers and trackers can see your IP address. Files are checked piece by piece and get a SHA-256 when finished." = "Li-peers le li-trackers li ka bona aterese ea hau ea IP. Lifaele li ka hlahlojoa karolo ka karolo'me li fumana SHA-256 ha li felile.";
 "KB/s (0 = no limit)" = "KB/s (0 = ha ho lekanyetso)";
 "Connections" = "Likopano";
-"per torrent (0 = no limit)" = "% 1% 2size in 2^30 bytes";
+"per torrent (0 = no limit)" = "per torrent (0 = no limit)";
 "How many peers this torrent may connect to at once." = "Na torrent ena e ka hokahana le li-peer tse kae ka nako e le 'ngoe.";
 "Upload slots" = "Tlosa li-slots";
 "peers you upload to at once (0 = no limit)" = "li-peer tseo u li arolelanang ka nako e le 'ngoe (0 = ha ho lekanyetso)";

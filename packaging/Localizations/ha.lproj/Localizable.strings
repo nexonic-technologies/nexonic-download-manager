@@ -293,7 +293,7 @@
 "per torrent (0 = no limit)" = "@ action: button";
 "How many peers this torrent may connect to at once." = "Da yawa daga cikin abokan da wannan torrent zai iya haɗi da su a lokaci guda.";
 "Upload slots" = "@ action";
-"peers you upload to at once (0 = no limit)" = "% 1:% 2size in 2^30 bytes";
+"peers you upload to at once (0 = no limit)" = "peers you upload to at once (0 = no limit)";
 "Download pieces in order (for watching while it downloads)" = "Ka saukar da sassan cikin tsari (don kallon yayin da yake saukarwa)";
 "Hash: %@" = "%@";
 "Ask the trackers and DHT for more peers now" = "@ info: status";

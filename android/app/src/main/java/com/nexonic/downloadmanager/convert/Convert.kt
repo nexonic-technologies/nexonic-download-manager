@@ -371,6 +371,7 @@ object Converter {
     private fun shrink(job: ConverterJob, file: File, work: File, name: String): File {
         val input = job.inputs.first().name
         val level = Shrink.levelOf(job.options.quality)
+        if (file.length() > Shrink.MAX_INPUT) throw ConvertException("$input is too big to make smaller on the phone (the limit is 256 MB)")
         val data = file.readBytes()
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val progress: (Float) -> Unit = { p -> main.post { job.report(p) } }

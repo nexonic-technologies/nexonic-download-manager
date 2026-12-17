@@ -11,7 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LANGS = {l["code"]: l for l in json.loads((ROOT / "scripts/translate/languages.json").read_text())["languages"]}
-TOKEN = re.compile(r"\{[^{}\s]*\}|%(?:\d+\$)?(?:l?l?[dfisu@]|\.\d+f)|%%|\((?:Ctrl|Cmd|Shift|Alt|F\d+)[^)]*\)|\\n|\n")
+# A printf placeholder with any flags and width ("% s", "%2d"): Apple's String(format:) reads each one as a value.
+TOKEN = re.compile(r"\{[^{}\s]*\}|%(?:\d+\$)?[-+ #0']*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[@dDuUxXoOfFeEgGcCsSpaA]|%%|\((?:Ctrl|Cmd|Shift|Alt|F\d+)[^)]*\)|\\n|\n")
 # The writing system each non-Latin language uses (Unicode script names, as unicodedata reports them).
 SCRIPTS = {"ar": "ARABIC", "fa": "ARABIC", "ur": "ARABIC", "ps": "ARABIC", "sd": "ARABIC", "ug": "ARABIC", "ckb": "ARABIC",
            "he": "HEBREW", "yi": "HEBREW", "ru": "CYRILLIC", "uk": "CYRILLIC", "be": "CYRILLIC", "bg": "CYRILLIC",

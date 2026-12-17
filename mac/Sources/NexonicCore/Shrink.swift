@@ -1,3 +1,4 @@
+import Compression
 import Foundation
 import CoreGraphics
 import ImageIO
@@ -35,6 +36,9 @@ public struct ShrinkError: LocalizedError {
 }
 
 public enum Shrink {
+    /// The biggest PDF or Office file that is made smaller (it is worked on in memory).
+    public static let maxInput: Int64 = 1024 * 1024 * 1024
+
     /// Longest side of a picture inside a document, in pixels.
     public static func maxSide(_ l: ShrinkLevel) -> Int { [2400, 1700, 1200][l.rawValue] }
     /// JPEG quality, 0-100.
@@ -321,8 +325,29 @@ enum Flate {
         (try? (Data(data) as NSData).compressed(using: .zlib) as Data).map { [UInt8]($0) }
     }
 
+    /// The most one stream may unpack to. A small file can hold a "zip bomb" that unpacks to gigabytes; such a stream
+    /// is left as it is (PDF) or the file is refused (Office) instead of filling the memory.
+    public static let maxInflated = 256 * 1024 * 1024
+
+    private struct TooBig: Error {}
+
+    /// True when raw deflate data unpacks to more than `max` bytes (counted as it unpacks; nothing is kept).
+    static func unpacksBeyond(_ data: [UInt8], _ max: Int) -> Bool {
+        var total = 0
+        do {
+            let filter = try OutputFilter(.decompress, using: .zlib) { chunk in
+                total += chunk?.count ?? 0
+                if total > max { throw TooBig() }
+            }
+            try filter.write(Data(data))
+            try filter.finalize()
+        } catch {}
+        return total > max
+    }
+
     static func inflateRaw(_ data: [UInt8]) -> [UInt8]? {
         if data.isEmpty { return [] }
+        if unpacksBeyond(data, maxInflated) { return nil }
         return (try? (Data(data) as NSData).decompressed(using: .zlib) as Data).map { [UInt8]($0) }
     }
 
@@ -368,7 +393,12 @@ enum OfficeZip {
             let data: [UInt8]
             switch method {
             case 0: data = raw
-            case 8: guard let d = Flate.inflateRaw(raw) else { throw bad }; data = d
+            case 8:
+                if Flate.unpacksBeyond(raw, Flate.maxInflated) {
+                    throw ShrinkError("This file can't be made smaller: a part of it unpacks to more than 256 MB")
+                }
+                guard let d = Flate.inflateRaw(raw) else { throw bad }
+                data = d
             default: throw ShrinkError("This file uses a kind of compression that can't be read")
             }
             if name.hasSuffix("/") && data.isEmpty { entries.append(Entry(name: name, data: [], dosTime: time, dosDate: date)); continue }
