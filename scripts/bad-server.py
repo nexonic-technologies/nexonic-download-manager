@@ -171,7 +171,7 @@ class H(http.server.BaseHTTPRequestHandler):
             h, st, body = self.file(S, data); return self.send_body(body, st, h)
         if S == "redirect":      # every request goes through a redirect to a signed address
             if not p.endswith("/signed"):
-                self.send_response(302); self.send_header("Location", f"/s/{S}/signed"); self.send_header("Content-Length", "0"); self.end_headers(); return
+                self.send_response(302); self.send_header("Location", "/s/redirect/signed"); self.send_header("Content-Length", "0"); self.end_headers(); return
             h, st, body = self.file(S, data); return self.send_body(body, st, h)
         if S == "changed":       # version 2 (new ETag, same size) once "flip" was hit
             v = 2 if get(S, "flipped") else 1
