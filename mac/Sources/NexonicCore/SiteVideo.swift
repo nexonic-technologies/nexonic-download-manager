@@ -189,8 +189,8 @@ public enum SiteVideo {
         let duration = (o["duration"] as? NSNumber)?.doubleValue ?? 0
         func num(_ f: [String: Any], _ k: String) -> Double? { (f[k] as? NSNumber)?.doubleValue }
         func size(_ f: [String: Any]) -> Int64? {
-            if let s = num(f, "filesize") ?? num(f, "filesize_approx"), s > 0 { return Int64(s) }
-            if let t = num(f, "tbr"), t > 0, duration > 0 { return Int64(t * 125 * duration) }  // kbit/s × seconds
+            if let s = num(f, "filesize") ?? num(f, "filesize_approx"), s > 0 { return wholeNumber(s) }
+            if let t = num(f, "tbr"), t > 0, duration > 0 { return wholeNumber(t * 125 * duration) }  // kbit/s × seconds
             return nil
         }
         var best: [Int: (rank: Double, size: Int64?, withSound: Bool)] = [:]
@@ -205,7 +205,7 @@ public enum SiteVideo {
                 if rank > soundRank { soundRank = rank; soundSize = size(f) }
                 continue
             }
-            let h = Int(num(f, "height") ?? 0), w = Int(num(f, "width") ?? 0)
+            let h = Int(wholeNumber(num(f, "height") ?? 0) ?? 0), w = Int(wholeNumber(num(f, "width") ?? 0) ?? 0)
             let side = w > 0 && h > 0 ? min(w, h) : h
             guard side >= 100 else { continue }
             // The format the download picks at this height, in the same order as `format`: frame rate, HDR, widely

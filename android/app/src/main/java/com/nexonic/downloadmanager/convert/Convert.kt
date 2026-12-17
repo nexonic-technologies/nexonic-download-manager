@@ -276,8 +276,10 @@ object Converter {
         for (part in (text ?: "").split(',', ';', ' ').map { it.trim() }.filter { it.isNotEmpty() }) {
             val range = Regex("""^(\d*)\s*-\s*(\d*)$""").find(part)
             val (from, to) = when {
-                range != null -> (range.groupValues[1].toIntOrNull() ?: 1) to (range.groupValues[2].toIntOrNull() ?: count)
-                part.toIntOrNull() != null -> part.toInt() to part.toInt()
+                // An empty end means the first or last page; a number too big for a page is past the end (an error below).
+                range != null -> range.groupValues[1].let { if (it.isEmpty()) 1 else it.toIntOrNull() ?: Int.MAX_VALUE } to
+                    range.groupValues[2].let { if (it.isEmpty()) count else it.toIntOrNull() ?: Int.MAX_VALUE }
+                part.all { it in '0'..'9' } -> (part.toIntOrNull() ?: Int.MAX_VALUE).let { it to it }
                 else -> throw ConvertException("“$part” is not a page number or a range like 2-5")
             }
             if (from < 1 || to > count || from > to) throw ConvertException("Pages $part: this PDF has $count pages")
@@ -487,7 +489,8 @@ object Converter {
         val parts = text.trim().split(':')
         if (parts.isEmpty() || parts.size > 3 || parts[0].isEmpty()) return null
         var seconds = 0.0
-        for (p in parts) { val v = p.replace(',', '.').toDoubleOrNull() ?: return null; if (v < 0) return null; seconds = seconds * 60 + v }
-        return (seconds * 1000).toLong()
+        // "NaN" and "Infinity" read as numbers too; neither is a time.
+        for (p in parts) { val v = p.replace(',', '.').toDoubleOrNull() ?: return null; if (v < 0 || !v.isFinite()) return null; seconds = seconds * 60 + v }
+        return if (seconds.isFinite() && seconds < 36_000_000) (seconds * 1000).toLong() else null
     }
 }

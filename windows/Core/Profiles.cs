@@ -199,7 +199,7 @@ public static class DnsOverHttps
                 all.AddRange(found);
                 ttl = Math.Min(ttl, t);
             }
-            catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException) { }
+            catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException or ArgumentException or FormatException) { }
         }
         if (all.Count == 0) throw new HttpRequestException($"DNS over HTTPS could not find {host}");
         var result = all.ToArray();

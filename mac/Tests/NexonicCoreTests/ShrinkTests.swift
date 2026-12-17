@@ -175,4 +175,53 @@ final class ShrinkTests: XCTestCase {
         XCTAssertFalse(Flate.unpacksBeyond(packed, 8 * 1024 * 1024))
         XCTAssertEqual(Flate.inflateRaw(packed)?.count, zeros.count)
     }
+
+    /// Broken and hostile files must end in an error, never stop the app: Swift traps on a bad index, an overflow or
+    /// Int(…) of a huge number, so every one of these mutated PDFs and Office files has to come back (or throw).
+    func testMutatedFilesNeverStopTheApp() throws {
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func next(_ n: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(max(1, n)))
+        }
+        let tokens = ["-1", "-99", "0", "99999999999999999999", "2147483647", "4294967296", " R ", " obj ", "endobj", "stream\n",
+                      "endstream", "/W [1 9 2]", "/W [0 0 0]", "/N -5", "/First -7", "/Index [0 -3]", "/Columns 99999999999",
+                      "/Colors 2147483646", "/Predictor 15", "/Width 2147483646", "/Height 2147483646", "<<", ">>", "[", "]",
+                      "#", "#4", "/", "(", ")", "<", ">", "xref\n0 -2\n", "trailer", "startxref\n-1\n", "1e400", "nan"]
+            .map { Array($0.utf8) }
+        let seeds = [[UInt8](makePdf(packed: false)), [UInt8](makePdf(packed: true))]
+        for _ in 0..<1500 {
+            var b = seeds[next(seeds.count)]
+            for _ in 0..<(1 + next(6)) {
+                let at = next(b.count)
+                switch next(5) {
+                case 0: if !b.isEmpty { b[at] = UInt8(next(256)) }
+                case 1: b.removeSubrange(at..<min(b.count, at + 1 + next(40)))
+                case 2: b.insert(contentsOf: tokens[next(tokens.count)], at: at)
+                case 3: b = Array(b[0..<at])
+                default: if at < b.count, (0x30...0x39).contains(b[at]) { b.insert(contentsOf: Array("9999999999".utf8), at: at) }
+                }
+                if b.isEmpty { break }
+            }
+            _ = try? Shrink.pdf(Data(b), ShrinkLevel(rawValue: next(3)) ?? .medium,
+                                pictures: { p, _ in Data(self.fakeJpeg(max(1, p.width / 2), max(1, p.height / 2))) })
+        }
+        var office = OfficeZip.Writer()
+        office.add("mimetype", Array("application/vnd.oasis.opendocument.text".utf8), compress: false, dosTime: 0, dosDate: 0)
+        office.add("content.xml", Array(String(repeating: "<p>Hello</p>", count: 200).utf8), compress: true, dosTime: 0, dosDate: 0)
+        let zip = office.finish()
+        for _ in 0..<1500 {
+            var b = zip
+            for _ in 0..<(1 + next(4)) {
+                let at = next(b.count)
+                switch next(3) {
+                case 0: b[at] = UInt8(next(256))
+                case 1: b[at] = 0xFF
+                default: b = Array(b[0..<at])
+                }
+                if b.isEmpty { break }
+            }
+            _ = try? Shrink.office(Data(b), .medium, pictures: nil)
+        }
+    }
 }

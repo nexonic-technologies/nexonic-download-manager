@@ -222,8 +222,8 @@ enum Converter {
         let parts = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".").split(separator: ":").map(String.init)
         guard (2...3).contains(parts.count) else { return nil }
         var total = 0.0
-        for p in parts { guard let v = Double(p), v >= 0 else { return nil }; total = total * 60 + v }
-        return total
+        for p in parts { guard let v = Double(p), v >= 0, v.isFinite else { return nil }; total = total * 60 + v }
+        return total.isFinite && total < 36_000_000 ? total : nil
     }
 
     // ---- ffmpeg ----
@@ -436,6 +436,7 @@ enum Converter {
     static func bitrates(_ mb: Double?, _ length: Double?, video: Bool, audio: Bool) -> (video: Int, audio: Int)? {
         guard let mb, mb > 0, let l = length, l > 0.5 else { return nil }
         let total = mb * 8 * 1024 * 1024 / 1000 / l * 0.96
+        guard total.isFinite, total < 1e9 else { return nil }  // a size no file can have
         if !video { return (0, Int(min(320, max(32, total)))) }
         let a = !audio ? 0 : total < 400 ? 64 : total < 1500 ? 96 : 128
         return (Int(max(80, total - Double(a))), a)
@@ -798,8 +799,9 @@ enum Converter {
         let parts = (text ?? "").trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".").split(separator: ":", omittingEmptySubsequences: false).map(String.init)
         guard (1...3).contains(parts.count), !parts[0].isEmpty else { return nil }
         var total = 0.0
-        for p in parts { guard let v = Double(p), v >= 0 else { return nil }; total = total * 60 + v }
-        return total
+        // "inf" and "nan" read as numbers too; neither is a time (an endless one would stop the app when turned into a count).
+        for p in parts { guard let v = Double(p), v >= 0, v.isFinite else { return nil }; total = total * 60 + v }
+        return total.isFinite && total < 36_000_000 ? total : nil
     }
 
     /// Times from "1:30, 5:00 10:15", in order, each once.

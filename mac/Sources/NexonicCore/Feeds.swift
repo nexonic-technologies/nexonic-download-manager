@@ -134,7 +134,7 @@ public enum Feeds {
         guard let v = Double(number), v > 0 else { return nil }
         let unit = t.dropFirst(number.count).trimmingCharacters(in: .whitespaces)
         let mult: Double = unit.hasPrefix("K") ? 1024 : unit.hasPrefix("M") ? 1048576 : unit.hasPrefix("G") ? 1073741824 : unit.hasPrefix("T") ? 1099511627776 : 1
-        return Int64(v * mult)
+        return wholeNumber(v * mult)  // a size with absurdly many digits is no size
     }
 
     static func matches(_ title: String, _ rule: String, any: Bool) -> Bool {

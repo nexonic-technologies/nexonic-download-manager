@@ -430,13 +430,16 @@ public static class InstagramPage
             // The web views hand the script's string back either as it is or JSON-quoted.
             if (json.StartsWith('"')) json = JsonSerializer.Deserialize<string>(json) ?? "";
             using var doc = JsonDocument.Parse(json);
-            var posts = doc.RootElement.TryGetProperty("posts", out var p) && p.ValueKind == JsonValueKind.Number ? p.GetInt32() : 0;
+            var posts = doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("posts", out var p)
+                        && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var count) ? count : 0;
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (posts, list);
             if (doc.RootElement.TryGetProperty("videos", out var v) && v.ValueKind == JsonValueKind.Array)
                 foreach (var e in v.EnumerateArray())
                 {
-                    var url = e.TryGetProperty("u", out var u) ? u.GetString() ?? "" : "";
+                    if (e.ValueKind != JsonValueKind.Object) continue;
+                    var url = e.TryGetProperty("u", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() ?? "" : "";
                     if (!url.StartsWith("https://www.instagram.com/", StringComparison.Ordinal) && !url.StartsWith("https://www.facebook.com/", StringComparison.Ordinal)) continue;
-                    var text = e.TryGetProperty("t", out var t) ? t.GetString() ?? "" : "";
+                    var text = e.TryGetProperty("t", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
                     DateTime? date = Regex.Match(text, @" on ([A-Z][a-z]+ \d{1,2}, \d{4})") is { Success: true } dm
                         && DateTime.TryParseExact(dm.Groups[1].Value, "MMMM d, yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
                     var title = Regex.Replace(text, @"\s+", " ").Trim();
@@ -445,7 +448,7 @@ public static class InstagramPage
                 }
             return (posts, list);
         }
-        catch (JsonException) { return (0, list); }
+        catch (Exception e) when (e is JsonException or ArgumentException) { return (0, list); }  // ArgumentException: broken text
     }
 
     /// <summary>Shown with the result: Instagram shows visitors only the latest posts.</summary>

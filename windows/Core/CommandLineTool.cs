@@ -85,7 +85,12 @@ public static class CommandLineTool
                 var v = args[i + 1];
                 switch (a)
                 {
-                    case "--folder": t = t with { Folder = Path.GetFullPath(Environment.ExpandEnvironmentVariables(v)) }; break;
+                    case "--folder":
+                        // An empty or invalid path is a message for the person, not an error that ends the tool.
+                        try { t = t with { Folder = Path.GetFullPath(Environment.ExpandEnvironmentVariables(v)) }; }
+                        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+                        { return Fail($"--folder: “{v}” is not a folder path"); }
+                        break;
                     case "--name": t = t with { FileName = v }; break;
                     case "--queue": t = t with { Queue = v }; break;
                     case "--referrer": t = t with { Referrer = v }; break;
