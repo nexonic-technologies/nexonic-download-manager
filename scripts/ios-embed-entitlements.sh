@@ -20,7 +20,8 @@ codesign --force --sign - --timestamp=none --entitlements "$ROOT/ios/App/Nexonic
 # Check: the app and every extension carry the App Group.
 for b in "$APP" "$APP"/PlugIns/*.appex; do
   [ -d "$b" ] || continue
-  if ! codesign -d --entitlements - "$b" 2>/dev/null | grep -q "$GROUP"; then
+  ents="$(codesign -d --entitlements - "$b" 2>/dev/null || true)"
+  if [[ "$ents" != *"$GROUP"* ]]; then
     echo "error: $b has no App Group entitlement" >&2
     exit 1
   fi
