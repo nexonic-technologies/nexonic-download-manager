@@ -1,0 +1,89 @@
+name: Fuzz
+
+# Nightly random-input tests with new inputs every night (pull requests run the same tests with a fixed seed).
+# A failure names NDM_FUZZ_SEED, so the same inputs can be run again locally:
+#   NDM_FUZZ_SEED=<seed> NDM_FUZZ_ROUNDS=<rounds> dotnet test windows/Tests/Tests.csproj --filter FullyQualifiedName~FuzzTests
+on:
+  schedule:
+    - cron: "17 21 * * *"  # 02:17 in Pakistan
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Seed (empty = tonight's date)"
+        default: ""
+      rounds:
+        description: "Rounds"
+        default: "20000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz
+  cancel-in-progress: false
+
+env:
+  NDM_FUZZ_SEED: ${{ inputs.seed }}
+  NDM_FUZZ_ROUNDS: ${{ inputs.rounds || '20000' }}
+
+jobs:
+  windows-linux-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Seed
+        run: if [ -z "$NDM_FUZZ_SEED" ]; then echo "NDM_FUZZ_SEED=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"; fi
+      - name: Fuzz the shared Core parsers
+        run: dotnet test windows/Tests/Tests.csproj --filter "FullyQualifiedName~FuzzTests" --logger "console;verbosity=normal"
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.11.1"
+          cache-read-only: true
+      - name: Seed
+        run: if [ -z "$NDM_FUZZ_SEED" ]; then echo "NDM_FUZZ_SEED=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"; fi
+      - name: Fuzz the Android parsers
+        run: gradle -p android --no-daemon testDebugUnitTest --tests "com.nexonic.downloadmanager.core.FuzzTest"
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Native torrent build tools
+        run: brew list ninja pkgconf nasm >/dev/null 2>&1 || brew install ninja pkgconf nasm
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .native-cache/installed
+            .native-cache/binaries
+            .native-cache/vcpkg/downloads
+          key: native-mac-current-${{ hashFiles('native/vcpkg.json', 'native/triplets/**') }}
+      - name: Prepare native Apple torrent SDK
+        run: python3 scripts/build-torrent-apple.py
+      - name: Seed
+        run: if [ -z "$NDM_FUZZ_SEED" ]; then echo "NDM_FUZZ_SEED=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"; fi
+      - name: Fuzz the Mac parsers
+        run: swift test --package-path mac --filter FuzzTests
+        env:
+          SWIFT_BACKTRACE: enable=yes,interactive=no
+          NDM_FUZZ_ROUNDS: ${{ inputs.rounds || '3000' }}  # Swift test builds are slower

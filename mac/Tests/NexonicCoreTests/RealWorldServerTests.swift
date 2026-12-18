@@ -27,7 +27,13 @@ final class RealWorldServerTests: XCTestCase {
     override class func tearDown() { process?.terminate() }
 
     private func server() throws -> String {
-        guard let base = Self.base else { throw XCTSkip("python3 is not available") }
+        guard let base = Self.base else {
+            // Skipped without Python, except where the checks require these tests (NDM_REQUIRE_BAD_SERVER=1).
+            if ProcessInfo.processInfo.environment["NDM_REQUIRE_BAD_SERVER"] == "1" {
+                XCTFail("scripts/bad-server.py could not be started (python3 is missing)")
+            }
+            throw XCTSkip("python3 is not available")
+        }
         _ = try Data(contentsOf: URL(string: base + "/reset")!)
         return base
     }

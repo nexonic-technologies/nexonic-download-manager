@@ -36,6 +36,8 @@ class RealWorldServerTest {
 
     private fun server(): String {
         val b = base
+        // Skipped without Python, except where the checks require these tests (NDM_REQUIRE_BAD_SERVER=1).
+        if (b == null && System.getenv("NDM_REQUIRE_BAD_SERVER") == "1") throw AssertionError("scripts/bad-server.py could not be started (python3 is missing)")
         assumeTrue("python3 is not available", b != null)
         URL("$b/reset").readBytes()
         return b!!
