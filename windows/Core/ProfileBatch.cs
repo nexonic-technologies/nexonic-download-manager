@@ -117,7 +117,7 @@ public static class ProfileBatch
             if ((url == null || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) && id.Length > 0 && (S("ie_key") ?? "").StartsWith("Youtube"))
                 url = "https://www.youtube.com/watch?v=" + id;
             if (url == null || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
-            DateTime? date = (N("timestamp") ?? N("release_timestamp")) is double ts ? DateTimeOffset.FromUnixTimeSeconds((long)ts).LocalDateTime
+            DateTime? date = (N("timestamp") ?? N("release_timestamp")) is double ts && ts is >= 0 and < 253402214400 ? DateTimeOffset.FromUnixTimeSeconds((long)ts).LocalDateTime
                 : S("upload_date") is { Length: 8 } d && DateTime.TryParseExact(d, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dd) ? dd : null;
             var live = S("live_status");
             var kind = live is "is_live" or "was_live" or "is_upcoming" || e.TryGetProperty("was_live", out var wl) && wl.ValueKind == JsonValueKind.True ? "live"
@@ -130,7 +130,7 @@ public static class ProfileBatch
             return (new BatchEntry(url, title, N("duration"), date, kind, available, id),
                 S("playlist_title") ?? S("playlist_uploader") ?? S("channel") ?? S("uploader"));
         }
-        catch (JsonException) { return null; }
+        catch (Exception e) when (e is JsonException or ArgumentException) { return null; }
     }
 
     /// <summary>The address without the engine's internal additions and fragments, to recognise the same video.</summary>

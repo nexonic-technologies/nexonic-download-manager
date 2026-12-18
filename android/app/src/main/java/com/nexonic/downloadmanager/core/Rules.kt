@@ -153,10 +153,17 @@ object FileNames {
         return sanitize(if (decoded.isEmpty()) uri?.host ?: "download" else decoded)
     }
 
-    /** No path separators, control characters or leading dots; at most 200 characters. */
+    /**
+     * Characters that reverse how the rest of a name is shown: "invoice\u202Efdp.exe" looks like "invoiceexe.pdf".
+     * Browsers remove them from downloaded names for that reason.
+     */
+    fun isDirectionMark(ch: Char): Boolean =
+        ch == '\u061C' || ch == '\u200E' || ch == '\u200F' || ch in '\u202A'..'\u202E' || ch in '\u2066'..'\u2069'
+
+    /** No path separators, control or direction characters, or leading dots; at most 200 characters. */
     fun sanitize(name: String): String {
         val sb = StringBuilder()
-        for (ch in name) sb.append(if (ch == '/' || ch == '\\' || ch == ':' || ch.isISOControl() || ch in "<>|?*\"") '_' else ch)
+        for (ch in name) sb.append(if (ch == '/' || ch == '\\' || ch == ':' || ch.isISOControl() || isDirectionMark(ch) || ch in "<>|?*\"") '_' else ch)
         var cleaned = sb.toString().trim()
         while (cleaned.startsWith(".")) cleaned = cleaned.substring(1)
         if (cleaned.isEmpty()) cleaned = "download"

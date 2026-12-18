@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -122,8 +123,8 @@ public static class Feeds
         return v > 0 ? (long)(v * mult) : null;
     }
 
-    static readonly Regex EpisodeSE = new(@"\b[Ss](\d{1,2})[ ._-]?[Ee](\d{1,4})\b|\b(\d{1,2})x(\d{2,3})\b", RegexOptions.Compiled);
-    static readonly Regex EpisodeDate = new(@"\b(20\d{2})[ ._-](\d{2})[ ._-](\d{2})\b", RegexOptions.Compiled);
+    static readonly Regex EpisodeSE = new(@"\b[Ss]([0-9]{1,2})[ ._-]?[Ee]([0-9]{1,4})\b|\b([0-9]{1,2})x([0-9]{2,3})\b", RegexOptions.Compiled);
+    static readonly Regex EpisodeDate = new(@"\b(20[0-9]{2})[ ._-]([0-9]{2})[ ._-]([0-9]{2})\b", RegexOptions.Compiled);
     static readonly Regex QualityTag = new(@"\b(4320p|2160p|1440p|1080p|720p|576p|480p|360p|4k|8k|uhd)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>"show name|s01e02" (or "show name|2026-11-10"), or null when the title names no episode.</summary>
@@ -134,8 +135,8 @@ public static class Feeds
         var at = -1;
         if (m.Success)
         {
-            var season = int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[3].Value);
-            var episode = int.Parse(m.Groups[2].Success ? m.Groups[2].Value : m.Groups[4].Value);
+            var season = int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[3].Value, CultureInfo.InvariantCulture);
+            var episode = int.Parse(m.Groups[2].Success ? m.Groups[2].Value : m.Groups[4].Value, CultureInfo.InvariantCulture);
             ep = $"s{season:00}e{episode:00}";
             at = m.Index;
         }

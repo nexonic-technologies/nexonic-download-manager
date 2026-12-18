@@ -315,7 +315,7 @@ public static class Converter
             }
             return cues.OrderBy(c => c.Start).ToList();
         }
-        var timing = new Regex(@"^\s*((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})");
+        var timing = new Regex(@"^\s*((?:[0-9]+:)?[0-9]{1,2}:[0-9]{2}[,.][0-9]{1,3})\s*-->\s*((?:[0-9]+:)?[0-9]{1,2}:[0-9]{2}[,.][0-9]{1,3})");
         foreach (var block in Regex.Split(text, @"\n\s*\n"))
         {
             var lines = block.Split('\n').ToList();
@@ -339,7 +339,7 @@ public static class Converter
         }
         static TimeSpan? AssTime(string s)
         {
-            var m = Regex.Match(s.Trim(), @"^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$");
+            var m = Regex.Match(s.Trim(), @"^([0-9]+):([0-9]{2}):([0-9]{2}(?:\.[0-9]+)?)$");
             return m.Success && int.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, out var h)
                    ? Clock(h, int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture))
                    : null;

@@ -19,11 +19,17 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Writes a file safely: a temporary copy first, then a rename, so a crash never leaves half a list. */
+/**
+ * Writes a file safely: a temporary copy first, flushed to storage, then a rename, so neither a crash nor a phone
+ * switching off right after the save leaves half (or an empty) list.
+ */
 internal fun File.writeAtomically(text: String) {
     parentFile?.mkdirs()
     val tmp = File(parentFile, "$name.tmp")
-    tmp.writeText(text)
+    java.io.FileOutputStream(tmp).use { out ->
+        out.write(text.toByteArray(Charsets.UTF_8))
+        out.fd.sync()
+    }
     if (!tmp.renameTo(this)) { delete(); tmp.renameTo(this) }
 }
 
@@ -32,6 +38,9 @@ class ListStore(context: Context) {
     private val file = File(context.filesDir, "downloads.json")
 
     fun load(): List<DownloadItem> {
+        // The rename after a save didn't happen (the app stopped between the two steps): the new list is in the .tmp file.
+        val tmp = File(file.parentFile, "${file.name}.tmp")
+        if (!file.exists() && tmp.exists()) tmp.renameTo(file)
         if (!file.exists()) return emptyList()
         return try {
             val arr = JSONArray(file.readText())

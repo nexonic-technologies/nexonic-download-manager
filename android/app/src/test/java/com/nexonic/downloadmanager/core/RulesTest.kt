@@ -34,6 +34,10 @@ class RulesTest {
 
     @Test fun fileNamesAreSafe() {
         assertEquals("a_b_c.txt", FileNames.sanitize("a/b\\c.txt"))
+        // A right-to-left mark would show "invoice\u202Efdp.exe" as "invoiceexe.pdf".
+        assertEquals("invoice_fdp.exe", FileNames.sanitize("invoice\u202Efdp.exe"))
+        assertEquals("a_b_c_.txt", FileNames.sanitize("a\u200Fb\u2066c\u061C.txt"))
+        assertEquals("\u06A9\u062A\u0627\u0628.pdf", FileNames.sanitize("\u06A9\u062A\u0627\u0628.pdf"))
         FileNames.sanitize("../../passwd").let { assertFalse(it.contains("/") || it.startsWith(".")) }
         assertFalse(FileNames.sanitize("..hidden").startsWith("."))
         assertEquals("download", FileNames.sanitize("   "))
