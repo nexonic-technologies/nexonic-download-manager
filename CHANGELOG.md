@@ -1,3 +1,24 @@
+## 0.43.7
+
+- **File names can't hide what a file really is.** A server could add an invisible right-to-left character to a name,
+  so a program like `invoice<RLO>fdp.exe` showed as `invoiceexe.pdf`. These characters are now removed from every
+  downloaded name, as browsers do. Windows, Linux and Android (the Mac already removed them).
+- **A power cut no longer empties your download list.** Lists and settings are now written to the disk before they
+  replace the old file, and the version before is kept. If a file is found empty or damaged at start, the kept copy
+  is loaded instead of starting with an empty list. Windows, Linux and Android.
+- **Batch download:** typing a range with a very long number, or with digits of another script, no longer shows an
+  error on every keystroke (Windows), closes the app (Linux) or closes the add-download sheet (Android). Two big
+  ranges together on Android are also listed at once instead of after a long wait.
+- **RSS feeds:** a title with Arabic-Indic or other non-English digits stopped the feed check after its new items were
+  marked as seen, so those episodes were never downloaded. Fixed.
+- **Profile Batch:** one video with an impossible date from the site stopped the whole scan. It is now listed without
+  a date.
+- Pasted lists with a broken character are read as plain links, and a new file no longer takes the name of a folder
+  that is already there.
+- Behind the scenes: every change is now tested with thousands of damaged inputs and with misbehaving servers
+  (expired links, dropped connections, a big file over 8 connections) on Windows, Linux, Mac and Android, plus a
+  nightly run with new inputs. The translation tools moved to patched package versions.
+
 ## 0.43.6
 
 - **Expired download links keep what you downloaded.** When a link from a site like MediaFire runs out, the site sends
