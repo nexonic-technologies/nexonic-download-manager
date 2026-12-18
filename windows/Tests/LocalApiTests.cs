@@ -90,7 +90,7 @@ public class LocalApiTests
     public async Task ServesOverLoopbackWithTheKey()
     {
         var c = new Fake();
-        var port = 47000 + Random.Shared.Next(2000);
+        var port = FreePort.Next();
         using var api = new LocalApi(port, Key, c, f => Task.FromResult(f()));
         api.Start();
         async Task<string> Send(string request)
