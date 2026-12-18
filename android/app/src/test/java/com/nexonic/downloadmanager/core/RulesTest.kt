@@ -146,6 +146,12 @@ class RulesTest {
         assertEquals(listOf("f01.jpg", "f02.jpg", "f03.jpg"), BatchPattern.expand("f[01-03].jpg"))
         assertEquals(listOf("a", "b", "c").map { "x$it" }, BatchPattern.expand("x[a-c]"))
         assertEquals(4, BatchPattern.expand("[1-2]-[1-2]").size)
+        // A number too long for a link is left as typed (it used to crash the add-download sheet while typing).
+        assertEquals(listOf("x[0199999999999999999999-10].jpg"), BatchPattern.expand("x[0199999999999999999999-10].jpg"))
+        // Two big ranges stop at the limit at once instead of making every combination first.
+        val started = System.nanoTime()
+        assertEquals(2000, BatchPattern.expand("x[1-1000]-[1-1000]", 2000).size)
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 1000)
         assertEquals(10_000, BatchPattern.expand("[1-99999]").size)
     }
 
