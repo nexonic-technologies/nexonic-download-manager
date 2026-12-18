@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.6
+# Nexonic Download Manager 0.43.7
 
-**Downloads that survive real-world servers.** Expired links (MediaFire and others) keep what you downloaded instead of starting over, nothing gets stuck at 100%, busy servers keep going, and the Mac can no longer finish a file with damaged contents. On Windows, double-clicking a file no app can open no longer closes Nexonic. Magnets, the browser handoff, the Converter and Profile Batch got the same treatment.
+**Safer file names and saved lists, and fewer crashes on unusual text.** A server can no longer disguise a program as a document with an invisible character in its name, and a power cut right after a save no longer empties your download list. Batch download, RSS feeds and Profile Batch stop crashing on very long numbers or digits from other scripts. Every change is now tested with random inputs and misbehaving servers before it ships.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
