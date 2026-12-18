@@ -81,7 +81,17 @@ android {
         // The video engine runs its programs from the installed native libraries, so they must be unpacked.
         jniLibs { useLegacyPackaging = true }
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // A failing test prints its whole message (the random-input test names the seed and the input there).
+        unitTests.all {
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                showStandardStreams = false
+            }
+        }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false

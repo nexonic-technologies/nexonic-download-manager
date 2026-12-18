@@ -457,8 +457,14 @@ object Format {
 object BatchPattern {
     private val pattern = Regex("\\[(\\d+)-(\\d+)]|\\[([a-zA-Z])-([a-zA-Z])]|\\{([^{}]*,[^{}]*)\\}")
 
-    fun expand(template: String, limit: Int = 10_000): List<String> {
-        val m = pattern.find(template) ?: return listOf(template)
+    fun expand(template: String, limit: Int = 10_000): List<String> = expanded(template, limit).take(limit).toList()
+
+    /**
+     * Built one link at a time, so several ranges ([1-100] and [1-1000]) stop at the limit instead of making every
+     * combination first. A number too long for a link (20+ digits) leaves the text as it is, never a crash while typing.
+     */
+    private fun expanded(template: String, limit: Int): Sequence<String> {
+        val m = pattern.find(template) ?: return sequenceOf(template)
         val before = template.substring(0, m.range.first)
         val after = template.substring(m.range.last + 1)
         val items: List<String> = if (m.groupValues[5].isNotEmpty()) {
@@ -466,14 +472,15 @@ object BatchPattern {
         } else if (m.groupValues[1].isNotEmpty()) {
             val a = m.groupValues[1]; val b = m.groupValues[2]
             val width = if (a.length > 1 && a.startsWith("0")) a.length else 0
-            val from = a.toLong(); val to = b.toLong()
+            val from = a.toLongOrNull(); val to = b.toLongOrNull()
+            if (from == null || to == null) return sequenceOf(template)
             val range = if (from <= to) from..to else from downTo to
             range.asSequence().take(limit).map { if (width > 0) it.toString().padStart(width, '0') else it.toString() }.toList()
         } else {
             val from = m.groupValues[3][0]; val to = m.groupValues[4][0]
             (if (from <= to) (from..to) else (from downTo to)).take(limit).map { it.toString() }
         }
-        return items.flatMap { expand(before + it + after, limit) }.take(limit)
+        return items.asSequence().flatMap { expanded(before + it + after, limit) }
     }
 }
 
