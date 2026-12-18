@@ -86,7 +86,12 @@ public class RealWorldServerTests(BadServer server) : IClassFixture<BadServer>
 
     async Task Scenario(Func<Task> body)
     {
-        if (server.Url == null) return;  // no Python on this machine
+        if (server.Url == null)
+        {
+            // No Python on this machine: skipped, except where the checks require these tests (NDM_REQUIRE_BAD_SERVER=1).
+            Assert.True(Environment.GetEnvironmentVariable("NDM_REQUIRE_BAD_SERVER") != "1", "scripts/bad-server.py could not be started (Python is missing)");
+            return;
+        }
         await one.WaitAsync();
         try { await server.Http.GetAsync($"{server.Url}/reset"); await body(); }
         finally { one.Release(); }
@@ -159,6 +164,24 @@ public class RealWorldServerTests(BadServer server) : IClassFixture<BadServer>
         Assert.Contains("404", await Check("/s/nothing-here"));
         for (var i = 0; i < 2; i++) try { await server.Http.GetByteArrayAsync($"{server.Url}/s/expire403/x"); } catch (HttpRequestException) { }
         Assert.Contains("403", await Check("/s/expire403/file.bin"));     // a link that no longer works for anyone but the browser
+    });
+
+    /// <summary>
+    /// What IDM does with a big file from a host that limits each connection (and drops it now and then): it opens several
+    /// connections and finishes quickly. 120 MB at about 1.3 MB/s per connection, each cut after 15 MB.
+    /// </summary>
+    [Fact]
+    public Task ABigFileFromASlowHostUsesSeveralConnections() => Scenario(async () =>
+    {
+        var clock = Stopwatch.StartNew();
+        var r = await Drive(Fresh("capdrop"), auto: true);
+        clock.Stop();
+        AssertFile(r, await Payload(9));
+        using var stats = JsonDocument.Parse(await server.Http.GetStringAsync($"{server.Url}/stats"));
+        var peak = stats.RootElement.GetProperty("capdrop").GetProperty("peak").GetInt32();
+        Assert.True(peak >= 4, $"At most {peak} connections at once");
+        // One connection would need about 90 seconds; 8 need about 15 (more on a busy test machine).
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(60), $"Took {clock.Elapsed.TotalSeconds:0} s");
     });
 
     [Fact]

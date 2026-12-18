@@ -59,6 +59,8 @@ jobs:
         run: dotnet run --project native/tests/dotnet -p:NativeTorrentLibrary="$GITHUB_WORKSPACE/.native-cache/sdk/linux-${{ matrix.arch }}/lib/libnexonic_torrent.so" -- .native-cache/sdk/linux-${{ matrix.arch }}/lib/libnexonic_torrent.so
       - name: Tests
         run: dotnet test linux/Tests/Tests.csproj -p:NativeTorrentLibrary="$GITHUB_WORKSPACE/.native-cache/sdk/linux-${{ matrix.arch }}/lib/libnexonic_torrent.so"
+        env:
+          NDM_REQUIRE_BAD_SERVER: "1"  # the misbehaving-server tests must run, never skip
       - name: Build the app, AppImage, .deb and .rpm
         run: bash linux/packaging/build.sh ${{ matrix.arch }} .ffmpeg-cache/linux-${{ matrix.arch }} .tools-cache/linux-${{ matrix.arch }}
       - name: Check the app and the packages

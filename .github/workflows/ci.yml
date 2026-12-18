@@ -30,6 +30,7 @@ jobs:
         run: swift test --package-path mac
         env:
           SWIFT_BACKTRACE: enable=yes,interactive=no  # a crash prints where it happened
+          NDM_REQUIRE_BAD_SERVER: "1"  # the misbehaving-server tests must run, never skip
       - name: Build the app
         env:
           UNIVERSAL: ${{ startsWith(github.head_ref, 'release/') && '1' || '0' }}
@@ -144,6 +145,8 @@ jobs:
         run: dotnet run --project native/tests/dotnet "-p:NativeTorrentLibrary=$env:GITHUB_WORKSPACE/.native-cache/sdk/${{ matrix.rid }}/bin/nexonic_torrent.dll" -- .native-cache/sdk/${{ matrix.rid }}/bin/nexonic_torrent.dll
       - name: Tests
         run: dotnet test windows/Tests/Tests.csproj
+        env:
+          NDM_REQUIRE_BAD_SERVER: "1"  # the misbehaving-server tests must run, never skip
       - name: Build the app and installer
         run: ./windows/build.ps1 -Rid ${{ matrix.rid }}
         shell: pwsh

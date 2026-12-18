@@ -68,6 +68,8 @@ jobs:
           fi
       - name: Tests
         run: gradle -p android --no-daemon testDebugUnitTest
+        env:
+          NDM_REQUIRE_BAD_SERVER: "1"  # the misbehaving-server tests must run, never skip
       - name: Build the APKs
         env:
           NDM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NDM_ANDROID_KEYSTORE_PASSWORD }}
