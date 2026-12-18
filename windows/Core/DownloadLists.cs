@@ -147,7 +147,7 @@ public static class DownloadLists
             using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 16, AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             Walk(doc.RootElement, jobs, 0);
         }
-        catch (JsonException) { return Links.Split(text).Select(u => new DownloadJob(u)).ToList(); }
+        catch (Exception e) when (e is JsonException or ArgumentException) { return Links.Split(text).Select(u => new DownloadJob(u)).ToList(); }
         return jobs;
     }
 

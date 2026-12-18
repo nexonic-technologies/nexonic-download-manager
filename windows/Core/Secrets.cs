@@ -160,12 +160,27 @@ public static class Secrets
 /// <summary>Saves app data so a crash or power cut never leaves a half-written list, and never drops an unreadable one.</summary>
 public static class SafeFile
 {
-    /// <summary>Writes to a temporary file first, then replaces the old file in one step.</summary>
+    /// <summary>
+    /// Writes to a temporary file, makes sure it is on the disk, then replaces the old file in one step; the previous
+    /// version stays as "name.bak". Without the flush, a power cut right after a save can leave an empty file under the
+    /// real name (Windows and Linux write file contents to the disk later than the rename).
+    /// </summary>
     public static void Write(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, text);
+        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            var bytes = new UTF8Encoding(false).GetBytes(text);
+            f.Write(bytes);
+            f.Flush(flushToDisk: true);
+        }
+        if (File.Exists(path))
+        {
+            // One step that also keeps the old file as the backup (no extra copy of a long list).
+            try { File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true); return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or PlatformNotSupportedException) { }
+        }
         File.Move(tmp, path, overwrite: true);
     }
 
@@ -175,8 +190,14 @@ public static class SafeFile
     /// </summary>
     public static T? Load<T>(string path, Func<string, T?> parse)
     {
-        if (!File.Exists(path)) return default;
-        try { return parse(File.ReadAllText(path)); }
+        if (!File.Exists(path)) return Backup(path, parse);
+        try
+        {
+            var text = File.ReadAllText(path);
+            // An empty or all-zero file is what a power cut leaves: the copy from the save before is used instead.
+            if (text.Trim().Trim('\0').Length == 0 && Backup(path, parse) is { } saved) return saved;
+            return parse(text);
+        }
         catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException or ArgumentException
                                        or IOException or UnauthorizedAccessException)
         {
@@ -190,7 +211,15 @@ public static class SafeFile
                     File.Copy(path, Path.ChangeExtension(path, $".unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true);
             }
             catch { }
-            return default;
+            return Backup(path, parse);
         }
+    }
+
+    /// <summary>The copy kept by the save before (see Write), or the default when there is none or it can't be read either.</summary>
+    static T? Backup<T>(string path, Func<string, T?> parse)
+    {
+        try { return File.Exists(path + ".bak") ? parse(File.ReadAllText(path + ".bak")) : default; }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException or ArgumentException
+                                       or IOException or UnauthorizedAccessException) { return default; }
     }
 }

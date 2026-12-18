@@ -10,7 +10,7 @@ namespace Nexonic.Core;
 public static class BatchPattern
 {
     public const int Limit = 10_000;
-    static readonly Regex Range = new(@"\[(?:(\d+)-(\d+)(?::(\d+))?|([a-zA-Z])-([a-zA-Z]))\]|\{([^{}]*,[^{}]*)\}", RegexOptions.Compiled);
+    static readonly Regex Range = new(@"\[(?:([0-9]+)-([0-9]+)(?::([0-9]+))?|([a-zA-Z])-([a-zA-Z]))\]|\{([^{}]*,[^{}]*)\}", RegexOptions.Compiled);
 
     public static long Count(string pattern) => Parts(pattern).Aggregate(1L, (n, p) => n > int.MaxValue ? n : n * p.Count);
 
@@ -34,8 +34,15 @@ public static class BatchPattern
             if (m.Groups[1].Success)
             {
                 string a = m.Groups[1].Value, b = m.Groups[2].Value;
-                long from = long.Parse(a, CultureInfo.InvariantCulture), to = long.Parse(b, CultureInfo.InvariantCulture);
-                var step = m.Groups[3].Success ? Math.Max(1, long.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture)) : 1;
+                // A number too long for a link (20+ digits) makes "too many links", never a crash while it is typed.
+                if (!long.TryParse(a, NumberStyles.None, CultureInfo.InvariantCulture, out var from)
+                    || !long.TryParse(b, NumberStyles.None, CultureInfo.InvariantCulture, out var to))
+                {
+                    parts.Add(Enumerable.Repeat("", Limit + 1).ToList());
+                    continue;
+                }
+                var step = !m.Groups[3].Success ? 1
+                    : long.TryParse(m.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var s) ? Math.Max(1, s) : long.MaxValue;
                 var width = (a.Length > 1 && a.StartsWith('0')) || a.Length == b.Length ? a.Length : 0;
                 var values = new List<string>();
                 var n = Math.Abs(to - from) / step + 1;

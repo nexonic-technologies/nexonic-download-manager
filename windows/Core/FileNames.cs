@@ -129,11 +129,17 @@ public static class FileNames
     /// <summary>File systems allow 255 bytes per name (UTF-8 on Linux and macOS); room is left for " (12)" and ".part".</summary>
     public const int MaxNameBytes = 200;
 
-    /// <summary>Safe on Windows and macOS: no separators, control or reserved characters, no reserved device names.</summary>
+    /// <summary>
+    /// Characters that reverse how the rest of a name is shown: "invoice\u202Efdp.exe" looks like "invoiceexe.pdf".
+    /// Browsers remove them from downloaded names for that reason.
+    /// </summary>
+    public static bool IsDirectionMark(char c) => c is '\u061C' or '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
+
+    /// <summary>Safe on Windows and macOS: no separators, control, direction or reserved characters, no reserved device names.</summary>
     public static string Sanitize(string name)
     {
         var sb = new StringBuilder();
-        foreach (var c in name) sb.Append(Bad.Contains(c) || char.IsControl(c) ? '_' : c);
+        foreach (var c in name) sb.Append(Bad.Contains(c) || char.IsControl(c) || IsDirectionMark(c) ? '_' : c);
         var s = sb.ToString().Trim().TrimStart('.').TrimEnd('.', ' ');
         if (s.Length == 0) s = "download";
         var dot = s.IndexOf('.');
@@ -167,7 +173,7 @@ public static class FileNames
         var path = Path.Combine(folder, name);
         var stem = Path.GetFileNameWithoutExtension(name);
         var ext = Path.GetExtension(name);
-        for (var n = 1; File.Exists(path); n++) path = Path.Combine(folder, $"{stem} ({n}){ext}");
+        for (var n = 1; File.Exists(path) || Directory.Exists(path); n++) path = Path.Combine(folder, $"{stem} ({n}){ext}");
         return path;
     }
 }
