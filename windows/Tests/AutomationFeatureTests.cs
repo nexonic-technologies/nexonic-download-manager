@@ -115,7 +115,7 @@ public class AutomationFeatureTests
     public async Task FeedCheckRemembersWhatItSaw()
     {
         using var server = new HttpListener();
-        var port = 47000 + Random.Shared.Next(900);
+        var port = FreePort.Next();
         server.Prefixes.Add($"http://127.0.0.1:{port}/");
         server.Start();
         _ = Task.Run(async () =>

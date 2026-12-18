@@ -22,6 +22,7 @@
     <Compile Include="..\..\windows\Tests\ProfileBatchTests.cs" Link="ProfileBatchTests.cs" />
     <Compile Include="..\..\windows\Tests\FinishingTests.cs" Link="FinishingTests.cs" />
     <Compile Include="..\..\windows\Tests\LocalApiTests.cs" Link="LocalApiTests.cs" />
+    <Compile Include="..\..\windows\Tests\FreePort.cs" Link="FreePort.cs" />
     <Compile Include="..\..\windows\Tests\LocalizationTests.cs" Link="LocalizationTests.cs" />
     <Compile Include="..\..\windows\Tests\LicenseTests.cs" Link="LicenseTests.cs" />
     <Compile Include="..\..\windows\Tests\ServerAndGalleryTests.cs" Link="ServerAndGalleryTests.cs" />
