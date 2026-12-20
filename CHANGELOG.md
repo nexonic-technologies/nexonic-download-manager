@@ -1,3 +1,29 @@
+## 0.44.0
+
+- **Built-in ad blocker, on by default everywhere.** Ads, trackers, tracking tags in links (utm_*, fbclid, gclid and
+  more), cookie banners, pop-ups, social widgets and "turn off your ad blocker" walls are blocked, with no "acceptable
+  ads" exceptions. Leftover ad boxes are hidden. Sites in German, French, Dutch, Italian, Spanish, Portuguese, Chinese
+  and Russian/Ukrainian get their own list when your browser or phone uses that language.
+  - **Browser extension (Chrome, Edge):** the popup shows how many ads and trackers were blocked on the page, can allow
+    ads on a site, and has switches for each part. Chrome asks existing users to accept one new permission ("block
+    content on any page") before the extension switches back on.
+  - **Android and iPhone/iPad browser:** the same blocking, with a shield (iPhone) or the bookmarks menu (Android) to
+    allow ads on a site.
+  - **Safari on iPhone and iPad:** three content blockers, Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.
+    Turn them on in Settings → Apps → Safari → Extensions.
+- **YouTube without video ads.** In the extension (with its own switch) and in the Android and iPhone browsers, the
+  ad entries are removed from YouTube's player data before the video starts.
+- **Hide anything on a page.** Hide an element (extension popup or right-click menu, Android bookmarks menu, iPhone
+  shield menu): tap the part, make it bigger or smaller, Hide. It stays hidden on that site; Show them again undoes it.
+- **Dangerous sites and downloads are stopped.** Pages and downloads from sites known to spread malware are blocked in
+  the extension and the Windows, Mac, Android and iPhone apps (also from the Share sheet), with a switch in each.
+  The extension also blocks about 390,000 active phishing sites.
+- **New rules without an update.** The apps check once a day for newer rules and take them only when they arrive
+  complete and unchanged; the Safari blockers use them too. The extension refreshes its dangerous-site and phishing
+  lists daily. Nothing about you is sent.
+- The rules are built by our own rule builder (`adblock/`) from the EasyList family of lists, the URLhaus dangerous-
+  sites list and Phishing.Database, and rebuilt every week. Credits are in each app's licence files.
+
 ## 0.43.7
 
 - **File names can't hide what a file really is.** A server could add an invisible right-to-left character to a name,
