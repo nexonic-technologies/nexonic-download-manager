@@ -47,6 +47,12 @@ async function showAdblock() {
     : r.blocked == null ? t("Ad blocker is on") : t("{count} ads and trackers blocked on this page", { count: r.blocked });
   $("adblockSite").hidden = !r.on || !r.site;
   $("adblockSite").textContent = t(r.allowed ? "Block ads on this site" : "Allow ads on this site");
+  // Element picker: hide any part of this page for good; the count is how many the person hid on this site.
+  $("pickRow").hidden = !r.on || !r.site || r.allowed;
+  $("hiddenCount").textContent = r.hidden ? t("{count} hidden by you on this site", { count: r.hidden }) : "";
+  $("unhide").hidden = !r.hidden;
+  $("unhide").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-unhide", site: r.site }); await chrome.tabs.reload(active.id); showAdblock(); };
+  $("pick").onclick = async () => { const ok = await chrome.runtime.sendMessage({ type: "adblock-picker", tabId: active.id }).catch(() => null); if (ok && ok.ok) window.close(); };
   $("adblockSite").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-allow", site: r.site, allowed: !r.allowed }); await chrome.tabs.reload(active.id); showAdblock(); };
 }
 showAdblock();

@@ -35,7 +35,37 @@ async function hideData() {
   return cosmetic;
 }
 
-/** Selectors to hide on one page: every list's generic and site selectors, minus that site's exceptions. */
+// ---- Elements the person hid with the picker: kept on this device, per site, and only ever applied to that site ----
+const HIDDEN_KEY = "adblockHidden", MAX_PER_SITE = 200, MAX_SITES = 2000;
+const selectorOk = (s) => typeof s === "string" && s.length > 0 && s.length <= 400 && !/[{}<>]|\/\*|@/.test(s);
+
+/** The selectors hidden by hand on a site (and its parent domains). */
+export async function userHides(host) {
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
+  return names.flatMap((n) => all[n] || []);
+}
+
+export async function addUserHide(host, selector) {
+  if (!hostOk(host) || !selectorOk(selector)) return false;
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  const list = all[host] || [];
+  if (!list.includes(selector)) list.push(selector);
+  all[host] = list.slice(-MAX_PER_SITE);
+  const sites = Object.keys(all);
+  if (sites.length > MAX_SITES) for (const old of sites.slice(0, sites.length - MAX_SITES)) delete all[old];
+  await chrome.storage.local.set({ [HIDDEN_KEY]: all });
+  return true;
+}
+
+export async function clearUserHides(host) {
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  delete all[host];
+  await chrome.storage.local.set({ [HIDDEN_KEY]: all });
+}
+
+/** Selectors to hide on one page: every list's generic and site selectors, minus that site's exceptions, plus the
+ * elements the person hid by hand on this site. */
 export async function selectorsForPage(url) {
   const p = await prefs();
   const host = siteOf(url);
@@ -50,6 +80,7 @@ export async function selectorsForPage(url) {
     for (const n of names) for (const s of d.sites[n] || []) out.add(s);
     for (const n of [...names, "*"]) for (const s of d.exceptions[n] || []) out.delete(s);
   }
+  for (const s of await userHides(host)) out.add(s);
   return [...out];
 }
 

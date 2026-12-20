@@ -2,7 +2,7 @@ import {
   DEFAULTS, HOST, TROUBLESHOOT, addMedia, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
   originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
-import { applyAdblock, blockedOnTab, selectorsForPage, setSiteAllowed, siteOf, ADBLOCK_DEFAULTS } from "./adblock.js";
+import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, selectorsForPage, setSiteAllowed, siteOf, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
 
 // ---- Interface language: the popup and the page buttons read the strings kept here ----
 
@@ -17,6 +17,7 @@ const MENUS = [
   ["nexonic-convert-jpg", "JPG picture"],
   ["nexonic-convert-png", "PNG picture"],
   ["nexonic-convert-pdf", "PDF document"],
+  ["nexonic-hide-element", "Hide an element on this page"],
 ];
 // "Convert with Nexonic": the app downloads the file into a temporary folder, converts it and keeps only the result.
 const CONVERT_PREFIX = "nexonic-convert-";
@@ -127,6 +128,7 @@ chrome.runtime.onInstalled.addListener(async () => {
     "nexonic-convert": ["link", "image", "video", "audio", "page"],
     "nexonic-convert-mp4": media, "nexonic-convert-mp3": media,
     "nexonic-convert-jpg": ["link", "image"], "nexonic-convert-png": ["link", "image"], "nexonic-convert-pdf": ["link", "image"],
+    "nexonic-hide-element": ["page", "image", "link", "frame", "video"],
   };
   for (const [id, title] of MENUS) {
     const parentId = id.startsWith(CONVERT_PREFIX) ? "nexonic-convert" : undefined;
@@ -134,7 +136,18 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
+/** Starts the element picker on a tab (adblock-picker.js), with the interface strings it shows. */
+async function startPicker(tabId) {
+  const { uiStrings = {} } = await chrome.storage.local.get("uiStrings");
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, args: [uiStrings], func: (s) => { window.__nexonicStrings = s; } });
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["adblock-picker.js"] });
+    return true;
+  } catch (_) { return false; } // browser pages and the extension store can't be changed by extensions
+}
+
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === "nexonic-hide-element") { if (tab) startPicker(tab.id); return; }
   const referrer = info.pageUrl || (tab && tab.url) || "";
   if (info.menuItemId === "nexonic-all" && tab) {
     const links = await pageLinks(tab.id, !!info.selectionText);
@@ -319,7 +332,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const tabId = sender.tab ? sender.tab.id : msg.tabId;
   const referrer = msg.referrer || (sender.tab && sender.tab.url) || "";
   // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
-  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow"];
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide"];
   if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
     respond({ ok: false });
     return false;
@@ -333,8 +346,19 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         const tab = Number.isInteger(tabId) ? await chrome.tabs.get(tabId).catch(() => null) : null;
         const site = siteOf((tab && tab.url) || "");
         const p = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
-        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
+        const hidden = site ? (await userHides(site)).length : 0;
+        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), hidden, blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
       }
+      // The picker on a page: it saves for the page's own site only (from the tab's address, never from the message).
+      case "adblock-hide": {
+        const site = sender.tab ? siteOf(sender.tab.url || "") : "";
+        return { ok: site ? await addUserHide(site, msg.selector) : false };
+      }
+      case "adblock-picker":
+        return { ok: Number.isInteger(tabId) ? await startPicker(tabId) : false };
+      case "adblock-unhide":
+        await clearUserHides(String(msg.site || ""));
+        return { ok: true };
       case "adblock-allow":
         await setSiteAllowed(String(msg.site || ""), !!msg.allowed);
         return { ok: true };
