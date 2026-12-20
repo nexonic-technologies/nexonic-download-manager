@@ -14,7 +14,9 @@
     "cookies",
     "scripting",
     "webRequest",
-    "tabs"
+    "tabs",
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -38,11 +40,41 @@
         "<all_urls>"
       ],
       "js": [
+        "adblock-page.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
         "content.js"
       ],
       "run_at": "document_idle",
       "all_frames": true,
       "match_origin_as_fallback": true
     }
-  ]
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ads",
+        "enabled": true,
+        "path": "rules/ads.json"
+      },
+      {
+        "id": "privacy",
+        "enabled": true,
+        "path": "rules/privacy.json"
+      },
+      {
+        "id": "tracking",
+        "enabled": true,
+        "path": "rules/tracking.json"
+      }
+    ]
+  }
 }

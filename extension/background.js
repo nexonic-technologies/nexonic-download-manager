@@ -2,6 +2,7 @@ import {
   DEFAULTS, HOST, TROUBLESHOOT, addMedia, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
   originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
+import { applyAdblock, blockedOnTab, selectorsForPage, setSiteAllowed, siteOf, ADBLOCK_DEFAULTS } from "./adblock.js";
 
 // ---- Interface language: the popup and the page buttons read the strings kept here ----
 
@@ -318,13 +319,25 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const tabId = sender.tab ? sender.tab.id : msg.tabId;
   const referrer = msg.referrer || (sender.tab && sender.tab.url) || "";
   // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
-  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list"];
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow"];
   if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
     respond({ ok: false });
     return false;
   }
   const run = async () => {
     switch (msg && msg.type) {
+      // Built-in ad blocker: the page script asks what to hide; the popup reads and changes the switches.
+      case "adblock-selectors":
+        return sender.tab ? selectorsForPage(sender.url || sender.tab.url || "") : [];
+      case "adblock-status": {
+        const tab = Number.isInteger(tabId) ? await chrome.tabs.get(tabId).catch(() => null) : null;
+        const site = siteOf((tab && tab.url) || "");
+        const p = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
+        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
+      }
+      case "adblock-allow":
+        await setSiteAllowed(String(msg.site || ""), !!msg.allowed);
+        return { ok: true };
       case "bypassInterception": {
         if (typeof msg.url !== "string" || !/^https?:/i.test(msg.url)) return { ok: false };
         await markBypass(msg.url);
@@ -443,3 +456,9 @@ function videosOnPage() {
   }
   return [...seen].map(([url, label]) => ({ url, label }));
 }
+
+// Built-in ad blocker: apply the switches at start-up and whenever they change.
+applyAdblock().catch(() => {});
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === "sync" && (c.adblock || c.adblockLists || c.adblockTracking || c.adblockAllowed)) applyAdblock().catch(() => {});
+});

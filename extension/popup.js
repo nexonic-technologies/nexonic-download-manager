@@ -30,6 +30,24 @@ $("video").checked = s.videoButton;
 $("min").value = s.minSizeMB;
 $("skip").value = s.skipTypes;
 $("enabled").onchange = () => chrome.storage.sync.set({ enabled: $("enabled").checked });
+// Built-in ad blocker: on by default; the count is what the browser blocked on this tab since it loaded.
+const ab = await chrome.storage.sync.get(["adblock", "adblockTracking"]);
+$("adblock").checked = ab.adblock !== false;
+$("adblockTracking").checked = ab.adblockTracking !== false;
+$("adblock").onchange = () => { chrome.storage.sync.set({ adblock: $("adblock").checked }); showAdblock(); };
+$("adblockTracking").onchange = () => chrome.storage.sync.set({ adblockTracking: $("adblockTracking").checked });
+async function showAdblock() {
+  const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const r = await chrome.runtime.sendMessage({ type: "adblock-status", tabId: active && active.id }).catch(() => null);
+  if (!r) return;
+  $("adblockCount").textContent = !r.on ? t("Ad blocker is off")
+    : r.allowed ? t("Ads are allowed on {site}", { site: r.site })
+    : r.blocked == null ? t("Ad blocker is on") : t("{count} ads and trackers blocked on this page", { count: r.blocked });
+  $("adblockSite").hidden = !r.on || !r.site;
+  $("adblockSite").textContent = t(r.allowed ? "Block ads on this site" : "Allow ads on this site");
+  $("adblockSite").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-allow", site: r.site, allowed: !r.allowed }); await chrome.tabs.reload(active.id); showAdblock(); };
+}
+showAdblock();
 $("video").onchange = () => chrome.storage.sync.set({ videoButton: $("video").checked });
 $("vbCorner").value = s.videoButtonCorner;
 $("vbSize").value = s.videoButtonSize;

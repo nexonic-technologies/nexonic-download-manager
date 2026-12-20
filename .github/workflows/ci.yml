@@ -204,6 +204,9 @@ jobs:
       - name: Unit and fuzz tests
         run: npm ci --ignore-scripts --no-audit --no-fund && node --test
         working-directory: extension
+      - name: Ad-block rule builder tests
+        run: node --test
+        working-directory: adblock
       - name: Release versions are consistent
         run: python3 scripts/check-release.py
       - name: Translations keep placeholders and their language's writing system

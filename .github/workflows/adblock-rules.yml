@@ -1,0 +1,41 @@
+name: Ad-block rules
+# Rebuilds the built-in ad blocker's rule files from the filter lists every week and opens a pull request when they changed.
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: adblock-rules
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Test the rule builder
+        working-directory: adblock
+        run: node --test
+      - name: Rebuild the rules
+        working-directory: adblock
+        run: node build.mjs
+      - name: Open a pull request when the rules changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- extension/rules; then echo "Rules unchanged."; exit 0; fi
+          branch="adblock-rules-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add extension/rules
+          git commit -m "Ad-block rules: weekly update from the filter lists"
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" \
+            --body "Rules rebuilt from the filter lists in adblock/lists.json. Counts: $(node -e "const r=require('./adblock/dist/report.json');console.log(Object.entries(r.lists).map(([k,v])=>k+' '+v.filters+' filters / '+v.rules+' rules').join(', '))")."

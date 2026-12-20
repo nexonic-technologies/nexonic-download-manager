@@ -30,6 +30,7 @@
   <div class="row"><span id="paused" class="muted" hidden></span><button class="plain" id="pause">Pause for 30 minutes</button></div>
   <div id="access" class="row" hidden><span class="muted">Allow the add-on on all sites to catch downloads.</span><button id="grant">Allow</button></div>
   <div class="row"><input type="text" id="link" placeholder="Paste a link"><button id="send">Add</button></div>
+  <div class="row" id="adblockRow"><span id="adblockCount" class="muted">Ad blocker</span><button class="plain" id="adblockSite" hidden>Allow ads on this site</button></div>
 
   <div id="siteBox" hidden>
     <h2>This page's video</h2>
@@ -59,6 +60,8 @@
   <details>
     <summary>Settings</summary>
     <div class="row"><label for="enabled">Send browser downloads to the app</label><input type="checkbox" id="enabled"></div>
+    <div class="row"><label for="adblock">Block ads and trackers</label><input type="checkbox" id="adblock"></div>
+    <div class="row"><label for="adblockTracking">Remove tracking tags from links</label><input type="checkbox" id="adblockTracking"></div>
     <div class="row"><label for="video">Show “Download this video” on players</label><input type="checkbox" id="video"></div>
     <div class="row"><label for="vbCorner">Button corner</label><select id="vbCorner">
       <option value="top-right">Top right</option><option value="top-left">Top left</option>
