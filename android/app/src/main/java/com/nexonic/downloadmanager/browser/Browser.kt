@@ -125,6 +125,7 @@ class Browser(
     private val worker = Executors.newSingleThreadExecutor()
 
     init { AdBlock.load(context) }
+    private var youTube: androidx.webkit.ScriptHandler? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     val view: WebView = WebView(context).apply {
@@ -271,6 +272,8 @@ class Browser(
         }
     }
 
+    init { applyYouTube() }
+
     fun offerFor(link: String, quality: String? = null): Offer {
         val u = Links.unwrap(link)
         return Offer(
@@ -388,6 +391,20 @@ class Browser(
         view.stopLoading()
         view.destroy()
         worker.shutdownNow()
+    }
+
+    /** YouTube: removes the ad entries from the player's data before the page reads them (assets/adblock/youtube.js). */
+    fun applyYouTube() {
+        val on = Downloads.settings.adblock && !destroyed
+        if (on && youTube == null && androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            val js = runCatching { view.context.assets.open("adblock/youtube.js").bufferedReader().use { it.readText() } }.getOrNull() ?: return
+            youTube = runCatching {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(view, js, setOf("https://youtube.com", "https://*.youtube.com"))
+            }.getOrNull()
+        } else if (!on) {
+            youTube?.remove()
+            youTube = null
+        }
     }
 
     /** Built-in ad blocker: stops ad and tracker requests made by the page (never the page itself). */

@@ -43,9 +43,10 @@ targets:
       - path: ../packaging/Localizations
       # The torrent engine's Swift side, shared with the Mac app (built by scripts/build-torrent-apple.py --ios).
       - path: ../mac/Sources/NexonicTorrent
-      # Ad-block lists for one language's sites, used by the in-app browser (the Safari blockers carry the main lists).
+      # Ad-block lists for one language's sites and the YouTube fix, used by the in-app browser (the Safari blockers
+      # carry the main lists).
       - path: AdBlock
-        includes: ["webkit-region-*.json"]
+        includes: ["webkit-region-*.json", "youtube.js"]
         buildPhase: resources
     dependencies:
       - target: NexonicKit

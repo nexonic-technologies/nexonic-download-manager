@@ -24,6 +24,8 @@ struct SettingsView: View {
     @AppStorage(MissingFiles.removeOnStartKey) private var removeMissingOnStart = false
     @State private var missingMessage = ""
     @AppStorage(AppDelegate.menuBarOnlyKey) private var menuBarOnly = true
+    /// Dangerous-site protection (DangerousSites reads the same key; on unless turned off).
+    @AppStorage("blockDangerousSites") private var blockDangerous = true
     /// Settings → General → Open at login: read from macOS's Login Items, which keeps the real setting.
     @State private var openAtLogin = LoginItem.isOn
     @State private var dataFolder = AppPaths.support.path
@@ -112,6 +114,7 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", isOn: $manager.settings.sortIntoCategoryFolders)
+                Toggle("Stop downloads from sites known to spread malware", isOn: $blockDangerous)
                 CategoriesEditor()
                 Toggle("Start the Add window in the folder I used last time", isOn: $manager.settings.rememberLastFolder)
                 Toggle("Keep Nexonic in the menu bar when its window is closed (no Dock icon)", isOn: $menuBarOnly)

@@ -596,6 +596,7 @@ public static partial class Dialogs
         var folder = Box(general, "Save to folder", s.Folder);
         var tempFolder = Box(general, "Temporary folder for unfinished downloads (empty: write straight into the folder above)", s.TempFolder);
         var sort = Tick(general, "Put each type in its own folder (Video, Music, Documents, Programs, Compressed, Images)", s.SortIntoCategoryFolders);
+        var dangerous = Tick(general, "Stop downloads from sites known to spread malware", s.BlockDangerousSites);
         var rememberFolder = Tick(general, "Start the Add window in the folder I used last time", s.RememberLastFolder);
         var startWithComputer = Tick(general, "Start with Windows (in the tray, so downloads and queues continue)", s.StartWithComputer);
         var notify = Tick(general, "Notifications", s.Notifications);
@@ -999,6 +1000,7 @@ public static partial class Dialogs
             s.Folder = folder.Text.Trim().Length > 0 ? folder.Text.Trim() : s.Folder;
             s.TempFolder = tempFolder.Text.Trim();
             s.SortIntoCategoryFolders = sort.IsChecked == true;
+            s.BlockDangerousSites = dangerous.IsChecked == true;
             s.Notifications = notify.IsChecked == true;
             s.CheckForUpdates = updates.IsChecked == true;
             s.Language = languageChoices[Math.Max(0, language.SelectedIndex)];

@@ -34,10 +34,10 @@ computer.
 | `contextMenus` | "Download with Nexonic" and "Hide an element on this page" in the right-click menu |
 | `storage` | the extension's own settings (language, sites to skip, sites where ads are allowed, page parts the user hid) |
 | `cookies` | the cookies of the download's own site, so downloads that need a login work in the app; for "Download all" on a profile, the site's cookies so the app can list the profile as you see it |
-| `scripting` | to collect the links of the current page (or of the selected text) when the user asks to download them all, and to start the element picker when the user asks to hide part of a page |
+| `scripting` | to collect the links of the current page (or of the selected text) when the user asks to download them all, to start the element picker when the user asks to hide part of a page, and to remove the ad entries from YouTube's player data (on YouTube only, with its own switch) |
 | `webRequest` | to notice video streams the page plays, for "Download this video" |
 | `tabs` | the current page's address and title for the context menu and the popup |
-| `declarativeNetRequest` | the built-in ad blocker: the browser blocks ads, trackers and tracking tags in links using the rule lists shipped inside the extension; nothing is sent anywhere |
+| `declarativeNetRequest` | the built-in ad blocker: the browser blocks ads, trackers and tracking tags in links using the rule lists shipped inside the extension. About once a day the extension downloads two public lists of dangerous sites (the project's own list and an MIT-licensed phishing list, both from GitHub); nothing about the user is sent |
 | `declarativeNetRequestFeedback` | to show how many ads and trackers were blocked on the current page in the popup |
 | host access (all sites) | downloads and videos can come from any site |
 

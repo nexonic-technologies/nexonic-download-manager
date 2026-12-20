@@ -96,6 +96,7 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
         let want = AdBlock.enabled && !AdBlock.isAllowed(url)
         adsBlocked = want
         let controller = web.configuration.userContentController
+        applyYouTube(controller, on: AdBlock.enabled)
         if !want {
             if appliedBlocking != false { controller.removeAllContentRuleLists(); appliedBlocking = false }
             return
@@ -108,6 +109,18 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
             for list in lists { controller.add(list) }
             self.appliedBlocking = true
         }
+    }
+
+    /// YouTube: removes the ad entries from the player's data before the page reads them (AdBlock/youtube.js).
+    @ObservationIgnored private var youTubeOn = false
+    @MainActor
+    private func applyYouTube(_ controller: WKUserContentController, on: Bool) {
+        guard on != youTubeOn else { return }
+        youTubeOn = on
+        controller.removeAllUserScripts()
+        guard on, let url = Bundle.main.url(forResource: "youtube", withExtension: "js"),
+              let js = try? String(contentsOf: url, encoding: .utf8) else { return }
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     /// Turns the ad blocker off (or back on) for the open page's site, then reloads the page.
