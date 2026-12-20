@@ -1,6 +1,6 @@
 // Built-in ad blocker. Network blocking uses the browser's rule sets in rules/ (built by adblock/build.mjs);
 // element hiding is answered here for the page script adblock-page.js. On by default, with every list switched on.
-export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true, annoyances: true, antiadblock: true }, adblockTracking: true, adblockAllowed: [], adblockMalware: true };
+export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true, annoyances: true, antiadblock: true }, adblockTracking: true, adblockAllowed: [], adblockMalware: true, adblockYouTube: true };
 const LISTS = ["ads", "privacy", "annoyances", "antiadblock"];
 // Lists for one language's sites, switched on when the browser uses that language (built by adblock/build.mjs).
 export const REGIONS = { "region-de": ["de"], "region-fr": ["fr"], "region-nl": ["nl"], "region-it": ["it"], "region-es": ["es"], "region-pt": ["pt"], "region-zh": ["zh"], "region-ru": ["ru", "uk", "be", "kk"] };
@@ -29,6 +29,12 @@ export async function applyAdblock() {
   ];
   const all = [...LISTS, ...Object.keys(REGIONS), "tracking", "malware"];
   await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: on, disableRulesetIds: all.filter((id) => !on.includes(id)) });
+  await applyYouTube(p.adblock && p.adblockYouTube);
+  if (!p.adblockMalware) await clearDangerRules();
+  else {
+    const has = (await chrome.declarativeNetRequest.getDynamicRules()).some((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE);
+    updateDangerous({ force: !has }).catch(() => {});
+  }
   const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= ALLOW_BASE).map((r) => r.id);
   const sites = (p.adblockAllowed || []).filter(hostOk).slice(0, 4000);
   await chrome.declarativeNetRequest.updateDynamicRules({
@@ -111,7 +117,11 @@ export async function setSiteAllowed(site, allowed) {
 // ---- Dangerous sites: a download from one never starts ----
 let dangerous = null;
 async function dangerousHosts() {
-  if (!dangerous) dangerous = new Set(await (await fetch(chrome.runtime.getURL("rules/malware-hosts.json"))).json());
+  if (!dangerous) {
+    const bundled = await (await fetch(chrome.runtime.getURL("rules/malware-hosts.json"))).json();
+    const { adblockMalwareHosts: downloaded = [] } = await chrome.storage.local.get("adblockMalwareHosts");
+    dangerous = new Set([...bundled, ...downloaded]);
+  }
   return dangerous;
 }
 
@@ -135,4 +145,57 @@ export async function noteDangerous(url) {
   await chrome.storage.local.set({ adblockDanger: { host, at: Date.now() } });
   await chrome.action.setBadgeText({ text: "!" }).catch(() => {});
   await chrome.action.setBadgeBackgroundColor({ color: "#cf222e" }).catch(() => {});
+}
+
+// ---- YouTube: the ad entries are removed from the player's data (scriptlets/youtube.js, in the page's own world) ----
+const YT_ID = "nexonic-youtube";
+async function applyYouTube(on) {
+  const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [YT_ID] }).catch(() => [])).length > 0;
+  if (on && !have) {
+    await chrome.scripting.registerContentScripts([{
+      id: YT_ID, js: ["scriptlets/youtube.js"], matches: ["*://youtube.com/*", "*://*.youtube.com/*"],
+      runAt: "document_start", world: "MAIN", allFrames: false, persistAcrossSessions: true,
+    }]).catch(() => {});
+  } else if (!on && have) {
+    await chrome.scripting.unregisterContentScripts({ ids: [YT_ID] }).catch(() => {});
+  }
+}
+
+// ---- Dangerous sites between extension updates ----
+// About once a day the extension downloads the project's current dangerous-sites list and a list of active phishing
+// sites (Phishing.Database, MIT), and blocks both with dynamic rules: one rule per 1,000 sites, above any exception.
+// Only the lists are downloaded; nothing about the user is sent. A failed download keeps the rules it has.
+const DANGER_BASE = 700000, DANGER_MAX_RULES = 1000, DAY = 24 * 60 * 60 * 1000;
+const MALWARE_URL = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/extension/rules/malware-hosts.json";
+const PHISHING_URL = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt";
+const DANGER_TYPES = ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest", "ping", "media", "websocket", "other"];
+
+async function clearDangerRules() {
+  const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE).map((r) => r.id);
+  if (old.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old });
+}
+
+/** Downloads the lists (at most once a day unless forced) and replaces the dynamic dangerous-site rules. */
+export async function updateDangerous({ force = false } = {}) {
+  const { adblockDangerChecked = 0 } = await chrome.storage.local.get("adblockDangerChecked");
+  if (!force && Date.now() - adblockDangerChecked < DAY) return;
+  await chrome.storage.local.set({ adblockDangerChecked: Date.now() });
+  const get = async (url) => { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(String(r.status)); return r; };
+  let malware = [], phishing = [];
+  try { malware = (await (await get(MALWARE_URL)).json()).filter((h) => typeof h === "string" && hostOk(h)); } catch (_) { /* keep */ }
+  try {
+    phishing = (await (await get(PHISHING_URL)).text()).split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
+  } catch (_) { /* keep */ }
+  if (!malware.length && !phishing.length) return;
+  const hosts = [...new Set([...malware, ...phishing])].slice(0, DANGER_MAX_RULES * 1000);
+  const rules = [];
+  for (let i = 0; i < hosts.length; i += 1000) {
+    rules.push({ id: DANGER_BASE + rules.length, priority: 20, action: { type: "block" }, condition: { requestDomains: hosts.slice(i, i + 1000), resourceTypes: DANGER_TYPES } });
+  }
+  const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE).map((r) => r.id);
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old, addRules: rules });
+  if (malware.length) {
+    await chrome.storage.local.set({ adblockMalwareHosts: malware });
+    dangerous = null; // the download check reads the new list next time
+  }
 }

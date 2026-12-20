@@ -14,6 +14,7 @@ Turns community filter lists into rule files for every platform NDM runs on. Our
 | `ios/AdBlock/malware-hosts.json` | iPhone app and Share extension, download check |
 | `mac/Sources/NexonicCore/DangerousSitesList.swift` | Mac app, download check |
 | `windows/Core/malware-hosts.json` | Windows and Linux apps, download check (embedded) |
+| `extension/scriptlets/youtube.js`, Android `assets/adblock/youtube.js`, `ios/AdBlock/youtube.js` | YouTube: removes the ad entries from the player's data in the page (copied from `adblock/scriptlets/youtube.js`) |
 | `adblock/index.json` | size and SHA-256 of each app rule file, for updates between releases |
 | `dist/report.json` | counts for release notes and checks |
 
@@ -47,5 +48,10 @@ Check the licence of any list before adding it.
 **Updates.** `.github/workflows/adblock-rules.yml` rebuilds the rules every week and opens a pull request when they
 change. Once merged, the Android, iPhone, Mac and Windows apps pick the new files up within a day. Each app reads
 `adblock/index.json` from the main branch, downloads a file only when its SHA-256 differs, and keeps it only when its
-size and SHA-256 match; nothing about the user is sent. The browser extension gets new rules with the next extension
-update.
+size and SHA-256 match; nothing about the user is sent. The browser extension gets new list rules with the next extension
+update; for dangerous sites it downloads, about once a day, the project's current list and the active phishing sites
+from Phishing.Database (MIT) and blocks them with dynamic rules (393 rules for about 390,000 sites).
+
+**YouTube.** `scriptlets/youtube.js` runs in the page at document start on YouTube only and deletes the ad entries
+(`adPlacements`, `adSlots`, `playerAds`, …) from the player data, whether the page reads it from its first HTML, with
+`JSON.parse` or with `fetch().json()`. YouTube changes often: when video ads come back, check those keys first.

@@ -398,3 +398,4 @@
 "Hide" = "Hide";
 "Block Dangerous Sites and Downloads" = "Block Dangerous Sites and Downloads";
 "Stopped: this site is known to spread malware" = "Stopped: this site is known to spread malware";
+"Stop downloads from sites known to spread malware" = "Stop downloads from sites known to spread malware";

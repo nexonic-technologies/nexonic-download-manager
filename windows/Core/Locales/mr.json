@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} आढळले · {1} जोडले · {2} आधीपासूनच डाउनलोड केले · {3} फिल्टरद्वारे सोडले · {4} उपलब्ध नाही",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "प्रोफाइल, चॅनेल, प्लेलिस्ट, गॅलरी किंवा कोणत्याही साइटवरील पानावर एक लिंक चिकटवा ज्यास व्हिडीओ इंजिन समर्थन देतो. Nexonic प्रत्येक व्हिडीओ शोधते जे सर्वांसाठी खुले आहे (लॉगइनची गरज नाही), तुम्ही आधीपासूनच असलेले सोडून देतो आणि इतरांना त्यांच्या स्वतःच्या कतारमध्ये डाउनलोड करतो.",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

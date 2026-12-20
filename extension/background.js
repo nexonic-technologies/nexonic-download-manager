@@ -497,5 +497,5 @@ function videosOnPage() {
 // Built-in ad blocker: apply the switches at start-up and whenever they change.
 applyAdblock().catch(() => {});
 chrome.storage.onChanged.addListener((c, area) => {
-  if (area === "sync" && (c.adblock || c.adblockLists || c.adblockTracking || c.adblockAllowed || c.adblockMalware)) applyAdblock().catch(() => {});
+  if (area === "sync" && (c.adblock || c.adblockLists || c.adblockTracking || c.adblockAllowed || c.adblockMalware || c.adblockYouTube)) applyAdblock().catch(() => {});
 });

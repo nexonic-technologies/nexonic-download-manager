@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} գտվեց · {1} ավելացվեց · {2} արդեն ներբեռնվել է · {3}- ը թողնվել է ֆիլտրերի կողմից · {4}- ը հասանելի չէ",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Տեղադրել մի հղում պրոֆիլի, ալիքի, նվագարկման ցանկի, պատկերասրահ կամ էջ ցանկացած կայքում, որը աջակցում է վիդեո համակարգը։ Nexonic- ը գտնում է յուրաքանչյուր վիդեո, որը բաց է բոլորի համար (մինչև մուտք գործելը չի պահանջվում), բաց թողնում է այն վիդեոները, որոնք արդեն ունեք, և ներբեռնում մյուսները իրենց սեփական հերթի մեջ։",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

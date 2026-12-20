@@ -403,7 +403,7 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
 
             Section("Browser and privacy")
             Toggle("Block ads and trackers", "Pages in the browser load without ads, cookie banners, pop-ups or tracking. Turn it off for one site from the bookmarks menu.", adblock) {
-                adblock = it; s.adblock = it; browser.reload()
+                adblock = it; s.adblock = it; browser.applyYouTube(); browser.reload()
             }
             Toggle("Block dangerous sites and downloads", "Sites known to spread malware don't open, and downloads from them don't start.", adblockMalware) {
                 adblockMalware = it; s.adblockMalware = it

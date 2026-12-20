@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} ditemokake nganti saiki…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} ditemokake · {1} ditambahake · {2} wis diunduh · {3} ditinggalake dening filter · {4} ora bisa diakses",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Lebetkeun hiji tautan ka profil, saluran, playlist, galeri atawa halaman dina situs mana wae anu didukung ku mesin video. Nexonic bakal manggihan unggal video anu dibuka ka saha wae (tanpa kudu ngadaptar), leumpang kana anu geus anjeun gaduh sarta ngundeur nu sejenna ka gulunganna sorangan.",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "Canfuwyd {0} · Ychwanegwyd {1} · Lawrlwythwyd {2} eisoes · Gwrthodwyd {3} gan hidlwyr · Ni ellir cyrchu {4}",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Gludo un cyswllt at broffil, sianel, rhestr chwarae, galleri neu dudalen ar unrhyw safle y cynhelir y peiriant fideo. Mae Nexonic yn canfod pob fideo sydd ar agor i bawb (dim angen mewngofnodi), yn hepgor y rhai sydd gennych eisoes ac yn lawrlwytho'r gweddill yn eu ciw eu hunain.",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

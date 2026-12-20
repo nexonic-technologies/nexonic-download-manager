@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} пронађено · {1} додато · {2} већ преузето · {3} изоставено филтерима · {4} није доступно",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Залепите један линк на профил, канал, плејлист, галерију или страницу на било ком сајту који подржава видео- погон. Nexonic проналази сваки видео који је отворен за све (не потребна је регистрација), прескаче оне које већ имате и преузима остале у њихову сопствену реду.",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

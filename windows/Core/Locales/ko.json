@@ -286,6 +286,7 @@
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} 발견 · {1} 추가 · {2} 이미 다운로드됨 · {3} 필터에 의해 제외됨 · {4} 접근 불가",
     "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "비디오 엔진이 지원하는 사이트의 프로필, 채널, 재생 목록, 갤러리 또는 페이지에 하나의 링크를 붙여 넣으십시오. Nexonic는 모두에게 개방된 모든 비디오를 찾아 (로그인이 필요하지 않음), 이미 가지고있는 것을 건너 뛰고 나머지는 자신의 대기열에 다운로드합니다.",
-    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Stop downloads from sites known to spread malware": "Stop downloads from sites known to spread malware"
   }
 }

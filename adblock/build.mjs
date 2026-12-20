@@ -12,11 +12,12 @@
 //   ../ios/AdBlock/malware-hosts.json       dangerous sites, for the iPhone download check
 //   ../mac/Sources/NexonicCore/DangerousSitesList.swift   the same, for the Mac app
 //   ../windows/Core/malware-hosts.json      the same, embedded by the Windows and Linux apps
+//   ../extension/scriptlets/youtube.js, android assets adblock/youtube.js, ios/AdBlock/youtube.js   the YouTube fix (adblock/scriptlets)
 //   index.json                              size and SHA-256 of each app rule file, for updates between releases
 //   dist/report.json                        counts, for the release notes and checks
 // A list marked "optional" (one whose server some build machines can't reach) keeps its last files when it can't be
 // downloaded; the first time, it gets empty files so every platform still builds.
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, copyFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,7 +143,9 @@ writeFileSync(join(dist, "report.json"), JSON.stringify(report, null, 2));
 const licences = [
   "Ad-blocking rules in this folder are built from these filter lists:",
   ...lists.map((l) => `- ${l.title}: ${l.credit}. Licence: ${l.licence}.`),
-  "The rule files keep the licence of the lists they are made from.", "",
+  "The rule files keep the licence of the lists they are made from.",
+  "Downloaded at run time by the browser extension (not stored here): active phishing sites from Phishing.Database",
+  "(https://github.com/Phishing-Database/Phishing.Database), MIT licence.", "",
 ].join("\n");
 for (const d of [ext, android, ios]) writeFileSync(join(d, "LICENSES.txt"), licences);
 
@@ -159,3 +162,7 @@ for (const l of lists.filter((x) => !x.webkitInto && !x.kind)) if (existsSync(jo
 add("ios/AdBlock/malware-hosts.json");
 add("extension/rules/malware-hosts.json");
 writeFileSync(join(here, "index.json"), JSON.stringify(index, null, 2) + "\n");
+
+// The YouTube fix (adblock/scriptlets/youtube.js): the same file for the extension and the phone browsers.
+mkdirSync(join(here, "../extension/scriptlets"), { recursive: true });
+for (const to of [join(here, "../extension/scriptlets/youtube.js"), join(android, "youtube.js"), join(ios, "youtube.js")]) copyFileSync(join(here, "scriptlets/youtube.js"), to);
