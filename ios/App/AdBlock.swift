@@ -2,12 +2,12 @@ import SafariServices
 import WebKit
 
 /// Built-in ad blocker for the in-app browser. The rule lists (built by adblock/build.mjs from the filter lists) ship
-/// inside the two Safari content-blocker extensions; the browser compiles the same files once per app version and
+/// inside the three Safari content-blocker extensions; the browser compiles the same files once per app version and
 /// WebKit keeps the compiled lists, so later launches load them at once. Element hiding is part of the lists.
 enum AdBlock {
-    static let lists = ["webkit-ads", "webkit-privacy"]
+    static let lists = ["webkit-ads", "webkit-privacy", "webkit-annoyances"]
     /// Safari extensions, in the same order as `lists`.
-    static let safariExtensions = ["com.nexonic.downloadmanager.adblock", "com.nexonic.downloadmanager.privacy"]
+    static let safariExtensions = ["com.nexonic.downloadmanager.adblock", "com.nexonic.downloadmanager.privacy", "com.nexonic.downloadmanager.annoyances"]
 
     static var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "adblock") as? Bool ?? true }

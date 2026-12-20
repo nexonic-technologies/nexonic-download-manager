@@ -71,6 +71,11 @@
         "path": "rules/privacy.json"
       },
       {
+        "id": "annoyances",
+        "enabled": true,
+        "path": "rules/annoyances.json"
+      },
+      {
         "id": "tracking",
         "enabled": true,
         "path": "rules/tracking.json"

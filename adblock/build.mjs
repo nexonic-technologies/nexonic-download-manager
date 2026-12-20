@@ -22,7 +22,7 @@ const { lists } = JSON.parse(readFileSync(join(here, "lists.json"), "utf8"));
 const cacheAt = process.argv.indexOf("--cache");
 const cache = cacheAt > 0 ? process.argv[cacheAt + 1] : null;
 // Share of the browser's guaranteed 30,000 static rules per list; the rest stays free for the tracking rule and growth.
-const BUDGET = { ads: 19000, privacy: 10500 };
+const BUDGET = { ads: 19000, privacy: 10500, annoyances: 6000 };
 
 async function text(list) {
   if (cache && existsSync(join(cache, `${list.id}.txt`))) return readFileSync(join(cache, `${list.id}.txt`), "utf8");

@@ -18,9 +18,10 @@ Windows apps' rules for file names, categories, links and batch patterns (`mac/S
   open beside the list.
 - Details: progress, size, quality, where it's saved; Open (Quick Look), Share, Show in Files, Login, Copy Link, Remove.
 - Built-in browser: files the page can't show open the download window, long-press a link → **Download with Nexonic**,
-  and **Found on this page** lists videos, music and files. Ads, pop-up ads and trackers are blocked automatically;
+  and **Found on this page** lists videos, music and files. Ads, cookie banners, pop-ups and trackers are blocked automatically;
   tap the shield to turn the blocker off for one site.
-- Safari ad blocking: two Safari content blockers, **Nexonic Ad Block** and **Nexonic Privacy**. Turn them on in
+- Safari ad blocking: three Safari content blockers, **Nexonic Ad Block**, **Nexonic Privacy** and **Nexonic Annoyances**
+  (cookie banners, pop-ups and social widgets). Turn them on in
   **Settings › Apps › Safari › Extensions**. They use the same rules as the built-in browser, rebuilt weekly from the
   filter lists (see `../adblock`).
 - Paste several links at once, or batch patterns like `file[01-50].jpg`.
@@ -52,8 +53,8 @@ does nothing. It has to be signed with your own Apple ID first:
 4. **Settings › General › VPN & Device Management**: tap your Apple ID and **Trust** it.
 
 A free Apple ID signs for 7 days; after that the app stops opening until it is signed again. Apple also allows a free
-Apple ID 3 signed apps per device and 10 new App IDs a week (Nexonic uses 4: the app, its Share extension and
-the two Safari content blockers).
+Apple ID 3 signed apps per device and 10 new App IDs a week (Nexonic uses 5: the app, its Share extension and
+the three Safari content blockers).
 
 The IPA carries its App Group, so the Share extension works after any of these tools signs it, even though they give
 the group a new name. If the Share extension is missing, sign the app again with the extension included.

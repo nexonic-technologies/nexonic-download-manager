@@ -55,7 +55,7 @@ jobs:
           test -d "$APP/Frameworks/NexonicKit.framework"
           /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/NexonicShare.appex/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/PlugIns/NexonicShare.appex/Info.plist"
-          for b in NexonicAdBlock:webkit-ads NexonicPrivacy:webkit-privacy; do
+          for b in NexonicAdBlock:webkit-ads NexonicPrivacy:webkit-privacy NexonicAnnoyances:webkit-annoyances; do
             test -s "$APP/PlugIns/${b%%:*}.appex/${b##*:}.json"
             /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/${b%%:*}.appex/Info.plist"
           done

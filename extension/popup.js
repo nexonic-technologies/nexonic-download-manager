@@ -31,11 +31,13 @@ $("min").value = s.minSizeMB;
 $("skip").value = s.skipTypes;
 $("enabled").onchange = () => chrome.storage.sync.set({ enabled: $("enabled").checked });
 // Built-in ad blocker: on by default; the count is what the browser blocked on this tab since it loaded.
-const ab = await chrome.storage.sync.get(["adblock", "adblockTracking"]);
+const ab = await chrome.storage.sync.get(["adblock", "adblockTracking", "adblockLists"]);
 $("adblock").checked = ab.adblock !== false;
 $("adblockTracking").checked = ab.adblockTracking !== false;
 $("adblock").onchange = () => { chrome.storage.sync.set({ adblock: $("adblock").checked }); showAdblock(); };
 $("adblockTracking").onchange = () => chrome.storage.sync.set({ adblockTracking: $("adblockTracking").checked });
+$("adblockAnnoyances").checked = (ab.adblockLists || {}).annoyances !== false;
+$("adblockAnnoyances").onchange = () => chrome.storage.sync.set({ adblockLists: { ...(ab.adblockLists || {}), annoyances: $("adblockAnnoyances").checked } });
 async function showAdblock() {
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   const r = await chrome.runtime.sendMessage({ type: "adblock-status", tabId: active && active.id }).catch(() => null);
