@@ -61,6 +61,5 @@ export function toWebkit(network, cosmetic, { max = 150000 } = {}) {
 
 /** Dangerous sites for WebKit: every load from them is blocked, the page itself too. */
 export function malwareWebkit(hosts) {
-  const esc = (h) => h.replace(/\./g, "\\.");
   return hosts.filter(validDomain).map((h) => ({ trigger: { "url-filter": `^[a-z][a-z0-9.+-]*://([^/:]+\\.)?${esc(h)}[:/]` }, action: { type: "block" } }));
 }
