@@ -5,7 +5,7 @@
 //   ../extension/rules/<id>.json            browser rule sets (one per list, so each list can be switched on and off)
 //   ../extension/rules/tracking.json        tracking-parameter removal
 //   ../extension/rules/cosmetic-<id>.json   element hiding for the extension's page script
-//   dist/engine.json                        rules for apps that match requests themselves (Android)
+//   ../android/app/src/main/assets/adblock/engine.json   rules for apps that match requests themselves (Android browser)
 //   dist/webkit-<id>.json                   WebKit content-blocking rules (iOS, macOS, Safari)
 //   dist/report.json                        counts, for the release notes and checks
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -33,8 +33,8 @@ async function text(list) {
   return t;
 }
 
-const ext = join(here, "../extension/rules"), dist = join(here, "dist");
-mkdirSync(ext, { recursive: true }); mkdirSync(dist, { recursive: true });
+const ext = join(here, "../extension/rules"), dist = join(here, "dist"), android = join(here, "../android/app/src/main/assets/adblock");
+mkdirSync(ext, { recursive: true }); mkdirSync(dist, { recursive: true }); mkdirSync(android, { recursive: true });
 const report = { built: new Date().toISOString(), lists: {} };
 const allNetwork = [], allCosmetic = [];
 let nextId = 1;
@@ -53,10 +53,12 @@ for (const list of lists) {
   console.log(`${list.id} ${version}: ${stats.filters} filters → ${rules.length} rules (${stats.packed} packed), ${stats.skipped} skipped, ${parsed.unsupported} unsupported lines`);
 }
 writeFileSync(join(ext, "tracking.json"), JSON.stringify([trackingRule(nextId)]));
-writeFileSync(join(dist, "engine.json"), JSON.stringify(toEngine(allNetwork, toCosmetic(allCosmetic))));
+writeFileSync(join(android, "engine.json"), JSON.stringify(toEngine(allNetwork, toCosmetic(allCosmetic))));
 writeFileSync(join(dist, "report.json"), JSON.stringify(report, null, 2));
-writeFileSync(join(ext, "LICENSES.txt"), [
+const licences = [
   "Ad-blocking rules in this folder are built from these filter lists:",
   ...lists.map((l) => `- ${l.title}: ${l.credit}. Licence: ${l.licence}. Source: ${l.url}`),
   "The rule files keep the licence of the lists they are made from (CC BY-SA 3.0).", "",
-].join("\n"));
+].join("\n");
+writeFileSync(join(ext, "LICENSES.txt"), licences);
+writeFileSync(join(android, "LICENSES.txt"), licences);

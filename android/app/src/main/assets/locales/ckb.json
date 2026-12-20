@@ -71,7 +71,7 @@
     "Folders by type": "دۆسیەکان بە پێی جۆر",
     "Forward": "بەرەو پێشەوە",
     "Found on this page": "لەم لاپەڕەیە دۆزرایەوە",
-    "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.": "سەرچاوەی ئازاد و کراوە لەلایەن شاهروخ خالیدەوە. کۆدەکەی خۆی MIT یان ئەپاچی-٢.٠ یە؛ ئەپەکە بەگشتی لەژێر GPL-٣.٠ دایە لەبەرئەوەی ماشێنی ڤیدیۆی تێدایە.",
+    "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.": "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.",
     "General": "گشتی",
     "Hide login": "چوونە ژوورەوەی نهێنی",
     "Home page": "ماڵپەڕی سەرەکی",
@@ -351,6 +351,13 @@
     "no videos were shown to a visitor who is not signed in (the profile may be private or not exist).": "no videos were shown to a visitor who is not signed in (the profile may be private or not exist).",
     "visitors who are not signed in see only the latest posts; Nexonic took the videos among them.": "visitors who are not signed in see only the latest posts; Nexonic took the videos among them.",
     "Pop-up for shared links": "Pop-up for shared links",
-    "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.": "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app."
+    "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.": "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.",
+    "Block ads and trackers": "Block ads and trackers",
+    "Pages in the browser load without ads, pop-up ads or tracking. Turn it off for one site from the bookmarks menu.": "Pages in the browser load without ads, pop-up ads or tracking. Turn it off for one site from the bookmarks menu.",
+    "Ad blocker": "Ad blocker",
+    "Ads and trackers stopped on this page: ": "Ads and trackers stopped on this page: ",
+    "Off for this site": "Off for this site",
+    "Allow ads on this site": "Allow ads on this site",
+    "Block ads on this site": "Block ads on this site"
   }
 }
