@@ -1,7 +1,7 @@
 import Foundation
 
 /// The element picker's page script for the in-app browser (the same picker as the browser extension's and Android's).
-enum Picker {
+enum ElementPicker {
     /// The script with its texts (a JSON object with msg, hide and cancel).
     static func script(_ stringsJSON: String) -> String { js + stringsJSON + ");" }
 

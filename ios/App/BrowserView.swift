@@ -62,7 +62,7 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
         let texts: [String: String] = ["msg": String(localized: "Tap the part of the page you want to hide"),
                                        "hide": String(localized: "Hide"), "cancel": String(localized: "Cancel")]
         let json = (try? JSONSerialization.data(withJSONObject: texts)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        web.evaluateJavaScript(Picker.script(json), completionHandler: nil)
+        web.evaluateJavaScript(ElementPicker.script(json), completionHandler: nil)
         let gen = navGen
         Task { @MainActor in
             for _ in 0..<1500 {
@@ -214,7 +214,7 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
     private func applyHidden(_ webView: WKWebView) {
         let selectors = hiddenSelectors(webView.url)
         guard AdBlock.enabled, !AdBlock.isAllowed(webView.url), !selectors.isEmpty else { return }
-        webView.evaluateJavaScript(Picker.hideScript(selectors), completionHandler: nil)
+        webView.evaluateJavaScript(ElementPicker.hideScript(selectors), completionHandler: nil)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
