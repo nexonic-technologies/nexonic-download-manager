@@ -6,7 +6,7 @@
 //   ../extension/rules/tracking.json        tracking-parameter removal
 //   ../extension/rules/cosmetic-<id>.json   element hiding for the extension's page script
 //   ../android/app/src/main/assets/adblock/engine.json   rules for apps that match requests themselves (Android browser)
-//   dist/webkit-<id>.json                   WebKit content-blocking rules (iOS, macOS, Safari)
+//   ../ios/AdBlock/webkit-<id>.json         WebKit content-blocking rules (iPhone browser and Safari extensions; also macOS)
 //   dist/report.json                        counts, for the release notes and checks
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,7 +22,7 @@ const { lists } = JSON.parse(readFileSync(join(here, "lists.json"), "utf8"));
 const cacheAt = process.argv.indexOf("--cache");
 const cache = cacheAt > 0 ? process.argv[cacheAt + 1] : null;
 // Share of the browser's guaranteed 30,000 static rules per list; the rest stays free for the tracking rule and growth.
-const BUDGET = { ads: 19000, privacy: 10500 };
+const BUDGET = { ads: 19000, privacy: 10500, annoyances: 6000 };
 
 async function text(list) {
   if (cache && existsSync(join(cache, `${list.id}.txt`))) return readFileSync(join(cache, `${list.id}.txt`), "utf8");
@@ -33,8 +33,8 @@ async function text(list) {
   return t;
 }
 
-const ext = join(here, "../extension/rules"), dist = join(here, "dist"), android = join(here, "../android/app/src/main/assets/adblock");
-mkdirSync(ext, { recursive: true }); mkdirSync(dist, { recursive: true }); mkdirSync(android, { recursive: true });
+const ext = join(here, "../extension/rules"), dist = join(here, "dist"), android = join(here, "../android/app/src/main/assets/adblock"), ios = join(here, "../ios/AdBlock");
+mkdirSync(ext, { recursive: true }); mkdirSync(dist, { recursive: true }); mkdirSync(android, { recursive: true }); mkdirSync(ios, { recursive: true });
 const report = { built: new Date().toISOString(), lists: {} };
 const allNetwork = [], allCosmetic = [];
 let nextId = 1;
@@ -47,7 +47,9 @@ for (const list of lists) {
   const cosmetic = toCosmetic(parsed.cosmetic);
   writeFileSync(join(ext, `${list.id}.json`), JSON.stringify(rules));
   writeFileSync(join(ext, `cosmetic-${list.id}.json`), JSON.stringify(cosmetic));
-  writeFileSync(join(dist, `webkit-${list.id}.json`), JSON.stringify(toWebkit(parsed.network, cosmetic)));
+  const webkit = toWebkit(parsed.network, cosmetic);
+  if (webkit.length > 140000) throw new Error(`${list.id}: ${webkit.length} WebKit rules, over the safe limit for one Safari list`);
+  writeFileSync(join(ios, `webkit-${list.id}.json`), JSON.stringify(webkit));
   allNetwork.push(...parsed.network); allCosmetic.push(...parsed.cosmetic);
   report.lists[list.id] = { version, network: parsed.network.length, cosmetic: parsed.cosmetic.length, unsupported: parsed.unsupported, rules: rules.length, ...stats, genericSelectors: cosmetic.generic.length, sites: Object.keys(cosmetic.sites).length };
   console.log(`${list.id} ${version}: ${stats.filters} filters → ${rules.length} rules (${stats.packed} packed), ${stats.skipped} skipped, ${parsed.unsupported} unsupported lines`);
@@ -62,3 +64,4 @@ const licences = [
 ].join("\n");
 writeFileSync(join(ext, "LICENSES.txt"), licences);
 writeFileSync(join(android, "LICENSES.txt"), licences);
+writeFileSync(join(ios, "LICENSES.txt"), licences);

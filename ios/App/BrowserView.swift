@@ -14,6 +14,9 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
     var canForward = false
     var found: [MediaChoice] = []
     var showFound = false
+    /// Is the ad blocker working on the page that's open?
+    var adsBlocked = true
+    @ObservationIgnored private var appliedBlocking: Bool?
     @ObservationIgnored var onDownload: ((DownloadInput) -> Void)?
     @ObservationIgnored var onTorrent: ((String) -> Void)?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
@@ -24,6 +27,42 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
     override init() {
         super.init()
         web = makeWebView()
+        Task { @MainActor in self.applyAdBlock(for: nil) }
+    }
+
+    // MARK: Ad blocker
+
+    /// Puts the rule lists on the web view, or takes them off for a site the user allowed. Applies from the next load.
+    @MainActor
+    func applyAdBlock(for url: URL?) {
+        let want = AdBlock.enabled && !AdBlock.isAllowed(url)
+        adsBlocked = want
+        let controller = web.configuration.userContentController
+        if !want {
+            if appliedBlocking != false { controller.removeAllContentRuleLists(); appliedBlocking = false }
+            return
+        }
+        guard appliedBlocking != true else { return }
+        Task { @MainActor in
+            let lists = await AdBlock.ruleLists()
+            guard !lists.isEmpty, AdBlock.enabled, !AdBlock.isAllowed(self.web.url ?? url) else { return }
+            controller.removeAllContentRuleLists()
+            for list in lists { controller.add(list) }
+            self.appliedBlocking = true
+        }
+    }
+
+    /// Turns the ad blocker off (or back on) for the open page's site, then reloads the page.
+    @MainActor
+    func toggleAdsHere() {
+        guard let site = AdBlock.site(of: web.url) else { return }
+        if AdBlock.isAllowed(web.url) {
+            AdBlock.allowedSites = AdBlock.allowedSites.filter { !(site == $0 || site.hasSuffix("." + $0) || $0.hasSuffix("." + site)) }
+        } else {
+            AdBlock.allowedSites.insert(site)
+        }
+        applyAdBlock(for: web.url)
+        web.reload()
     }
 
     private func makeWebView() -> WKWebView {
@@ -84,6 +123,9 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
         if s == "magnet" {
             await MainActor.run { onTorrent?(url.absoluteString) }
             return .cancel
+        }
+        if action.targetFrame?.isMainFrame == true, s == "http" || s == "https" {
+            await MainActor.run { applyAdBlock(for: url) }
         }
         if ["http", "https", "about", "blob", "data"].contains(s) { return .allow }
         return .cancel // other apps' links are not opened from here
@@ -183,6 +225,13 @@ struct BrowserView: View {
                     .onSubmit { browser.go(editing); focused = false }
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Color(.secondarySystemBackground), in: Capsule())
+                Menu {
+                    Button(browser.adsBlocked ? LocalizedStringKey("Allow Ads on This Site") : LocalizedStringKey("Block Ads on This Site")) { browser.toggleAdsHere() }
+                        .disabled(!AdBlock.enabled || browser.address.isEmpty)
+                } label: {
+                    Image(systemName: browser.adsBlocked ? "shield.lefthalf.filled" : "shield.slash")
+                        .accessibilityLabel(browser.adsBlocked ? Text("Ad blocker on") : Text("Ad blocker off"))
+                }
                 if browser.progress < 1 && browser.progress > 0 {
                     Button { browser.web.stopLoading() } label: { Image(systemName: "xmark") }
                 } else {

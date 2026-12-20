@@ -1,8 +1,7 @@
 {
   "lists": [
-    { "id": "ads", "title": "Ads", "url": "https://raw.githubusercontent.com/easylist/easylist/gh-pages/easylist.txt", "default": true,
-      "licence": "CC BY-SA 3.0 or GPLv3", "credit": "The EasyList authors (https://easylist.to/)" },
-    { "id": "privacy", "title": "Trackers", "url": "https://raw.githubusercontent.com/easylist/easylist/gh-pages/easyprivacy.txt", "default": true,
-      "licence": "CC BY-SA 3.0 or GPLv3", "credit": "The EasyList authors (https://easylist.to/)" }
+    {"id": "ads", "title": "Ads", "url": "https://raw.githubusercontent.com/easylist/easylist/gh-pages/easylist.txt", "default": true, "licence": "CC BY-SA 3.0 or GPLv3", "credit": "The EasyList authors (https://easylist.to/)"},
+    {"id": "privacy", "title": "Trackers", "url": "https://raw.githubusercontent.com/easylist/easylist/gh-pages/easyprivacy.txt", "default": true, "licence": "CC BY-SA 3.0 or GPLv3", "credit": "The EasyList authors (https://easylist.to/)"},
+    {"id": "annoyances", "title": "Cookie banners and annoyances", "url": "https://raw.githubusercontent.com/easylist/easylist/gh-pages/fanboy-annoyance.txt", "default": true, "licence": "CC BY-SA 3.0 or GPLv3", "credit": "The EasyList authors (https://easylist.to/)"}
   ]
 }

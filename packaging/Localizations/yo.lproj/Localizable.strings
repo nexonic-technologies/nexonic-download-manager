@@ -381,3 +381,14 @@
 "Check this feed" = "Ṣayẹwo àkóónú yìí";
 "The feed address must start with http:// or https://" = "Àdírẹ̀sì ààyè-iṣẹ́ tó yẹ ki o bẹrẹ láti http:// tàbí https://";
 "The rule's regular expression is not valid." = "Àwọn ìṣàfihàn àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò kò tọ́.";
+"Allow Ads on This Site" = "Allow Ads on This Site";
+"Block Ads on This Site" = "Block Ads on This Site";
+"Ad blocker on" = "Ad blocker on";
+"Ad blocker off" = "Ad blocker off";
+"Block Ads and Trackers" = "Block Ads and Trackers";
+"Safari: Nexonic Ad Block" = "Safari: Nexonic Ad Block";
+"Safari: Nexonic Privacy" = "Safari: Nexonic Privacy";
+"Safari: Nexonic Annoyances" = "Safari: Nexonic Annoyances";
+"On" = "On";
+"Ad Blocker" = "Ad Blocker";
+"Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances." = "Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.";

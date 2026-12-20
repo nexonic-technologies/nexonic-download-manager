@@ -381,3 +381,14 @@
 "Check this feed" = "檢查此訂閱";
 "The feed address must start with http:// or https://" = "訂閱位址必須以 http:// 或 https:// 開頭";
 "The rule's regular expression is not valid." = "規則的正規表示式無效。";
+"Allow Ads on This Site" = "Allow Ads on This Site";
+"Block Ads on This Site" = "Block Ads on This Site";
+"Ad blocker on" = "Ad blocker on";
+"Ad blocker off" = "Ad blocker off";
+"Block Ads and Trackers" = "Block Ads and Trackers";
+"Safari: Nexonic Ad Block" = "Safari: Nexonic Ad Block";
+"Safari: Nexonic Privacy" = "Safari: Nexonic Privacy";
+"Safari: Nexonic Annoyances" = "Safari: Nexonic Annoyances";
+"On" = "On";
+"Ad Blocker" = "Ad Blocker";
+"Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances." = "Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.";

@@ -33,3 +33,7 @@ test("engine file: host sets and kept patterns", () => {
   assert.equal(e.patterns.length, 2);
   assert.deepEqual(e.patterns.find((p) => p.a), { p: "||ads.test/ok^", a: 1 });
 });
+
+test("WebKit patterns never contain alternation", () => {
+  assert.equal(urlRegex("/addyn|*;adtech;"), null);
+});
