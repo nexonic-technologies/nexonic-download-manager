@@ -14,7 +14,7 @@ export function urlRegex(pattern) {
   else if (p.startsWith("|")) { prefix = "^"; p = p.slice(1); }
   if (p.endsWith("|")) { suffix = "$"; p = p.slice(0, -1); }
   if (!p || p === "*") return null;
-  if (!/^[\x20-\x7e]+$/.test(p)) return null;
+  if (!/^[\x20-\x7e]+$/.test(p) || p.includes("|")) return null; // WebKit has no alternation; a literal "|" mid-pattern is rare
   const body = p.split("*").map((part) => esc(part).replace(/\^/g, "[^a-zA-Z0-9_.%-]")).join(".*");
   return prefix + body + suffix;
 }

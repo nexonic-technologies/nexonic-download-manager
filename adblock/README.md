@@ -8,7 +8,7 @@ Turns community filter lists into rule files for every platform NDM runs on. Our
 | `extension/rules/tracking.json` | browser extension, removes tracking tags (utm_*, fbclid, gclid…) from page addresses |
 | `extension/rules/cosmetic-<id>.json` | browser extension, hiding leftover ad boxes (`adblock-page.js`) |
 | `android/app/src/main/assets/adblock/engine.json` | Android in-app browser (host sets plus patterns for the app's own matcher) |
-| `dist/webkit-<id>.json` | iOS and macOS web views and the Safari content blocker |
+| `ios/AdBlock/webkit-<id>.json` | iPhone browser and the Safari content blockers (Nexonic Ad Block, Nexonic Privacy) |
 | `dist/report.json` | counts for release notes and checks |
 
 ```bash

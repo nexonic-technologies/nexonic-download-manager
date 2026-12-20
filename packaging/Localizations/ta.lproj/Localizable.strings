@@ -381,3 +381,13 @@
 "Check this feed" = "இந்த உள்ளீட்டை சரிபார்";
 "The feed address must start with http:// or https://" = "உள்ளீட்டு முகவரி http: // அல்லது https: // உடன் துவங்க வேண்டும்";
 "The rule's regular expression is not valid." = "விதிமுறையின் வழக்கமான தொடர் செல்லாது.";
+"Allow Ads on This Site" = "Allow Ads on This Site";
+"Block Ads on This Site" = "Block Ads on This Site";
+"Ad blocker on" = "Ad blocker on";
+"Ad blocker off" = "Ad blocker off";
+"Block Ads and Trackers" = "Block Ads and Trackers";
+"Safari: Nexonic Ad Block" = "Safari: Nexonic Ad Block";
+"Safari: Nexonic Privacy" = "Safari: Nexonic Privacy";
+"On" = "On";
+"Ad Blocker" = "Ad Blocker";
+"Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy." = "Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy.";

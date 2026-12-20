@@ -43,6 +43,9 @@ targets:
     dependencies:
       - target: NexonicKit
       - target: NexonicShare
+      # Safari content blockers; the in-app browser uses the same rule files from inside them.
+      - target: NexonicAdBlock
+      - target: NexonicPrivacy
       - framework: ../mac/Native/CNexonicTorrent.xcframework
         embed: false
       - sdk: Security.framework
@@ -80,11 +83,55 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexonic.downloadmanager.share
         INFOPLIST_FILE: ShareExtension/Info.plist
         PRODUCT_NAME: NexonicShare
+  NexonicAdBlock:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ContentBlocker/ContentBlockerRequestHandler.swift
+      # Built by adblock/build.mjs from the filter lists (see ../adblock).
+      - path: AdBlock/webkit-ads.json
+        buildPhase: resources
+      - path: AdBlock/LICENSES.txt
+        buildPhase: resources
+    entitlements:
+      path: ContentBlocker/ContentBlocker.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.nexonic.downloadmanager
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexonic.downloadmanager.adblock
+        INFOPLIST_FILE: ContentBlocker/Info-AdBlock.plist
+        PRODUCT_NAME: NexonicAdBlock
+  NexonicPrivacy:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ContentBlocker/ContentBlockerRequestHandler.swift
+      - path: AdBlock/webkit-privacy.json
+        buildPhase: resources
+      - path: AdBlock/LICENSES.txt
+        buildPhase: resources
+    entitlements:
+      path: ContentBlocker/ContentBlocker.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.nexonic.downloadmanager
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexonic.downloadmanager.privacy
+        INFOPLIST_FILE: ContentBlocker/Info-Privacy.plist
+        PRODUCT_NAME: NexonicPrivacy
   NexonicKitTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: Tests
+      # The ad-block rule files, so a test can compile them with WebKit.
+      - path: AdBlock/webkit-ads.json
+        buildPhase: resources
+      - path: AdBlock/webkit-privacy.json
+        buildPhase: resources
     dependencies:
       - target: NexonicKit
     settings:

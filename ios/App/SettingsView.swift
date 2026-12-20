@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "system"
     @State private var capMB = SharedSettings.dataCapMB
     @State private var capHours = SharedSettings.dataCapHours
+    @State private var adblock = AdBlock.enabled
+    @State private var safari: [Bool] = []
 
     var body: some View {
         NavigationStack {
@@ -60,6 +62,19 @@ struct SettingsView: View {
                 } header: { Text("Crash Reports") } footer: {
                     Text("When the app stops because of an error, a report is saved on this device. It is never sent anywhere.")
                 }
+
+                Section {
+                    Toggle("Block Ads and Trackers", isOn: $adblock).onChange(of: adblock) { _, v in
+                        AdBlock.enabled = v
+                        browser.applyAdBlock(for: browser.web.url)
+                        browser.web.reload()
+                    }
+                    LabeledContent("Safari: Nexonic Ad Block", value: safari.count > 0 && safari[0] ? String(localized: "On") : String(localized: "Off"))
+                    LabeledContent("Safari: Nexonic Privacy", value: safari.count > 1 && safari[1] ? String(localized: "On") : String(localized: "Off"))
+                } header: { Text("Ad Blocker") } footer: {
+                    Text("Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy.")
+                }
+                .task { safari = await AdBlock.safariState() }
 
                 Section {
                     Button("Clear Browser Cookies, Cache and History") {
