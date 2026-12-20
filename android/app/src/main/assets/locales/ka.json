@@ -71,7 +71,7 @@
     "Folders by type": "საქაღალდეები ტიპითა და სახელით",
     "Forward": "წინ",
     "Found on this page": "ამ გვერდზე მოიძებნა",
-    "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.": "თავისუფალი და ღია კოდის პროგრამა, ავტორი: შაჰრუკ ქალიდი. მისი კოდი არის MIT ან Apache- 2. 0; პროგრამა მთლიანად არის GPL- 3. 0 ვიდეოს ძრავის გამო.",
+    "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.": "Free and open source by Nexonic Technologies. Its own code is MIT or Apache-2.0; the app as a whole is GPL-3.0 because of the video engine.",
     "General": "& ზოგადი",
     "Hide login": "შესვლის შეცვლა",
     "Home page": "სათაო გვერდი",
@@ -351,6 +351,23 @@
     "no videos were shown to a visitor who is not signed in (the profile may be private or not exist).": "no videos were shown to a visitor who is not signed in (the profile may be private or not exist).",
     "visitors who are not signed in see only the latest posts; Nexonic took the videos among them.": "visitors who are not signed in see only the latest posts; Nexonic took the videos among them.",
     "Pop-up for shared links": "Pop-up for shared links",
-    "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.": "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app."
+    "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.": "Sharing a link to Nexonic opens the download window over the app you are in, instead of the whole app.",
+    "Block ads and trackers": "Block ads and trackers",
+    "Pages in the browser load without ads, cookie banners, pop-ups or tracking. Turn it off for one site from the bookmarks menu.": "Pages in the browser load without ads, cookie banners, pop-ups or tracking. Turn it off for one site from the bookmarks menu.",
+    "Ad blocker": "Ad blocker",
+    "Ads and trackers stopped on this page: ": "Ads and trackers stopped on this page: ",
+    "Off for this site": "Off for this site",
+    "Allow ads on this site": "Allow ads on this site",
+    "Block ads on this site": "Block ads on this site",
+    "Block dangerous sites and downloads": "Block dangerous sites and downloads",
+    "Sites known to spread malware don't open, and downloads from them don't start.": "Sites known to spread malware don't open, and downloads from them don't start.",
+    "Dangerous site blocked": "Dangerous site blocked",
+    "This site is known to spread malware, so Nexonic didn't open it.": "This site is known to spread malware, so Nexonic didn't open it.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware",
+    "Tap the part of the page you want to hide": "Tap the part of the page you want to hide",
+    "Hide": "Hide",
+    "Hidden by you on this site: ": "Hidden by you on this site: ",
+    "Show them again": "Show them again",
+    "Hide an element": "Hide an element"
   }
 }

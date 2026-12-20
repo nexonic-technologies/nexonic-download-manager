@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profile Batch (profile, channel or playlist)…",
     "{0} found so far…": "{0} te jwenn konsa lontan…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} te jwenn · {1} te ajoute · {2} deja telechaje · {3} pa enkli nan filtre · {4} pa disponib",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Koupe yon lyen nan yon pwofil, chanèl, lis jwe, galri oswa paj sou nenpòt sit ki sipòte motè videyo a. Nexonic jwenn chak videyo ki louvri pou tout moun (pa gen login nesesè), pa pran sa yo ou deja gen epi telechaje rès la nan tèt yo."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Koupe yon lyen nan yon pwofil, chanèl, lis jwe, galri oswa paj sou nenpòt sit ki sipòte motè videyo a. Nexonic jwenn chak videyo ki louvri pou tout moun (pa gen login nesesè), pa pran sa yo ou deja gen epi telechaje rès la nan tèt yo.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

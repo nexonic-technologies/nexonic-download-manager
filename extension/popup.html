@@ -9,6 +9,7 @@
   h1 { font-size: 14px; margin: 0 0 6px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
   .row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; gap: 8px; }
+  .row.warn { color: var(--bad); font-weight: 600; }
   select { padding: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; }
   input[type=text], input[type=number] { width: 100%; box-sizing: border-box; padding: 5px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; }
   button:disabled { opacity: .5; cursor: default; }
@@ -30,7 +31,9 @@
   <div class="row"><span id="paused" class="muted" hidden></span><button class="plain" id="pause">Pause for 30 minutes</button></div>
   <div id="access" class="row" hidden><span class="muted">Allow the add-on on all sites to catch downloads.</span><button id="grant">Allow</button></div>
   <div class="row"><input type="text" id="link" placeholder="Paste a link"><button id="send">Add</button></div>
+  <div class="row warn" id="dangerRow" hidden><span id="dangerText"></span><button class="plain" id="dangerOk">OK</button></div>
   <div class="row" id="adblockRow"><span id="adblockCount" class="muted">Ad blocker</span><button class="plain" id="adblockSite" hidden>Allow ads on this site</button></div>
+  <div class="row" id="pickRow" hidden><span id="hiddenCount" class="muted"></span><span><button class="plain" id="unhide" hidden>Show them again</button><button class="plain" id="pick">Hide an element</button></span></div>
 
   <div id="siteBox" hidden>
     <h2>This page's video</h2>
@@ -62,6 +65,8 @@
     <div class="row"><label for="enabled">Send browser downloads to the app</label><input type="checkbox" id="enabled"></div>
     <div class="row"><label for="adblock">Block ads and trackers</label><input type="checkbox" id="adblock"></div>
     <div class="row"><label for="adblockTracking">Remove tracking tags from links</label><input type="checkbox" id="adblockTracking"></div>
+    <div class="row"><label for="adblockAnnoyances">Hide cookie banners and pop-ups</label><input type="checkbox" id="adblockAnnoyances"></div>
+    <div class="row"><label for="adblockMalware">Block dangerous sites and downloads</label><input type="checkbox" id="adblockMalware"></div>
     <div class="row"><label for="video">Show “Download this video” on players</label><input type="checkbox" id="video"></div>
     <div class="row"><label for="vbCorner">Button corner</label><select id="vbCorner">
       <option value="top-right">Top right</option><option value="top-left">Top left</option>

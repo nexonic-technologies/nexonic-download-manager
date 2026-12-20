@@ -21,6 +21,9 @@ import com.nexonic.downloadmanager.core.Links
 import com.nexonic.downloadmanager.core.Media
 import com.nexonic.downloadmanager.data.Downloads
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.ByteArrayInputStream
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import java.net.URLEncoder
 
@@ -115,6 +118,13 @@ class Browser(
     private var lastPageKey = ""
     @Volatile private var destroyed = false
     private var clearHistoryOnBlank = false
+    /** Ads and trackers stopped on the current page. */
+    val blocked = MutableStateFlow(0)
+    private val blockedCount = AtomicInteger()
+    @Volatile private var blockPage = ""
+    private val worker = Executors.newSingleThreadExecutor()
+
+    init { AdBlock.load(context) }
 
     @SuppressLint("SetJavaScriptEnabled")
     val view: WebView = WebView(context).apply {
@@ -153,6 +163,9 @@ class Browser(
 
             override fun onPageStarted(view: WebView, u: String, favicon: Bitmap?) {
                 navGen++
+                blockPage = u
+                blockedCount.set(0)
+                blocked.value = 0
                 val blank = u.equals("about:blank", ignoreCase = true)
                 lastPageKey = if (blank) "" else BrowserRules.pageKey(u)
                 this@Browser.url.value = if (blank) "" else u
@@ -169,8 +182,10 @@ class Browser(
                 this@Browser.url.value = if (blank) "" else u
                 this@Browser.title.value = if (blank) "" else view.title.orEmpty()
                 updateNav()
-                if (!blank) scan(navGen)
+                if (!blank) { scan(navGen); hideAds(view, u) }
             }
+
+            override fun onPageCommitVisible(view: WebView, u: String) { hideAds(view, u) }
 
             override fun doUpdateVisitedHistory(view: WebView, u: String, isReload: Boolean) {
                 val blank = u.equals("about:blank", ignoreCase = true)
@@ -186,9 +201,22 @@ class Browser(
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                // Only looks at addresses; nothing is changed or blocked.
                 val u = request.url.toString()
                 val g = navGen
+                if (request.isForMainFrame) {
+                    blockPage = u
+                    // A site known to spread malware: a warning page instead of the site.
+                    if (Downloads.settings.adblockMalware && u.startsWith("http") && AdBlock.isDangerous(u)) {
+                        val html = AdBlock.dangerPage(AdBlocker.hostOf(u) ?: u, com.nexonic.downloadmanager.core.tr("Dangerous site blocked"),
+                            com.nexonic.downloadmanager.core.tr("This site is known to spread malware, so Nexonic didn't open it."))
+                        return WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(html.toByteArray()))
+                    }
+                }
+                else if (shouldBlock(u, request)) {
+                    val n = blockedCount.incrementAndGet()
+                    main.post { if (!destroyed && g == navGen) blocked.value = n }
+                    return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                }
                 if (BrowserRules.shouldCollectRequest(u, request.isForMainFrame)) {
                     main.post { if (!destroyed && g == navGen) addFound(Found(u, FileNames.fromUrl(u), kindOf(u))) }
                 }
@@ -359,6 +387,101 @@ class Browser(
         main.removeCallbacksAndMessages(null)
         view.stopLoading()
         view.destroy()
+        worker.shutdownNow()
+    }
+
+    /** Built-in ad blocker: stops ad and tracker requests made by the page (never the page itself). */
+    private fun shouldBlock(u: String, request: WebResourceRequest): Boolean {
+        if (!Downloads.settings.adblock || !u.startsWith("http")) return false
+        val page = blockPage
+        if (!page.startsWith("http") || adsAllowedOn(page)) return false
+        if (Downloads.settings.adblockMalware && AdBlock.isDangerous(u)) return true
+        val type = AdBlocker.typeOf(u, false, request.requestHeaders["Accept"] ?: request.requestHeaders["accept"])
+        return AdBlock.check(u, page, type, waitMs = 1500) == AdBlocker.Verdict.BLOCK
+    }
+
+    /** Hides the empty boxes ads leave behind. */
+    private fun hideAds(view: WebView, u: String) {
+        if (!Downloads.settings.adblock || !u.startsWith("http") || adsAllowedOn(u)) return
+        AdBlock.get() ?: return
+        val g = navGen
+        runCatching {
+            worker.execute {
+                val selectors = AdBlock.hidingSelectors(u) + hiddenByUser(u)
+                if (selectors.isEmpty()) return@execute
+                val js = AdBlock.hideScript(selectors)
+                main.post { if (!destroyed && g == navGen) view.evaluateJavascript(js, null) }
+            }
+        }
+    }
+
+    private fun adsAllowedOn(pageUrl: String): Boolean {
+        val host = AdBlocker.hostOf(pageUrl) ?: return false
+        val allowed = Downloads.settings.adblockAllowed
+        return allowed.isNotEmpty() && AdBlocker.parents(host).any { it in allowed }
+    }
+
+    // ---- Element picker: hide any part of a page for good, on that site only ----
+
+    private fun hiddenByUser(pageUrl: String): List<String> {
+        val host = AdBlocker.hostOf(pageUrl) ?: return emptyList()
+        val all = Downloads.settings.adblockHidden
+        return AdBlocker.parents(host).flatMap { all[it].orEmpty() }
+    }
+
+    /** How many parts the user hid on the open page's site. */
+    fun hiddenHere(): Int = hiddenByUser(url.value).size
+
+    /** Shows the hidden parts of the open page's site again. */
+    fun unhideHere() {
+        val host = AdBlocker.hostOf(url.value) ?: return
+        val s = Downloads.settings
+        s.adblockHidden = s.adblockHidden.filterKeys { it != host && it != AdBlocker.site(host) }
+        reload()
+    }
+
+    /** Starts the picker on the page: tap a part, make it bigger or smaller, Hide. The choice is read back from the page. */
+    fun startPicker() {
+        if (destroyed || !url.value.startsWith("http")) return
+        val g = navGen
+        val strings = org.json.JSONObject(mapOf(
+            "msg" to com.nexonic.downloadmanager.core.tr("Tap the part of the page you want to hide"),
+            "hide" to com.nexonic.downloadmanager.core.tr("Hide"), "cancel" to com.nexonic.downloadmanager.core.tr("Cancel"),
+        )).toString()
+        view.evaluateJavascript(Picker.script(strings), null)
+        fun poll(tries: Int) {
+            if (destroyed || g != navGen || tries > 1500) return
+            view.evaluateJavascript("(function(){var p=window.__nexonicPicked;if(p!==undefined){window.__nexonicPicked=undefined;return p}return window.__nexonicPicker?'…':'×'})()") { r ->
+                val v = runCatching { org.json.JSONTokener(r).nextValue() as? String }.getOrNull()
+                when {
+                    v == null || v == "×" -> Unit
+                    v == "…" -> main.postDelayed({ poll(tries + 1) }, 400)
+                    else -> savePicked(v)
+                }
+            }
+        }
+        main.postDelayed({ poll(0) }, 400)
+    }
+
+    private fun savePicked(selector: String) {
+        if (selector.isEmpty() || selector.length > 400 || selector.any { it in "{}<>@" }) return
+        val host = AdBlocker.hostOf(url.value) ?: return
+        val s = Downloads.settings
+        val all = s.adblockHidden.toMutableMap()
+        all[host] = ((all[host] ?: emptyList()) + selector).distinct().takeLast(200)
+        s.adblockHidden = all
+    }
+
+    /** Is the ad blocker on for the page that's open now? */
+    fun adsBlockedHere(): Boolean = Downloads.settings.adblock && url.value.startsWith("http") && !adsAllowedOn(url.value)
+
+    /** Turns the ad blocker off (or back on) for the open page's site, then reloads it. */
+    fun setAdsAllowedHere(allow: Boolean) {
+        val host = AdBlocker.hostOf(url.value) ?: return
+        val site = AdBlocker.site(host)
+        val s = Downloads.settings
+        s.adblockAllowed = if (allow) s.adblockAllowed + site else s.adblockAllowed.filterNot { AdBlocker.parents(host).contains(it) }.toSet()
+        reload()
     }
 
     fun applyPrivacy() {

@@ -1,7 +1,15 @@
 // Built-in ad blocker. Network blocking uses the browser's rule sets in rules/ (built by adblock/build.mjs);
 // element hiding is answered here for the page script adblock-page.js. On by default, with every list switched on.
-export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true }, adblockTracking: true, adblockAllowed: [] };
-const LISTS = ["ads", "privacy"];
+export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true, annoyances: true, antiadblock: true }, adblockTracking: true, adblockAllowed: [], adblockMalware: true };
+const LISTS = ["ads", "privacy", "annoyances", "antiadblock"];
+// Lists for one language's sites, switched on when the browser uses that language (built by adblock/build.mjs).
+export const REGIONS = { "region-de": ["de"], "region-fr": ["fr"], "region-nl": ["nl"], "region-it": ["it"], "region-es": ["es"], "region-pt": ["pt"], "region-zh": ["zh"], "region-ru": ["ru", "uk", "be", "kk"] };
+
+/** The regional lists for the languages the browser uses. */
+export function regionLists() {
+  const langs = new Set([chrome.i18n.getUILanguage(), ...(navigator.languages || [])].map((l) => String(l).toLowerCase().split(/[-_]/)[0]));
+  return Object.entries(REGIONS).filter(([, codes]) => codes.some((c) => langs.has(c))).map(([id]) => id);
+}
 const ALLOW_BASE = 900000; // dynamic rule ids for "allow ads on this site"
 
 const hostOk = (h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h);
@@ -15,8 +23,11 @@ async function prefs() {
 /** Applies the switches: which rule sets run, and one "allow everything" rule per allowed site. */
 export async function applyAdblock() {
   const p = await prefs();
-  const on = p.adblock ? [...LISTS.filter((id) => p.adblockLists[id]), ...(p.adblockTracking ? ["tracking"] : [])] : [];
-  const all = [...LISTS, "tracking"];
+  const on = [
+    ...(p.adblock ? [...LISTS.filter((id) => p.adblockLists[id]), ...regionLists(), ...(p.adblockTracking ? ["tracking"] : [])] : []),
+    ...(p.adblockMalware ? ["malware"] : []), // dangerous sites: protection of its own, on even with ads allowed
+  ];
+  const all = [...LISTS, ...Object.keys(REGIONS), "tracking", "malware"];
   await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: on, disableRulesetIds: all.filter((id) => !on.includes(id)) });
   const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= ALLOW_BASE).map((r) => r.id);
   const sites = (p.adblockAllowed || []).filter(hostOk).slice(0, 4000);
@@ -30,12 +41,42 @@ let cosmetic = null;
 async function hideData() {
   if (!cosmetic) {
     cosmetic = {};
-    for (const id of LISTS) cosmetic[id] = await (await fetch(chrome.runtime.getURL(`rules/cosmetic-${id}.json`))).json();
+    for (const id of [...LISTS, ...regionLists()]) cosmetic[id] = await (await fetch(chrome.runtime.getURL(`rules/cosmetic-${id}.json`))).json();
   }
   return cosmetic;
 }
 
-/** Selectors to hide on one page: every list's generic and site selectors, minus that site's exceptions. */
+// ---- Elements the person hid with the picker: kept on this device, per site, and only ever applied to that site ----
+const HIDDEN_KEY = "adblockHidden", MAX_PER_SITE = 200, MAX_SITES = 2000;
+const selectorOk = (s) => typeof s === "string" && s.length > 0 && s.length <= 400 && !/[{}<>]|\/\*|@/.test(s);
+
+/** The selectors hidden by hand on a site (and its parent domains). */
+export async function userHides(host) {
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
+  return names.flatMap((n) => all[n] || []);
+}
+
+export async function addUserHide(host, selector) {
+  if (!hostOk(host) || !selectorOk(selector)) return false;
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  const list = all[host] || [];
+  if (!list.includes(selector)) list.push(selector);
+  all[host] = list.slice(-MAX_PER_SITE);
+  const sites = Object.keys(all);
+  if (sites.length > MAX_SITES) for (const old of sites.slice(0, sites.length - MAX_SITES)) delete all[old];
+  await chrome.storage.local.set({ [HIDDEN_KEY]: all });
+  return true;
+}
+
+export async function clearUserHides(host) {
+  const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
+  delete all[host];
+  await chrome.storage.local.set({ [HIDDEN_KEY]: all });
+}
+
+/** Selectors to hide on one page: every list's generic and site selectors, minus that site's exceptions, plus the
+ * elements the person hid by hand on this site. */
 export async function selectorsForPage(url) {
   const p = await prefs();
   const host = siteOf(url);
@@ -43,13 +84,14 @@ export async function selectorsForPage(url) {
   const data = await hideData();
   const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
   const out = new Set();
-  for (const id of LISTS) {
-    if (!p.adblockLists[id]) continue;
+  for (const id of [...LISTS, ...regionLists()]) {
+    if (LISTS.includes(id) && !p.adblockLists[id]) continue;
     const d = data[id];
     for (const s of d.generic) out.add(s);
     for (const n of names) for (const s of d.sites[n] || []) out.add(s);
     for (const n of [...names, "*"]) for (const s of d.exceptions[n] || []) out.delete(s);
   }
+  for (const s of await userHides(host)) out.add(s);
   return [...out];
 }
 
@@ -64,4 +106,33 @@ export async function setSiteAllowed(site, allowed) {
   const list = new Set(p.adblockAllowed);
   if (allowed) list.add(site); else list.delete(site);
   await chrome.storage.sync.set({ adblockAllowed: [...list].sort() });
+}
+
+// ---- Dangerous sites: a download from one never starts ----
+let dangerous = null;
+async function dangerousHosts() {
+  if (!dangerous) dangerous = new Set(await (await fetch(chrome.runtime.getURL("rules/malware-hosts.json"))).json());
+  return dangerous;
+}
+
+/** Whether the address is on a site known to spread malware (the site or any of its parent domains). */
+export async function isDangerous(url) {
+  let p;
+  try { p = await prefs(); } catch (_) { return false; }
+  if (!p.adblockMalware) return false;
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase(); } catch (_) { return false; }
+  let set;
+  try { set = await dangerousHosts(); } catch (_) { return false; } // no list: never stop a download by mistake
+  const parts = host.split(".");
+  return parts.some((_, i) => set.has(parts.slice(i).join(".")));
+}
+
+/** Remembers the last download stopped for the popup, and shows "!" on the toolbar button. */
+export async function noteDangerous(url) {
+  let host = "";
+  try { host = new URL(url).hostname; } catch (_) { /* keep empty */ }
+  await chrome.storage.local.set({ adblockDanger: { host, at: Date.now() } });
+  await chrome.action.setBadgeText({ text: "!" }).catch(() => {});
+  await chrome.action.setBadgeBackgroundColor({ color: "#cf222e" }).catch(() => {});
 }

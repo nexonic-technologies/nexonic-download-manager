@@ -31,10 +31,10 @@ computer.
 |---|---|
 | `downloads` | to hand a download the user starts to the app instead of the browser (the browser keeps it if the app can't be reached) |
 | `nativeMessaging` | to talk to the app on the same computer |
-| `contextMenus` | "Download with Nexonic" in the right-click menu |
-| `storage` | the extension's own settings (language, sites to skip) |
+| `contextMenus` | "Download with Nexonic" and "Hide an element on this page" in the right-click menu |
+| `storage` | the extension's own settings (language, sites to skip, sites where ads are allowed, page parts the user hid) |
 | `cookies` | the cookies of the download's own site, so downloads that need a login work in the app; for "Download all" on a profile, the site's cookies so the app can list the profile as you see it |
-| `scripting` | to collect the links of the current page (or of the selected text) when the user asks to download them all |
+| `scripting` | to collect the links of the current page (or of the selected text) when the user asks to download them all, and to start the element picker when the user asks to hide part of a page |
 | `webRequest` | to notice video streams the page plays, for "Download this video" |
 | `tabs` | the current page's address and title for the context menu and the popup |
 | `declarativeNetRequest` | the built-in ad blocker: the browser blocks ads, trackers and tracking tags in links using the rule lists shipped inside the extension; nothing is sent anywhere |

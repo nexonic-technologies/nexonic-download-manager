@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -83,6 +84,7 @@ fun BrowserScreen(browser: Browser, ui: UiState) {
     val canForward by browser.canForward.collectAsState()
     val found by browser.found.collectAsState()
     val title by browser.title.collectAsState()
+    val blocked by browser.blocked.collectAsState()
     val context = LocalContext.current
     val store = remember { BookmarkStore(context) }
     var bookmarks by remember { mutableStateOf(store.load()) }
@@ -179,6 +181,41 @@ fun BrowserScreen(browser: Browser, ui: UiState) {
                     Icon(Icons.Outlined.Home, null)
                     Spacer(Modifier.width(12.dp))
                     Text(tr("Home page"), fontWeight = FontWeight.Medium)
+                }
+                if (com.nexonic.downloadmanager.core.Links.isWebLink(url) && Downloads.settings.adblock) {
+                    val on = remember(url) { mutableStateOf(browser.adsBlockedHere()) }
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.Shield, null)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Ad blocker"), fontWeight = FontWeight.Medium)
+                            Text(
+                                if (on.value) tr("Ads and trackers stopped on this page: ") + blocked else tr("Off for this site"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = { browser.setAdsAllowedHere(on.value); on.value = !on.value; showBookmarks = false }) {
+                            Text(if (on.value) tr("Allow ads on this site") else tr("Block ads on this site"))
+                        }
+                    }
+                    // Element picker: hide any part of this page for good, on this site.
+                    if (on.value) {
+                        val hidden = remember(url) { browser.hiddenHere() }
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 56.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (hidden > 0) tr("Hidden by you on this site: ") + hidden else "",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                            )
+                            if (hidden > 0) TextButton(onClick = { browser.unhideHere(); showBookmarks = false }) { Text(tr("Show them again")) }
+                            TextButton(onClick = { showBookmarks = false; browser.startPicker() }) { Text(tr("Hide an element")) }
+                        }
+                    }
                 }
                 if (bookmarks.isEmpty()) Text(
                     tr("No bookmarks yet. Open a page and choose Add this page."),

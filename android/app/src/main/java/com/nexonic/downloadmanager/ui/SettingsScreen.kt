@@ -72,6 +72,8 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
     var pickTime by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     var block3p by remember { mutableStateOf(s.blockThirdPartyCookies) }
+    var adblock by remember { mutableStateOf(s.adblock) }
+    var adblockMalware by remember { mutableStateOf(s.adblockMalware) }
     var home by remember { mutableStateOf(s.homePage) }
     var engine by remember { mutableStateOf(s.searchEngine) }
     var pickEngine by remember { mutableStateOf(false) }
@@ -400,6 +402,12 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
             }
 
             Section("Browser and privacy")
+            Toggle("Block ads and trackers", "Pages in the browser load without ads, cookie banners, pop-ups or tracking. Turn it off for one site from the bookmarks menu.", adblock) {
+                adblock = it; s.adblock = it; browser.reload()
+            }
+            Toggle("Block dangerous sites and downloads", "Sites known to spread malware don't open, and downloads from them don't start.", adblockMalware) {
+                adblockMalware = it; s.adblockMalware = it
+            }
             Toggle("Block third-party cookies", "Sites can't track you across other sites.", block3p) {
                 block3p = it; s.blockThirdPartyCookies = it; browser.applyPrivacy()
             }

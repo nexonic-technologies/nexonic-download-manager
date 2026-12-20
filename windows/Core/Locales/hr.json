@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Serija profila (profil, kanal ili popis za reprodukciju)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} pronađeno · {1} dodano · {2} već preuzeto · {3} filtri su izostavili · {4} nije dostupno",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Zalijepite jednu poveznicu na profil, kanal, popis za reprodukciju, galeriju ili stranicu na bilo kojoj web stranici koju podržava video motor.Nexonic pronalazi svaki videozapis koji je otvoren za sve (nije potrebna prijava), preskače one koje već imate i preuzima ostatak u vlastitom redu."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Zalijepite jednu poveznicu na profil, kanal, popis za reprodukciju, galeriju ili stranicu na bilo kojoj web stranici koju podržava video motor.Nexonic pronalazi svaki videozapis koji je otvoren za sve (nije potrebna prijava), preskače one koje već imate i preuzima ostatak u vlastitom redu.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

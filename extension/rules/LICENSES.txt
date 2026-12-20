@@ -1,4 +1,15 @@
 Ad-blocking rules in this folder are built from these filter lists:
-- Ads: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3. Source: https://raw.githubusercontent.com/easylist/easylist/gh-pages/easylist.txt
-- Trackers: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3. Source: https://raw.githubusercontent.com/easylist/easylist/gh-pages/easyprivacy.txt
-The rule files keep the licence of the lists they are made from (CC BY-SA 3.0).
+- Ads: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Trackers: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Cookie banners and annoyances: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Ad-blocker walls: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Dangerous sites: URLhaus by abuse.ch (https://urlhaus.abuse.ch/), list by curben (https://gitlab.com/malware-filter/urlhaus-filter). Licence: CC0 1.0.
+- German sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- French sites: Liste FR authors (https://github.com/easylist/listefr). Licence: CC BY-SA 3.0.
+- Dutch sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Italian sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Spanish sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Portuguese sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Chinese sites: The EasyList authors (https://easylist.to/). Licence: CC BY-SA 3.0 or GPLv3.
+- Russian and Ukrainian sites: RU AdList authors (https://github.com/easylist/ruadlist). Licence: CC BY 3.0.
+The rule files keep the licence of the lists they are made from.

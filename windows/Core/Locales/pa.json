@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profile Batch (profile, channel or playlist)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} ਲੱਭਿਆ · {1} ਸ਼ਾਮਲ · {2} ਪਹਿਲਾਂ ਹੀ ਡਾਊਨਲੋਡ ਕੀਤਾ ਗਿਆ · {3} ਫਿਲਟਰਾਂ ਵਲੋਂ ਛੱਡਿਆ ਗਿਆ · {4} ਪਹੁੰਚਯੋਗ ਨਹੀਂ",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "ਕਿਸੇ ਵੀ ਸਾਇਟ ਉੱਤੇ ਇੱਕ ਪਰੋਫਾਇਲ, ਚੈਨਲ, ਪਲੇਅਲਿਸਟ, ਗੈਲਰੀ ਜਾਂ ਪੇਜ਼ ਲਈ ਇੱਕ ਲਿੰਕ ਚਿਪਕਾਓ, ਜੋ ਕਿ ਵਿਡੀਓ ਇੰਜਣ ਸਹਿਯੋਗੀ ਹੈ। Nexonic ਹਰੇਕ ਵਿਡੀਓ ਲੱਭਦਾ ਹੈ, ਜੋ ਕਿ ਹਰੇਕ ਲਈ ਖੁੱਲ੍ਹਾ ਹੈ (ਕੋਈ ਲਾਗਇਨ ਲੋੜੀਦਾ ਨਹੀਂ ਹੈ), ਉਹਨਾਂ ਨੂੰ ਛੱਡਦਾ ਹੈ, ਜੋ ਕਿ ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਕੋਲ ਹਨ ਅਤੇ ਬਾਕੀ ਨੂੰ ਆਪਣੀ ਕਤਾਰ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ।"
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "ਕਿਸੇ ਵੀ ਸਾਇਟ ਉੱਤੇ ਇੱਕ ਪਰੋਫਾਇਲ, ਚੈਨਲ, ਪਲੇਅਲਿਸਟ, ਗੈਲਰੀ ਜਾਂ ਪੇਜ਼ ਲਈ ਇੱਕ ਲਿੰਕ ਚਿਪਕਾਓ, ਜੋ ਕਿ ਵਿਡੀਓ ਇੰਜਣ ਸਹਿਯੋਗੀ ਹੈ। Nexonic ਹਰੇਕ ਵਿਡੀਓ ਲੱਭਦਾ ਹੈ, ਜੋ ਕਿ ਹਰੇਕ ਲਈ ਖੁੱਲ੍ਹਾ ਹੈ (ਕੋਈ ਲਾਗਇਨ ਲੋੜੀਦਾ ਨਹੀਂ ਹੈ), ਉਹਨਾਂ ਨੂੰ ਛੱਡਦਾ ਹੈ, ਜੋ ਕਿ ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਕੋਲ ਹਨ ਅਤੇ ਬਾਕੀ ਨੂੰ ਆਪਣੀ ਕਤਾਰ ਵਿੱਚ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ।",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "আলেখ্য ব্যাচ (আলেখ্য, চেনেল অথবা প্লেলিস্ট) (_P)…",
     "{0} found so far…": "{0} এতিয়ালৈকে পোৱা গৈছে…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} পোৱা গৈছে · {1} যোগ কৰা হৈছে · {2} ইতিমধ্যে ডাউনল'ড কৰা হৈছে · {3} ফিল্টাৰ দ্বাৰা বাদ দিয়া হৈছে · {4} অভিগমযোগ্য নহয়",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "ভিডিঅ' ইঞ্জিনে সমৰ্থন কৰা যিকোনো সাইটৰ এটা আলেখ্যন, চেনেল, প্লেলিস্ট, গেলেৰি অথবা পৃষ্ঠালৈ এটা লিঙ্ক পেইস্ট কৰক। Nexonic এ সকলোৰে বাবে খোলা সকলো ভিডিঅ' বিচাৰি পায় (প্ৰৱেশৰ প্ৰয়োজন নাই), আপুনি ইতিমধ্যে যিবোৰ আছে সেইবোৰ এৰি দিয়ে আৰু বাকীবোৰ নিজস্ব কালত ডাউনল'ড কৰে।"
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "ভিডিঅ' ইঞ্জিনে সমৰ্থন কৰা যিকোনো সাইটৰ এটা আলেখ্যন, চেনেল, প্লেলিস্ট, গেলেৰি অথবা পৃষ্ঠালৈ এটা লিঙ্ক পেইস্ট কৰক। Nexonic এ সকলোৰে বাবে খোলা সকলো ভিডিঅ' বিচাৰি পায় (প্ৰৱেশৰ প্ৰয়োজন নাই), আপুনি ইতিমধ্যে যিবোৰ আছে সেইবোৰ এৰি দিয়ে আৰু বাকীবোৰ নিজস্ব কালত ডাউনল'ড কৰে।",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

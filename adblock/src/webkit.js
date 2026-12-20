@@ -14,7 +14,7 @@ export function urlRegex(pattern) {
   else if (p.startsWith("|")) { prefix = "^"; p = p.slice(1); }
   if (p.endsWith("|")) { suffix = "$"; p = p.slice(0, -1); }
   if (!p || p === "*") return null;
-  if (!/^[\x20-\x7e]+$/.test(p)) return null;
+  if (!/^[\x20-\x7e]+$/.test(p) || p.includes("|")) return null; // WebKit has no alternation; a literal "|" mid-pattern is rare
   const body = p.split("*").map((part) => esc(part).replace(/\^/g, "[^a-zA-Z0-9_.%-]")).join(".*");
   return prefix + body + suffix;
 }
@@ -57,4 +57,9 @@ export function toWebkit(network, cosmetic, { max = 150000 } = {}) {
     if (keep.length) hide.push({ trigger: { "url-filter": ".*", "if-domain": [`*${site}`] }, action: { type: "css-display-none", selector: keep.join(", ") } });
   }
   return [...block, ...hide, ...allow].slice(0, max);
+}
+
+/** Dangerous sites for WebKit: every load from them is blocked, the page itself too. */
+export function malwareWebkit(hosts) {
+  return hosts.filter(validDomain).map((h) => ({ trigger: { "url-filter": `^[a-z][a-z0-9.+-]*://([^/:]+\\.)?${esc(h)}[:/]` }, action: { type: "block" } }));
 }

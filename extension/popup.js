@@ -31,11 +31,15 @@ $("min").value = s.minSizeMB;
 $("skip").value = s.skipTypes;
 $("enabled").onchange = () => chrome.storage.sync.set({ enabled: $("enabled").checked });
 // Built-in ad blocker: on by default; the count is what the browser blocked on this tab since it loaded.
-const ab = await chrome.storage.sync.get(["adblock", "adblockTracking"]);
+const ab = await chrome.storage.sync.get(["adblock", "adblockTracking", "adblockLists", "adblockMalware"]);
 $("adblock").checked = ab.adblock !== false;
 $("adblockTracking").checked = ab.adblockTracking !== false;
 $("adblock").onchange = () => { chrome.storage.sync.set({ adblock: $("adblock").checked }); showAdblock(); };
 $("adblockTracking").onchange = () => chrome.storage.sync.set({ adblockTracking: $("adblockTracking").checked });
+$("adblockAnnoyances").checked = (ab.adblockLists || {}).annoyances !== false;
+$("adblockMalware").checked = ab.adblockMalware !== false;
+$("adblockMalware").onchange = () => chrome.storage.sync.set({ adblockMalware: $("adblockMalware").checked });
+$("adblockAnnoyances").onchange = () => chrome.storage.sync.set({ adblockLists: { ...(ab.adblockLists || {}), annoyances: $("adblockAnnoyances").checked } });
 async function showAdblock() {
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
   const r = await chrome.runtime.sendMessage({ type: "adblock-status", tabId: active && active.id }).catch(() => null);
@@ -45,6 +49,16 @@ async function showAdblock() {
     : r.blocked == null ? t("Ad blocker is on") : t("{count} ads and trackers blocked on this page", { count: r.blocked });
   $("adblockSite").hidden = !r.on || !r.site;
   $("adblockSite").textContent = t(r.allowed ? "Block ads on this site" : "Allow ads on this site");
+  // A download stopped because its site spreads malware: said once, until the person closes it.
+  $("dangerRow").hidden = !r.danger;
+  if (r.danger) $("dangerText").textContent = t("Stopped a download from a dangerous site: {site}", { site: r.danger.host });
+  $("dangerOk").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-danger-seen" }); $("dangerRow").hidden = true; };
+  // Element picker: hide any part of this page for good; the count is how many the person hid on this site.
+  $("pickRow").hidden = !r.on || !r.site || r.allowed;
+  $("hiddenCount").textContent = r.hidden ? t("{count} hidden by you on this site", { count: r.hidden }) : "";
+  $("unhide").hidden = !r.hidden;
+  $("unhide").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-unhide", site: r.site }); await chrome.tabs.reload(active.id); showAdblock(); };
+  $("pick").onclick = async () => { const ok = await chrome.runtime.sendMessage({ type: "adblock-picker", tabId: active.id }).catch(() => null); if (ok && ok.ok) window.close(); };
   $("adblockSite").onclick = async () => { await chrome.runtime.sendMessage({ type: "adblock-allow", site: r.site, allowed: !r.allowed }); await chrome.tabs.reload(active.id); showAdblock(); };
 }
 showAdblock();

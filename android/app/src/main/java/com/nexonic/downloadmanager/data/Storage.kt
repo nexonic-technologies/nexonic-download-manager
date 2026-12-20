@@ -170,6 +170,18 @@ class Settings(context: Context) {
     var scheduleEnabled: Boolean get() = p.getBoolean("scheduleEnabled", false); set(v) = p.edit().putBoolean("scheduleEnabled", v).apply()
     var scheduleMinutes: Int get() = p.getInt("scheduleMinutes", 2 * 60); set(v) = p.edit().putInt("scheduleMinutes", v.coerceIn(0, 24 * 60 - 1)).apply()
     var blockThirdPartyCookies: Boolean get() = p.getBoolean("block3p", true); set(v) = p.edit().putBoolean("block3p", v).apply()
+    var adblock: Boolean get() = p.getBoolean("adblock", true); set(v) = p.edit().putBoolean("adblock", v).apply()
+    /** Stop pages and downloads from sites known to spread malware. */
+    var adblockMalware: Boolean get() = p.getBoolean("adblockMalware", true); set(v) = p.edit().putBoolean("adblockMalware", v).apply()
+    /** Parts of pages the user hid with the element picker: site → CSS selectors (JSON). */
+    var adblockHidden: Map<String, List<String>>
+        get() = runCatching {
+            val o = org.json.JSONObject(p.getString("adblockHidden", "{}") ?: "{}")
+            o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { a -> List(a.length()) { a.getString(it) } } }
+        }.getOrDefault(emptyMap())
+        set(v) = p.edit().putString("adblockHidden", org.json.JSONObject(v.mapValues { org.json.JSONArray(it.value) }).toString()).apply()
+    /** Sites where the user turned the ad blocker off. */
+    var adblockAllowed: Set<String> get() = p.getStringSet("adblockAllowed", null)?.toSet() ?: emptySet(); set(v) = p.edit().putStringSet("adblockAllowed", v).apply()
     var homePage: String get() = p.getString("home", "https://duckduckgo.com/") ?: "https://duckduckgo.com/"; set(v) = p.edit().putString("home", v).apply()
     var searchEngine: String get() = p.getString("searchEngine", "duckduckgo") ?: "duckduckgo"; set(v) = p.edit().putString("searchEngine", v).apply()
     var notifyFinished: Boolean get() = p.getBoolean("notifyFinished", true); set(v) = p.edit().putBoolean("notifyFinished", v).apply()

@@ -14,6 +14,9 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
     var canForward = false
     var found: [MediaChoice] = []
     var showFound = false
+    /// Is the ad blocker working on the page that's open?
+    var adsBlocked = true
+    @ObservationIgnored private var appliedBlocking: Bool?
     @ObservationIgnored var onDownload: ((DownloadInput) -> Void)?
     @ObservationIgnored var onTorrent: ((String) -> Void)?
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
@@ -24,6 +27,100 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
     override init() {
         super.init()
         web = makeWebView()
+        Task { @MainActor in self.applyAdBlock(for: nil) }
+        Task.detached(priority: .background) { await AdBlockUpdates.maybeUpdate() }
+    }
+
+    // MARK: Element picker
+
+    /// Parts of pages the user hid: site → CSS selectors.
+    static var hidden: [String: [String]] {
+        get { UserDefaults.standard.dictionary(forKey: "adblockHidden") as? [String: [String]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "adblockHidden") }
+    }
+
+    private func hiddenSelectors(_ url: URL?) -> [String] {
+        guard let host = url?.host?.lowercased() else { return [] }
+        let parts = host.split(separator: ".")
+        return (0..<max(parts.count - 1, 0)).flatMap { BrowserState.hidden[parts[$0...].joined(separator: ".")] ?? [] }
+    }
+
+    var hiddenHere: Int { hiddenSelectors(web.url).count }
+
+    @MainActor
+    func unhideHere() {
+        guard let host = web.url?.host?.lowercased() else { return }
+        let bare = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        BrowserState.hidden = BrowserState.hidden.filter { $0.key != host && $0.key != bare }
+        web.reload()
+    }
+
+    /// Starts the picker on the page: tap a part, make it bigger or smaller, Hide. The choice is read back from the page.
+    @MainActor
+    func startPicker() {
+        guard let page = web.url, page.scheme?.hasPrefix("http") == true else { return }
+        let texts: [String: String] = ["msg": String(localized: "Tap the part of the page you want to hide"),
+                                       "hide": String(localized: "Hide"), "cancel": String(localized: "Cancel")]
+        let json = (try? JSONSerialization.data(withJSONObject: texts)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        web.evaluateJavaScript(ElementPicker.script(json), completionHandler: nil)
+        let gen = navGen
+        Task { @MainActor in
+            for _ in 0..<1500 {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard gen == self.navGen else { return }
+                let r = try? await self.web.evaluateJavaScript("(function(){var p=window.__nexonicPicked;if(p!==undefined){window.__nexonicPicked=undefined;return p}return window.__nexonicPicker?'…':'×'})()") as? String
+                if r == nil || r == "×" { return }
+                if r == "…" { continue }
+                self.savePicked(r!, on: page)
+                return
+            }
+        }
+    }
+
+    private func savePicked(_ selector: String, on page: URL) {
+        guard !selector.isEmpty, selector.count <= 400, !selector.contains(where: { "{}<>@".contains($0) }),
+              var host = page.host?.lowercased() else { return }
+        if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
+        var all = BrowserState.hidden
+        var list = all[host] ?? []
+        if !list.contains(selector) { list.append(selector) }
+        all[host] = Array(list.suffix(200))
+        BrowserState.hidden = all
+    }
+
+    // MARK: Ad blocker
+
+    /// Puts the rule lists on the web view, or takes them off for a site the user allowed. Applies from the next load.
+    @MainActor
+    func applyAdBlock(for url: URL?) {
+        let want = AdBlock.enabled && !AdBlock.isAllowed(url)
+        adsBlocked = want
+        let controller = web.configuration.userContentController
+        if !want {
+            if appliedBlocking != false { controller.removeAllContentRuleLists(); appliedBlocking = false }
+            return
+        }
+        guard appliedBlocking != true else { return }
+        Task { @MainActor in
+            let lists = await AdBlock.ruleLists()
+            guard !lists.isEmpty, AdBlock.enabled, !AdBlock.isAllowed(self.web.url ?? url) else { return }
+            controller.removeAllContentRuleLists()
+            for list in lists { controller.add(list) }
+            self.appliedBlocking = true
+        }
+    }
+
+    /// Turns the ad blocker off (or back on) for the open page's site, then reloads the page.
+    @MainActor
+    func toggleAdsHere() {
+        guard let site = AdBlock.site(of: web.url) else { return }
+        if AdBlock.isAllowed(web.url) {
+            AdBlock.allowedSites = AdBlock.allowedSites.filter { !(site == $0 || site.hasSuffix("." + $0) || $0.hasSuffix("." + site)) }
+        } else {
+            AdBlock.allowedSites.insert(site)
+        }
+        applyAdBlock(for: web.url)
+        web.reload()
     }
 
     private func makeWebView() -> WKWebView {
@@ -85,6 +182,9 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
             await MainActor.run { onTorrent?(url.absoluteString) }
             return .cancel
         }
+        if action.targetFrame?.isMainFrame == true, s == "http" || s == "https" {
+            await MainActor.run { applyAdBlock(for: url) }
+        }
         if ["http", "https", "about", "blob", "data"].contains(s) { return .allow }
         return .cancel // other apps' links are not opened from here
     }
@@ -109,8 +209,17 @@ final class BrowserState: NSObject, WKNavigationDelegate, WKUIDelegate {
         found = []
     }
 
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { applyHidden(webView) }
+
+    private func applyHidden(_ webView: WKWebView) {
+        let selectors = hiddenSelectors(webView.url)
+        guard AdBlock.enabled, !AdBlock.isAllowed(webView.url), !selectors.isEmpty else { return }
+        webView.evaluateJavaScript(ElementPicker.hideScript(selectors), completionHandler: nil)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if let u = webView.url?.absoluteString, u != "about:blank" { lastPageKey = u.components(separatedBy: "#")[0] }
+        applyHidden(webView)
         scan(expectedGen: navGen, in: webView)
     }
 
@@ -183,6 +292,19 @@ struct BrowserView: View {
                     .onSubmit { browser.go(editing); focused = false }
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Color(.secondarySystemBackground), in: Capsule())
+                Menu {
+                    Button(browser.adsBlocked ? LocalizedStringKey("Allow Ads on This Site") : LocalizedStringKey("Block Ads on This Site")) { browser.toggleAdsHere() }
+                        .disabled(!AdBlock.enabled || browser.address.isEmpty)
+                    if browser.adsBlocked && !browser.address.isEmpty {
+                        Button("Hide an Element") { browser.startPicker() }
+                        if browser.hiddenHere > 0 {
+                            Button("Show Hidden Parts Again (\(browser.hiddenHere))") { browser.unhideHere() }
+                        }
+                    }
+                } label: {
+                    Image(systemName: browser.adsBlocked ? "shield.lefthalf.filled" : "shield.slash")
+                        .accessibilityLabel(browser.adsBlocked ? Text("Ad blocker on") : Text("Ad blocker off"))
+                }
                 if browser.progress < 1 && browser.progress > 0 {
                     Button { browser.web.stopLoading() } label: { Image(systemName: "xmark") }
                 } else {
