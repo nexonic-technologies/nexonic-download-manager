@@ -1,9 +1,9 @@
 {
-  "built": "2026-12-20T15:00:51.748Z",
+  "built": "2026-12-20T22:28:30.292Z",
   "files": {
     "android/app/src/main/assets/adblock/engine.json": {
-      "size": 5619129,
-      "sha256": "2721e2a1b646b7b7dfaec4eb5322179ed8a00ea3b7527dff1d37999596d780ad"
+      "size": 5668677,
+      "sha256": "20c1bf29d066172328904d74f6c70da3d710c9da6f745574110744fb445dd1f9"
     },
     "android/app/src/main/assets/adblock/engine-region-de.json": {
       "size": 303115,
@@ -38,16 +38,16 @@
       "sha256": "16a3266167b00461e87a9170580c66d529250ef7f83e9e3594ba5bc4c66c7b89"
     },
     "ios/AdBlock/webkit-ads.json": {
-      "size": 8157487,
-      "sha256": "4bcbcabbc5421fbf4fed8f199b9dfa042fddc07ec0eb3721260b8f33f406dfa4"
+      "size": 8179915,
+      "sha256": "8012d42bdf25f4bc8fd6e944e16652c492e53f249a54a4f3433a3cb94c211cb5"
     },
     "ios/AdBlock/webkit-privacy.json": {
-      "size": 6776409,
-      "sha256": "0a35095e744f481c9e0af271bb059bc5ed57916d040cb496e791bf5b418a7042"
+      "size": 7060016,
+      "sha256": "e9e49483d6d141f55c4baa51fbb5c9db79208924008c66ce0420b6b733141f85"
     },
     "ios/AdBlock/webkit-annoyances.json": {
-      "size": 4796649,
-      "sha256": "caf2a173b7de3efef46866a6f0778a5a89b28edaecbd1241da2d4fd645a75980"
+      "size": 4796630,
+      "sha256": "170d6731f91e4d3f4b112152ef5c50d49547b738d86a307b7a43ff01d13d9581"
     },
     "ios/AdBlock/webkit-region-de.json": {
       "size": 683921,
@@ -82,12 +82,12 @@
       "sha256": "be807605f719510aab45c34809689a5449b4309f65655816ab559cad7efc289c"
     },
     "ios/AdBlock/malware-hosts.json": {
-      "size": 2,
-      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "size": 44981,
+      "sha256": "e2d1243024cc299a6931d048c49256704f62cdfaf4e2069e4f1a92b39420b146"
     },
     "extension/rules/malware-hosts.json": {
-      "size": 2,
-      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "size": 44981,
+      "sha256": "e2d1243024cc299a6931d048c49256704f62cdfaf4e2069e4f1a92b39420b146"
     }
   }
 }

@@ -32,11 +32,15 @@ jobs:
         run: |
           if git diff --quiet -- extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json; then echo "Rules unchanged."; exit 0; fi
           branch="adblock-rules-$(date -u +%Y%m%d)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          # Commits in this repository are under the owner's name.
+          git config user.name "Shahrukh Khalid"
+          git config user.email "90670731+Shahrukhalid@users.noreply.github.com"
           git switch -c "$branch"
           git add extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json adblock/index.json
           git commit -m "Ad-block rules: weekly update from the filter lists"
           git push -u origin "$branch"
+          # Opening the pull request needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions);
+          # without it the branch is still pushed and the run says where to open the pull request by hand.
           gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" \
-            --body "Rules rebuilt from the filter lists in adblock/lists.json. Counts: $(node -e "const r=require('./adblock/dist/report.json');console.log(Object.entries(r.lists).map(([k,v])=>k+' '+v.filters+' filters / '+v.rules+' rules').join(', '))")."
+            --body "Rules rebuilt from the filter lists in adblock/lists.json. Counts: $(node -e "const r=require('./adblock/dist/report.json');console.log(Object.entries(r.lists).map(([k,v])=>k+' '+v.filters+' filters / '+v.rules+' rules').join(', '))")." \
+            || echo "::warning::Rules pushed to $branch; open a pull request for it (GitHub Actions may not create pull requests in this repository)."
