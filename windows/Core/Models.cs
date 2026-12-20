@@ -222,6 +222,8 @@ public sealed class AppSettings
     public FinishOptions Finish { get; set; } = new();
     /// <summary>Bundled native libtorrent engine; off for existing and new installations.</summary>
     public bool TorrentsEnabled { get; set; }
+    /// <summary>Stop downloads from sites known to spread malware (added with the built-in ad blocker); on by default.</summary>
+    public bool BlockDangerousSites { get; set; } = true;
     /// <summary>Ask the router to forward the torrent port (UPnP and NAT-PMP); off unless turned on.</summary>
     public bool TorrentPortForwarding { get; set; }
     /// <summary>Torrent peer encryption: prefer, require or off.</summary>

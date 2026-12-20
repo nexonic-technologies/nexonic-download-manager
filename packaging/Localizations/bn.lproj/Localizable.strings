@@ -392,3 +392,9 @@
 "On" = "On";
 "Ad Blocker" = "Ad Blocker";
 "Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances." = "Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.";
+"Hide an Element" = "Hide an Element";
+"Show Hidden Parts Again (%lld)" = "Show Hidden Parts Again (%lld)";
+"Tap the part of the page you want to hide" = "Tap the part of the page you want to hide";
+"Hide" = "Hide";
+"Block Dangerous Sites and Downloads" = "Block Dangerous Sites and Downloads";
+"Stopped: this site is known to spread malware" = "Stopped: this site is known to spread malware";

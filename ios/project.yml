@@ -20,6 +20,9 @@ targets:
     platform: iOS
     sources:
       - path: NexonicKit
+      # Dangerous sites (built by adblock/build.mjs): downloads from them never start, in the app and the Share extension.
+      - path: AdBlock/malware-hosts.json
+        buildPhase: resources
       # Shared with the Mac and Windows apps' rules (plain Foundation, unchanged).
       - path: ../mac/Sources/NexonicCore/FileNames.swift
       - path: ../mac/Sources/NexonicCore/FileCategory.swift
@@ -40,6 +43,10 @@ targets:
       - path: ../packaging/Localizations
       # The torrent engine's Swift side, shared with the Mac app (built by scripts/build-torrent-apple.py --ios).
       - path: ../mac/Sources/NexonicTorrent
+      # Ad-block lists for one language's sites, used by the in-app browser (the Safari blockers carry the main lists).
+      - path: AdBlock
+        includes: ["webkit-region-*.json"]
+        buildPhase: resources
     dependencies:
       - target: NexonicKit
       - target: NexonicShare
@@ -153,6 +160,9 @@ targets:
       - path: AdBlock/webkit-privacy.json
         buildPhase: resources
       - path: AdBlock/webkit-annoyances.json
+        buildPhase: resources
+      - path: AdBlock
+        includes: ["webkit-region-*.json"]
         buildPhase: resources
     dependencies:
       - target: NexonicKit

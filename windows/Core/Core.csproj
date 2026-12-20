@@ -18,6 +18,7 @@
     <EmbeddedResource Include="Locales\*.json" LogicalName="locale.%(Filename).json" />
     <!-- The page phones open for remote management (Options → Remote). -->
     <EmbeddedResource Include="Remote\remote.html" LogicalName="remote.html" />
+    <EmbeddedResource Include="..\..\extension\rules\malware-hosts.json" LogicalName="malware-hosts.json" />
     <EmbeddedResource Include="..\..\engine\nexonic_profiles.py" LogicalName="nexonic_profiles.py" />
   </ItemGroup>
 </Project>

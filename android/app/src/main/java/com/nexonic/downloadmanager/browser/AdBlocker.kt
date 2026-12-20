@@ -31,6 +31,7 @@ class AdBlocker(engineJson: String) {
     private val generic: List<String>
     private val sites = HashMap<String, List<String>>()
     private val exceptions = HashMap<String, Set<String>>()
+    private val malware = HashSet<String>()
     val filterCount: Int
 
     init {
@@ -52,7 +53,16 @@ class AdBlocker(engineJson: String) {
         generic = strings(cos.optJSONArray("generic"))
         cos.optJSONObject("sites")?.let { s -> for (k in s.keys()) sites[k] = strings(s.getJSONArray(k)) }
         cos.optJSONObject("exceptions")?.let { s -> for (k in s.keys()) exceptions[k] = strings(s.getJSONArray(k)).toSet() }
+        root.optJSONArray("malware")?.let { a -> for (i in 0 until a.length()) malware += a.getString(i) }
         filterCount = block.size + block3p.size + allowHosts.size + pats.length()
+    }
+
+    /** Whether [url] is on a site known to spread malware (the site or one of its parent domains). */
+    fun isDangerous(url: String): Boolean {
+        if (malware.isEmpty()) return false
+        val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull() ?: return false
+        val p = host.split('.')
+        return (0 until p.size - 1).any { p.drop(it).joinToString(".") in malware }
     }
 
     /** Should the browser load [url], requested by the page at [pageUrl] as [type] (script, image, stylesheet, …)? */
@@ -169,26 +179,74 @@ class AdBlocker(engineJson: String) {
     }
 }
 
-/** The app's one ad-block engine, read from assets/adblock/engine.json on a background thread the first time a browser opens. */
+/**
+ * The app's ad-block engines: the main rules plus the list for the phone's language's sites, read on a background thread
+ * the first time a browser opens. Each file is taken from the rules downloaded between releases when that copy is
+ * complete (see [AdBlockUpdates]), else from the app itself.
+ */
 object AdBlock {
     @Volatile private var engine: AdBlocker? = null
+    @Volatile private var regional: AdBlocker? = null
     private val ready = CountDownLatch(1)
     private val started = AtomicBoolean(false)
+    /** Regional lists by language (built by adblock/build.mjs). */
+    val REGIONS = mapOf("de" to "region-de", "fr" to "region-fr", "nl" to "region-nl", "it" to "region-it", "es" to "region-es",
+        "pt" to "region-pt", "zh" to "region-zh", "ru" to "region-ru", "uk" to "region-ru", "be" to "region-ru", "kk" to "region-ru")
+
+    fun regionFor(language: String): String? = REGIONS[language.lowercase().substringBefore('-').substringBefore('_')]
 
     fun load(context: Context) {
         if (!started.compareAndSet(false, true)) return
         val app = context.applicationContext
         Thread({
-            engine = runCatching { app.assets.open("adblock/engine.json").bufferedReader().use { AdBlocker(it.readText()) } }.getOrNull()
+            engine = read(app, "engine.json")
+            regionFor(java.util.Locale.getDefault().language)?.let { regional = read(app, "engine-$it.json") }
             ready.countDown()
+            AdBlockUpdates.maybeUpdate(app)
         }, "adblock-load").apply { isDaemon = true; start() }
     }
 
-    /** The engine, waiting up to [waitMs] for it to finish loading; null if it isn't ready or couldn't be read. */
+    /** Reads one rule file: the downloaded copy if it is there and readable, else the one inside the app. */
+    private fun read(app: Context, name: String): AdBlocker? {
+        AdBlockUpdates.file(app, name)?.let { f -> runCatching { AdBlocker(f.readText()) }.getOrNull()?.let { return it } }
+        return runCatching { app.assets.open("adblock/$name").bufferedReader().use { AdBlocker(it.readText()) } }.getOrNull()
+    }
+
+    /** Loads the files again (after an update), keeping the old engines until the new ones are read. */
+    fun reload(app: Context) {
+        Thread({
+            read(app, "engine.json")?.let { engine = it }
+            regionFor(java.util.Locale.getDefault().language)?.let { r -> read(app, "engine-$r.json")?.let { regional = it } }
+        }, "adblock-reload").apply { isDaemon = true; start() }
+    }
+
+    /** The main engine, waiting up to [waitMs] for it to finish loading; null if it isn't ready or couldn't be read. */
     fun get(waitMs: Long = 0): AdBlocker? {
         if (engine == null && waitMs > 0 && started.get()) ready.await(waitMs, TimeUnit.MILLISECONDS)
         return engine
     }
+
+    /** Both engines' answer: an exception in either wins, then a block in either. */
+    fun check(url: String, pageUrl: String, type: String, waitMs: Long = 0): AdBlocker.Verdict {
+        val main = get(waitMs) ?: return AdBlocker.Verdict.NONE
+        val a = main.check(url, pageUrl, type)
+        val b = regional?.check(url, pageUrl, type) ?: AdBlocker.Verdict.NONE
+        return when {
+            a == AdBlocker.Verdict.ALLOW || b == AdBlocker.Verdict.ALLOW -> AdBlocker.Verdict.ALLOW
+            a == AdBlocker.Verdict.BLOCK || b == AdBlocker.Verdict.BLOCK -> AdBlocker.Verdict.BLOCK
+            else -> AdBlocker.Verdict.NONE
+        }
+    }
+
+    fun hidingSelectors(pageUrl: String): List<String> {
+        val main = get() ?: return emptyList()
+        val out = LinkedHashSet(main.hidingSelectors(pageUrl))
+        regional?.let { out += it.hidingSelectors(pageUrl) }
+        return out.toList()
+    }
+
+    /** Dangerous sites (known to spread malware); false while the rules are still loading. */
+    fun isDangerous(url: String): Boolean = get()?.isDangerous(url) == true
 
     /** Page script that adds the hiding rules once; a selector the browser doesn't understand is skipped, not the whole group. */
     fun hideScript(selectors: List<String>): String =
@@ -197,4 +255,12 @@ object AdBlock {
             "for(var i=0;i<s.length;i+=400){var c=s.slice(i,i+400);try{sh.insertRule(c.join(',')+'{display:none!important}',sh.cssRules.length)}" +
             "catch(e){for(var j=0;j<c.length;j++){try{sh.insertRule(c[j]+'{display:none!important}',sh.cssRules.length)}catch(e2){}}}}})(" +
             JSONArray(selectors).toString() + ");"
+
+    /** The page shown instead of a site known to spread malware. */
+    fun dangerPage(host: String, title: String, text: String): String {
+        fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return "<!doctype html><meta name=viewport content='width=device-width'><title>${esc(title)}</title>" +
+            "<body style='font:16px system-ui,sans-serif;margin:0;padding:32px 20px;background:#fff7f7;color:#1f1f1f'>" +
+            "<h1 style='font-size:22px;color:#b3261e'>${esc(title)}</h1><p>${esc(text)}</p><p style='color:#666'>${esc(host)}</p></body>"
+    }
 }

@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Faʻasologa o Faʻamatalaga (faʻamatalaga, siʻosiʻomaga poʻo se lisi)…",
     "{0} found so far…": "{0} maua seia oo mai…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} sa maua · {1} faaopoopo · {2} ua downloadina · {3} ua tuua e siaki · {4} le maua",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Pese se fesoʻotaʻiga i se faʻamatalaga, se kanala, se lisi o mea e fiafia i ai, se faletusi poʻo se itulau i soʻo se 'upega tafaʻilagi e lagolagoina e le masini vitio. E maua e le Nexonic soʻo se vitio e avanoa mo tagata uma (e le manaʻomia le faʻaaogaina o le login), e leʻi faʻaaogaina i latou ua e i ai ma faʻapipiʻi le isi i a latou lava laina."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Pese se fesoʻotaʻiga i se faʻamatalaga, se kanala, se lisi o mea e fiafia i ai, se faletusi poʻo se itulau i soʻo se 'upega tafaʻilagi e lagolagoina e le masini vitio. E maua e le Nexonic soʻo se vitio e avanoa mo tagata uma (e le manaʻomia le faʻaaogaina o le login), e leʻi faʻaaogaina i latou ua e i ai ma faʻapipiʻi le isi i a latou lava laina.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

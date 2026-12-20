@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profilköteg (profil, csatorna vagy lejátszási lista)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} talált · {1} hozzáadva · {2} már letöltve · {3} kihagyva a szűrők miatt · {4} nem elérhető",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Illesszen be egy linket egy profilra, csatornára, lejátszási listára, galériára vagy oldalra bármely oldalon, amelyet a videómotor támogat.Az Nexonic megtalálja az összes olyan videót, amely mindenki számára nyitva áll (nincs bejelentkezés szükséges), kihagyja azokat, amelyek már megvannak, és letölti a többit a saját sorban."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Illesszen be egy linket egy profilra, csatornára, lejátszási listára, galériára vagy oldalra bármely oldalon, amelyet a videómotor támogat.Az Nexonic megtalálja az összes olyan videót, amely mindenki számára nyitva áll (nincs bejelentkezés szükséges), kihagyja azokat, amelyek már megvannak, és letölti a többit a saját sorban.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

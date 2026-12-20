@@ -1,0 +1,93 @@
+{
+  "built": "2026-12-20T15:00:51.748Z",
+  "files": {
+    "android/app/src/main/assets/adblock/engine.json": {
+      "size": 5619129,
+      "sha256": "2721e2a1b646b7b7dfaec4eb5322179ed8a00ea3b7527dff1d37999596d780ad"
+    },
+    "android/app/src/main/assets/adblock/engine-region-de.json": {
+      "size": 303115,
+      "sha256": "715bf217880c17f067df9f5b2ea3d58181ebb653152df9b30e7604c8a51774e6"
+    },
+    "android/app/src/main/assets/adblock/engine-region-fr.json": {
+      "size": 416714,
+      "sha256": "9472d8e2aa77b6877c397720cb7eae5030fb1af610515ec4940e5d464c9d315d"
+    },
+    "android/app/src/main/assets/adblock/engine-region-nl.json": {
+      "size": 74412,
+      "sha256": "990e4623332df7ebf5bc192144d03e7450a62d586ec525b06163553ab89c1dd4"
+    },
+    "android/app/src/main/assets/adblock/engine-region-it.json": {
+      "size": 214917,
+      "sha256": "02a33cc6952d3169957a5fc88dbe1125097b8d2987da20876855d72d26119a59"
+    },
+    "android/app/src/main/assets/adblock/engine-region-es.json": {
+      "size": 130245,
+      "sha256": "c1e469c35fc87041e43084cf0485b19864f83e9c0436043af474ab68616ef62b"
+    },
+    "android/app/src/main/assets/adblock/engine-region-pt.json": {
+      "size": 58131,
+      "sha256": "08c0a1f08a6eb69472c293b51951f750b6db9381db6c7a35a534252405acd019"
+    },
+    "android/app/src/main/assets/adblock/engine-region-zh.json": {
+      "size": 503912,
+      "sha256": "9400b1a7fa2e73ff460d606f57e1cee4acc8938973d91471facf07f32880e6da"
+    },
+    "android/app/src/main/assets/adblock/engine-region-ru.json": {
+      "size": 1019184,
+      "sha256": "16a3266167b00461e87a9170580c66d529250ef7f83e9e3594ba5bc4c66c7b89"
+    },
+    "ios/AdBlock/webkit-ads.json": {
+      "size": 8157487,
+      "sha256": "4bcbcabbc5421fbf4fed8f199b9dfa042fddc07ec0eb3721260b8f33f406dfa4"
+    },
+    "ios/AdBlock/webkit-privacy.json": {
+      "size": 6776409,
+      "sha256": "0a35095e744f481c9e0af271bb059bc5ed57916d040cb496e791bf5b418a7042"
+    },
+    "ios/AdBlock/webkit-annoyances.json": {
+      "size": 4796649,
+      "sha256": "caf2a173b7de3efef46866a6f0778a5a89b28edaecbd1241da2d4fd645a75980"
+    },
+    "ios/AdBlock/webkit-region-de.json": {
+      "size": 683921,
+      "sha256": "ec78f4b32ffc358c1e6f0e99ad68dede8ff45af32d5eb034c6f92e144f8af041"
+    },
+    "ios/AdBlock/webkit-region-fr.json": {
+      "size": 1461945,
+      "sha256": "b677a63c6ca0e916daabcc7d0be17c46d495959b631b424acce49355c6b7963e"
+    },
+    "ios/AdBlock/webkit-region-nl.json": {
+      "size": 196164,
+      "sha256": "cd0e9f476efa2517db776e4fa66b85044a7d76bcbf9d1fd501484c6bcf57494a"
+    },
+    "ios/AdBlock/webkit-region-it.json": {
+      "size": 567255,
+      "sha256": "c2d0f12b7e2815186ec2194e60ac2e621c55cc2105667499ce8de481e3e9e249"
+    },
+    "ios/AdBlock/webkit-region-es.json": {
+      "size": 307403,
+      "sha256": "9dfdb9413092f80ff85e5af5f994ce187449a66de6fb4e2fac264105020a0480"
+    },
+    "ios/AdBlock/webkit-region-pt.json": {
+      "size": 136865,
+      "sha256": "cf30d05db4d6d1ec8e22746b404fdfd9610603202f8c9254d8b0244b33d15f5b"
+    },
+    "ios/AdBlock/webkit-region-zh.json": {
+      "size": 1681616,
+      "sha256": "65ae4981f6f67ec2a574cc189687d51b54d7be323f3de1cef2575572c0627124"
+    },
+    "ios/AdBlock/webkit-region-ru.json": {
+      "size": 3118397,
+      "sha256": "be807605f719510aab45c34809689a5449b4309f65655816ab559cad7efc289c"
+    },
+    "ios/AdBlock/malware-hosts.json": {
+      "size": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "extension/rules/malware-hosts.json": {
+      "size": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  }
+}

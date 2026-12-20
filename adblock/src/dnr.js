@@ -86,3 +86,13 @@ export const TRACKING_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm
 export function trackingRule(id) {
   return { id, priority: 1, action: { type: "redirect", redirect: { transform: { queryTransform: { removeParams: TRACKING_PARAMS } } } }, condition: { resourceTypes: ["main_frame"] } };
 }
+
+/** Dangerous sites: blocked for every request, page loads included, above any exception or "allow this site". */
+export function malwareRules(hosts, { startId = 1 } = {}) {
+  const ok = hosts.filter(validDomain);
+  const rules = [];
+  for (let i = 0; i < ok.length; i += PACK) {
+    rules.push({ id: startId + rules.length, priority: 20, action: { type: "block" }, condition: { requestDomains: ok.slice(i, i + PACK), resourceTypes: ["main_frame", ...ALL_TYPES] } });
+  }
+  return rules;
+}

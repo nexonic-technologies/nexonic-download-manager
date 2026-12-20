@@ -4,11 +4,16 @@ Turns community filter lists into rule files for every platform NDM runs on. Our
 
 | Output | Used by |
 |---|---|
-| `extension/rules/ads.json`, `privacy.json` | browser extension, network blocking (one rule set per list, switchable) |
+| `extension/rules/<id>.json` | browser extension, network blocking (one rule set per list, switchable; regional lists switch on with the browser's language) |
 | `extension/rules/tracking.json` | browser extension, removes tracking tags (utm_*, fbclid, gclid…) from page addresses |
 | `extension/rules/cosmetic-<id>.json` | browser extension, hiding leftover ad boxes (`adblock-page.js`) |
-| `android/app/src/main/assets/adblock/engine.json` | Android in-app browser (host sets plus patterns for the app's own matcher) |
-| `ios/AdBlock/webkit-<id>.json` | iPhone browser and the Safari content blockers (Nexonic Ad Block, Nexonic Privacy) |
+| `extension/rules/malware.json`, `malware-hosts.json` | browser extension, dangerous sites: pages and downloads stopped; the Windows app embeds the host list |
+| `android/app/src/main/assets/adblock/engine.json` | Android in-app browser (host sets plus patterns for the app's own matcher, and dangerous sites) |
+| `android/app/src/main/assets/adblock/engine-region-<xx>.json` | Android, the list for the phone's language |
+| `ios/AdBlock/webkit-<id>.json` | iPhone browser and the Safari content blockers (Nexonic Ad Block, Nexonic Privacy, Nexonic Annoyances); `webkit-region-<xx>` in the app only |
+| `ios/AdBlock/malware-hosts.json` | iPhone app and Share extension, download check |
+| `mac/Sources/NexonicCore/DangerousSitesList.swift` | Mac app, download check |
+| `adblock/index.json` | size and SHA-256 of each app rule file, for updates between releases |
 | `dist/report.json` | counts for release notes and checks |
 
 ```bash
@@ -26,9 +31,20 @@ Filters the browser cannot express (regular expressions, site names with wildcar
 **Not supported yet:** extended element-hiding syntax (`#?#`, `:has-text`), page scripts (`#$#`, `+js`), `$csp`,
 `$redirect`, `$removeparam` per filter, `$popup`. The report lists how many lines were skipped per list.
 
-**Lists and licence.** The lists in `lists.json` are EasyList, EasyPrivacy and the annoyance list (cookie banners, pop-ups, social widgets) from the same project, used under CC BY-SA 3.0 and credited
-to "The EasyList authors (https://easylist.to/)". The generated rule files keep that licence; see
-`extension/rules/LICENSES.txt`. Check the licence of any list before adding it.
+**Lists and licence.** `lists.json` holds:
+- the ad, tracker and annoyance lists (cookie banners, pop-ups, social widgets), and the ad-blocker-wall list, all from
+  the EasyList project (CC BY-SA 3.0 or GPLv3);
+- regional lists for German, French, Dutch, Italian, Spanish, Portuguese, Chinese and Russian/Ukrainian sites, from the
+  same project's repositories (their own licences are in `LICENSES.txt`);
+- dangerous sites (CC0), marked `optional`. Its server can't be reached from every build machine; a build that can't
+  download it keeps the last files. The weekly workflow on GitHub fetches it.
+
+A list can be one address, several alternative addresses, several parts joined, or a template with `%include%` lines,
+in filter syntax or as plain host names. The generated files keep the licence of their lists; see `LICENSES.txt`.
+Check the licence of any list before adding it.
 
 **Updates.** `.github/workflows/adblock-rules.yml` rebuilds the rules every week and opens a pull request when they
-change. Extension users get new rules with the next extension update.
+change. Once merged, the Android, iPhone, Mac and Windows apps pick the new files up within a day. Each app reads
+`adblock/index.json` from the main branch, downloads a file only when its SHA-256 differs, and keeps it only when its
+size and SHA-256 match; nothing about the user is sent. The browser extension gets new rules with the next extension
+update.

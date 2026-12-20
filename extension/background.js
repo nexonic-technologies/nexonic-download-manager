@@ -2,7 +2,7 @@ import {
   DEFAULTS, HOST, TROUBLESHOOT, addMedia, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
   originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
-import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, selectorsForPage, setSiteAllowed, siteOf, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
+import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, siteOf, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
 
 // ---- Interface language: the popup and the page buttons read the strings kept here ----
 
@@ -49,6 +49,7 @@ async function cookiesFor(url) {
 
 async function send(url, extra = {}) {
   if (!isWebLink(url)) return false;  // nothing else is ever sent to the app (or gets cookies looked up)
+  if (await isDangerous(url)) { await noteDangerous(url); return false; } // a site known to spread malware
   const cookies = await cookiesFor(url);
   const message = { type: "download", url, cookies, userAgent: navigator.userAgent, ...extra };
   let timeout;
@@ -81,6 +82,13 @@ const pendingHandoffs = new Map(); // link -> outstanding acknowledgement
 const handedOver = new Map(); // link -> time the app accepted it
 
 chrome.downloads.onCreated.addListener(async (item) => {
+  // A download from a site known to spread malware is stopped, whether or not the app takes downloads over.
+  if (await isDangerous(item.finalUrl || item.url)) {
+    await chrome.downloads.cancel(item.id).catch(() => {});
+    await chrome.downloads.erase({ id: item.id }).catch(() => {});
+    await noteDangerous(item.finalUrl || item.url);
+    return;
+  }
   if (await bypassed(item)) return;
   if (!shouldTakeOver(item, await settings())) return;
   try {
@@ -332,7 +340,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const tabId = sender.tab ? sender.tab.id : msg.tabId;
   const referrer = msg.referrer || (sender.tab && sender.tab.url) || "";
   // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
-  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide"];
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide", "adblock-danger-seen"];
   if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
     respond({ ok: false });
     return false;
@@ -347,7 +355,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         const site = siteOf((tab && tab.url) || "");
         const p = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
         const hidden = site ? (await userHides(site)).length : 0;
-        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), hidden, blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
+        const { adblockDanger: danger = null } = await chrome.storage.local.get("adblockDanger");
+        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), hidden, danger, blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
       }
       // The picker on a page: it saves for the page's own site only (from the tab's address, never from the message).
       case "adblock-hide": {
@@ -356,6 +365,10 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       }
       case "adblock-picker":
         return { ok: Number.isInteger(tabId) ? await startPicker(tabId) : false };
+      case "adblock-danger-seen":
+        await chrome.storage.local.remove("adblockDanger");
+        await chrome.action.setBadgeText({ text: "" }).catch(() => {});
+        return { ok: true };
       case "adblock-unhide":
         await clearUserHides(String(msg.site || ""));
         return { ok: true };
@@ -484,5 +497,5 @@ function videosOnPage() {
 // Built-in ad blocker: apply the switches at start-up and whenever they change.
 applyAdblock().catch(() => {});
 chrome.storage.onChanged.addListener((c, area) => {
-  if (area === "sync" && (c.adblock || c.adblockLists || c.adblockTracking || c.adblockAllowed)) applyAdblock().catch(() => {});
+  if (area === "sync" && (c.adblock || c.adblockLists || c.adblockTracking || c.adblockAllowed || c.adblockMalware)) applyAdblock().catch(() => {});
 });

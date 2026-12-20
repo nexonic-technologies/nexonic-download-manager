@@ -97,6 +97,12 @@ public sealed partial class DownloadManager
         Schedule();
         UpdateWakeTimer();
         Task.Run(SiteVideoTools.Prepare); // keeps the video engine current
+        if (Settings.BlockDangerousSites) Task.Run(async () =>
+        {
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("NexonicDownloadManager");
+            await DangerousSites.UpdateAsync(http);
+        });
         // Downloads waiting after a temporary problem are tried at once when the network is back or the computer wakes.
         retryWatcher = new AutoRetry.Watcher(() => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RetryWaitingNow));
     }
@@ -256,6 +262,8 @@ public sealed partial class DownloadManager
             UnpackWhenDone = o.Unpack ? true : null,
             Gallery = o.Gallery ? true : null,
         };
+        // A site known to spread malware: listed as stopped, never fetched.
+        if (Settings.BlockDangerousSites && DangerousSites.Contains(rec.Url)) { rec.Status = DownloadStatus.Failed; rec.Error = L.T("Stopped: this site is known to spread malware"); }
         Rows.Insert(0, new Row(rec, QueueName));
         Schedule();
         Save();
@@ -712,6 +720,14 @@ public sealed partial class DownloadManager
 
     void StartTransfer(Row row)
     {
+        if (Settings.BlockDangerousSites && DangerousSites.Contains(row.Record.Url))
+        {
+            row.Record.Status = DownloadStatus.Failed;
+            row.Record.Error = L.T("Stopped: this site is known to spread malware");
+            row.Refresh();
+            Save();
+            return;
+        }
         var profile = HostProfiles.Match(Settings.HostProfiles, row.Record.Url);
         var proxy = profile?.Proxy ?? Settings.Proxy;
         // Auto (the default) grows up to its maximum while it helps; a number set in Options or for the site is used as is.

@@ -53,6 +53,13 @@ public final class Downloader: NSObject, URLSessionDownloadDelegate {
     // MARK: Actions
 
     public func start(_ job: DownloadJob) {
+        // A site known to spread malware: the download is listed as stopped and never fetched.
+        if DangerousSites.contains(job.url) {
+            Store.shared.update(job.id) { j in
+                j.status = .failed; j.error = "Stopped: this site is known to spread malware"
+            }
+            return
+        }
         let task: URLSessionDownloadTask
         if let data = Store.shared.takeResumeData(job.id) {
             task = session.downloadTask(withResumeData: data)

@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profili Kundi (profile, channel au playlist)…",
     "{0} found so far…": "{0} kupatikana hadi sasa…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} kupatikana · {1} aliongeza · {2} tayari kupakuliwa · {3} aliacha nje na filters · {4} si inapatikana",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Paste kiungo moja kwa wasifu, channel, playlist, galeria au ukurasa kwenye tovuti yoyote injini video inasaidia. Nexonic inapata kila video kwamba ni wazi kwa kila mtu (hakuna kuingia inahitajika), skips wale tayari una na downloads mapumziko katika foleni yao wenyewe."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Paste kiungo moja kwa wasifu, channel, playlist, galeria au ukurasa kwenye tovuti yoyote injini video inasaidia. Nexonic inapata kila video kwamba ni wazi kwa kila mtu (hakuna kuingia inahitajika), skips wale tayari una na downloads mapumziko katika foleni yao wenyewe.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

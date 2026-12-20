@@ -201,6 +201,21 @@ fun BrowserScreen(browser: Browser, ui: UiState) {
                             Text(if (on.value) tr("Allow ads on this site") else tr("Block ads on this site"))
                         }
                     }
+                    // Element picker: hide any part of this page for good, on this site.
+                    if (on.value) {
+                        val hidden = remember(url) { browser.hiddenHere() }
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 56.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (hidden > 0) tr("Hidden by you on this site: ") + hidden else "",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                            )
+                            if (hidden > 0) TextButton(onClick = { browser.unhideHere(); showBookmarks = false }) { Text(tr("Show them again")) }
+                            TextButton(onClick = { showBookmarks = false; browser.startPicker() }) { Text(tr("Hide an element")) }
+                        }
+                    }
                 }
                 if (bookmarks.isEmpty()) Text(
                     tr("No bookmarks yet. Open a page and choose Add this page."),

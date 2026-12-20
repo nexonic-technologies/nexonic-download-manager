@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Профиль Пакет (профиль, канал или плейлист)…",
     "{0} found so far…": "{0} найдено до сих пор…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} найдено · {1} добавлено · {2} уже загружено · {3} исключено фильтрами · {4} недоступно",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Вставьте одну ссылку на профиль, канал, плейлист, галерею или страницу на любом сайте видео двигатель поддерживает. Nexonic находит каждое видео, которое открыто для всех (не требуется вход), пропускает те, которые вы уже имеете и загружает остальные в их собственной очереди."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Вставьте одну ссылку на профиль, канал, плейлист, галерею или страницу на любом сайте видео двигатель поддерживает. Nexonic находит каждое видео, которое открыто для всех (не требуется вход), пропускает те, которые вы уже имеете и загружает остальные в их собственной очереди.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

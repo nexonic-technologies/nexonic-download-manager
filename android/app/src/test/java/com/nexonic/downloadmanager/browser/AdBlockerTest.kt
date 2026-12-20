@@ -74,4 +74,24 @@ class AdBlockerTest {
         repeat(5000) { real.check("https://static.example-cdn.com/assets/img/photo-$it.jpg?w=640", page, "image") }
         assertTrue("checks are fast", (System.nanoTime() - start) / 1_000_000 < 5000)
     }
+
+    @Test fun dangerousSites() {
+        val e = AdBlocker("""{"version":1,"hosts":{},"patterns":[],"cosmetic":{"generic":[]},"malware":["evil.test"]}""")
+        assertTrue(e.isDangerous("https://evil.test/setup.exe"))
+        assertTrue(e.isDangerous("http://cdn.evil.test/a.zip"))
+        assertFalse(e.isDangerous("https://notevil.test/"))
+        assertFalse(engine.isDangerous("https://evil.test/"))
+    }
+
+    @Test fun regionsByLanguage() {
+        assertEquals("region-de", AdBlock.regionFor("de"))
+        assertEquals("region-ru", AdBlock.regionFor("uk-UA"))
+        assertNull(AdBlock.regionFor("en"))
+    }
+
+    @Test fun regionalRulesRead() {
+        val files = java.io.File("src/main/assets/adblock").listFiles { f -> f.name.startsWith("engine-region-") }.orEmpty()
+        assertEquals(8, files.size)
+        for (f in files) assertTrue(f.name, AdBlocker(f.readText()).filterCount > 100)
+    }
 }

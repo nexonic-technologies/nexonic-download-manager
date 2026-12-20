@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profile Batch (profile, channel or playlist)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} ditemukan · {1} ditambahkan · {2} sudah diunduh · {3} ditinggalkan oleh filter · {4} tidak dapat diakses",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Tepek satu tautan ke profil, saluran, playlist, galeri atau halaman di situs manapun yang didukung mesin video. Nexonic menemukan setiap video yang terbuka untuk semua orang (tidak perlu login), melewatkan yang sudah Anda miliki dan mengunduh sisanya dalam baris tunggu mereka sendiri."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Tepek satu tautan ke profil, saluran, playlist, galeri atau halaman di situs manapun yang didukung mesin video. Nexonic menemukan setiap video yang terbuka untuk semua orang (tidak perlu login), melewatkan yang sudah Anda miliki dan mengunduh sisanya dalam baris tunggu mereka sendiri.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }
