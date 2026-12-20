@@ -74,6 +74,16 @@
     "MP3 sound": "MP3 sound",
     "JPG picture": "JPG picture",
     "PNG picture": "PNG picture",
-    "PDF document": "PDF document"
+    "PDF document": "PDF document",
+    "Block ads and trackers": "Block ads and trackers",
+    "Remove tracking tags from links": "Remove tracking tags from links",
+    "Hide cookie banners and pop-ups": "Hide cookie banners and pop-ups",
+    "Ad blocker is off": "Ad blocker is off",
+    "Ad blocker is on": "Ad blocker is on",
+    "Ads are allowed on {site}": "Ads are allowed on {site}",
+    "{count} ads and trackers blocked on this page": "{count} ads and trackers blocked on this page",
+    "Block ads on this site": "Block ads on this site",
+    "Allow ads on this site": "Allow ads on this site",
+    "Ad blocker": "Ad blocker"
   }
 }

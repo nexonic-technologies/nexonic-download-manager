@@ -1,7 +1,7 @@
 // Built-in ad blocker. Network blocking uses the browser's rule sets in rules/ (built by adblock/build.mjs);
 // element hiding is answered here for the page script adblock-page.js. On by default, with every list switched on.
-export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true }, adblockTracking: true, adblockAllowed: [] };
-const LISTS = ["ads", "privacy"];
+export const ADBLOCK_DEFAULTS = { adblock: true, adblockLists: { ads: true, privacy: true, annoyances: true }, adblockTracking: true, adblockAllowed: [] };
+const LISTS = ["ads", "privacy", "annoyances"];
 const ALLOW_BASE = 900000; // dynamic rule ids for "allow ads on this site"
 
 const hostOk = (h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h);

@@ -26,7 +26,7 @@ Filters the browser cannot express (regular expressions, site names with wildcar
 **Not supported yet:** extended element-hiding syntax (`#?#`, `:has-text`), page scripts (`#$#`, `+js`), `$csp`,
 `$redirect`, `$removeparam` per filter, `$popup`. The report lists how many lines were skipped per list.
 
-**Lists and licence.** The lists in `lists.json` are EasyList and EasyPrivacy, used under CC BY-SA 3.0 and credited
+**Lists and licence.** The lists in `lists.json` are EasyList, EasyPrivacy and the annoyance list (cookie banners, pop-ups, social widgets) from the same project, used under CC BY-SA 3.0 and credited
 to "The EasyList authors (https://easylist.to/)". The generated rule files keep that licence; see
 `extension/rules/LICENSES.txt`. Check the licence of any list before adding it.
 

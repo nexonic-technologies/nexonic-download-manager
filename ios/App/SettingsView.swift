@@ -71,8 +71,9 @@ struct SettingsView: View {
                     }
                     LabeledContent("Safari: Nexonic Ad Block", value: safari.count > 0 && safari[0] ? String(localized: "On") : String(localized: "Off"))
                     LabeledContent("Safari: Nexonic Privacy", value: safari.count > 1 && safari[1] ? String(localized: "On") : String(localized: "Off"))
+                    LabeledContent("Safari: Nexonic Annoyances", value: safari.count > 2 && safari[2] ? String(localized: "On") : String(localized: "Off"))
                 } header: { Text("Ad Blocker") } footer: {
-                    Text("Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy.")
+                    Text("Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.")
                 }
                 .task { safari = await AdBlock.safariState() }
 

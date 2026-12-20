@@ -388,6 +388,7 @@
 "Block Ads and Trackers" = "Block Ads and Trackers";
 "Safari: Nexonic Ad Block" = "Safari: Nexonic Ad Block";
 "Safari: Nexonic Privacy" = "Safari: Nexonic Privacy";
+"Safari: Nexonic Annoyances" = "Safari: Nexonic Annoyances";
 "On" = "On";
 "Ad Blocker" = "Ad Blocker";
-"Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy." = "Pages in the Nexonic browser load without ads, pop-up ads or tracking; tap the shield to turn it off for one site. To block ads in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block and Nexonic Privacy.";
+"Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances." = "Pages in the Nexonic browser load without ads, cookie banners, pop-ups or tracking; tap the shield to turn it off for one site. To block them in Safari too, open Settings → Apps → Safari → Extensions and turn on Nexonic Ad Block, Nexonic Privacy and Nexonic Annoyances.";

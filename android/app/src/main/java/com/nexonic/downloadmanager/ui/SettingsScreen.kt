@@ -401,7 +401,7 @@ fun SettingsScreen(browser: Browser, message: (String) -> Unit) {
             }
 
             Section("Browser and privacy")
-            Toggle("Block ads and trackers", "Pages in the browser load without ads, pop-up ads or tracking. Turn it off for one site from the bookmarks menu.", adblock) {
+            Toggle("Block ads and trackers", "Pages in the browser load without ads, cookie banners, pop-ups or tracking. Turn it off for one site from the bookmarks menu.", adblock) {
                 adblock = it; s.adblock = it; browser.reload()
             }
             Toggle("Block third-party cookies", "Sites can't track you across other sites.", block3p) {
