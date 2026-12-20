@@ -76,6 +76,56 @@
         "path": "rules/annoyances.json"
       },
       {
+        "id": "antiadblock",
+        "enabled": true,
+        "path": "rules/antiadblock.json"
+      },
+      {
+        "id": "malware",
+        "enabled": true,
+        "path": "rules/malware.json"
+      },
+      {
+        "id": "region-de",
+        "enabled": false,
+        "path": "rules/region-de.json"
+      },
+      {
+        "id": "region-fr",
+        "enabled": false,
+        "path": "rules/region-fr.json"
+      },
+      {
+        "id": "region-nl",
+        "enabled": false,
+        "path": "rules/region-nl.json"
+      },
+      {
+        "id": "region-it",
+        "enabled": false,
+        "path": "rules/region-it.json"
+      },
+      {
+        "id": "region-es",
+        "enabled": false,
+        "path": "rules/region-es.json"
+      },
+      {
+        "id": "region-pt",
+        "enabled": false,
+        "path": "rules/region-pt.json"
+      },
+      {
+        "id": "region-zh",
+        "enabled": false,
+        "path": "rules/region-zh.json"
+      },
+      {
+        "id": "region-ru",
+        "enabled": false,
+        "path": "rules/region-ru.json"
+      },
+      {
         "id": "tracking",
         "enabled": true,
         "path": "rules/tracking.json"

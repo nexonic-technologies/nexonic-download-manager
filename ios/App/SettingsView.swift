@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var capMB = SharedSettings.dataCapMB
     @State private var capHours = SharedSettings.dataCapHours
     @State private var adblock = AdBlock.enabled
+    @State private var blockDangerous = SharedSettings.blockDangerous
     @State private var safari: [Bool] = []
 
     var body: some View {
@@ -68,6 +69,9 @@ struct SettingsView: View {
                         AdBlock.enabled = v
                         browser.applyAdBlock(for: browser.web.url)
                         browser.web.reload()
+                    }
+                    Toggle("Block Dangerous Sites and Downloads", isOn: $blockDangerous).onChange(of: blockDangerous) { _, v in
+                        SharedSettings.blockDangerous = v
                     }
                     LabeledContent("Safari: Nexonic Ad Block", value: safari.count > 0 && safari[0] ? String(localized: "On") : String(localized: "Off"))
                     LabeledContent("Safari: Nexonic Privacy", value: safari.count > 1 && safari[1] ? String(localized: "On") : String(localized: "Off"))

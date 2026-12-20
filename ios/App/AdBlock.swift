@@ -1,3 +1,4 @@
+import NexonicKit
 import SafariServices
 import WebKit
 
@@ -5,7 +6,15 @@ import WebKit
 /// inside the three Safari content-blocker extensions; the browser compiles the same files once per app version and
 /// WebKit keeps the compiled lists, so later launches load them at once. Element hiding is part of the lists.
 enum AdBlock {
-    static let lists = ["webkit-ads", "webkit-privacy", "webkit-annoyances"]
+    static let mainLists = ["webkit-ads", "webkit-privacy", "webkit-annoyances"]
+    /// Lists for one language's sites (in the app itself, used by the in-app browser only).
+    static let regions = ["de": "region-de", "fr": "region-fr", "nl": "region-nl", "it": "region-it", "es": "region-es",
+                          "pt": "region-pt", "zh": "region-zh", "ru": "region-ru", "uk": "region-ru", "be": "region-ru", "kk": "region-ru"]
+    static var regionList: String? {
+        let code = Locale.current.language.languageCode?.identifier.lowercased() ?? ""
+        return regions[code].map { "webkit-\($0)" }
+    }
+    static var lists: [String] { mainLists + (regionList.map { [$0] } ?? []) }
     /// Safari extensions, in the same order as `lists`.
     static let safariExtensions = ["com.nexonic.downloadmanager.adblock", "com.nexonic.downloadmanager.privacy", "com.nexonic.downloadmanager.annoyances"]
 
@@ -36,8 +45,9 @@ enum AdBlock {
             var keep: Set<String> = []
             for name in lists {
                 guard let url = file(name) else { continue }
-                let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                let id = "nexonic-\(name)-\(version)-\(size)"
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                let stamp = Int(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)
+                let id = "nexonic-\(name)-\(version)-\(values?.fileSize ?? 0)-\(stamp)"
                 keep.insert(id)
                 if let list = try? await store.nxLookUp(id) { out.append(list); continue }
                 guard let json = try? String(contentsOf: url, encoding: .utf8),
@@ -56,8 +66,14 @@ enum AdBlock {
         return compiled
     }
 
-    /// A rule file from the content-blocker extension that carries it, or from the app itself.
+    /// Forgets the compiled lists, so the browser compiles newly downloaded ones (see AdBlockUpdates).
+    @MainActor static func reset() { compiled = [] }
+
+    /// A rule file: a newer copy downloaded between releases, else the content-blocker extension that carries it, else
+    /// the app itself.
     static func file(_ name: String) -> URL? {
+        let updated = AdBlockUpdates.folder.appendingPathComponent("\(name).json")
+        if FileManager.default.fileExists(atPath: updated.path) { return updated }
         if let plugins = Bundle.main.builtInPlugInsURL,
            let items = try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil) {
             for appex in items where appex.pathExtension == "appex" {

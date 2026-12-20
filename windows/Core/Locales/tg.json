@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Тахассуси гурӯҳӣ (тахассус, канал ё рӯйхати бозикуниҳо)…",
     "{0} found so far…": "{0} то ҳол ёфт шуд…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} ёфт шуд · {1} илова карда шуд · {2} аллакай боргирӣ шудааст · {3} аз ҷониби филтрҳо хориҷ карда шуд · {4} дастрас нест",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Як пайвандро ба профил, канал, рӯйхати бозикуниҳо, галерея ё саҳифа дар ягон сайте, ки раванди видеоӣ дастгирӣ мекунад, часпонед. Nexonic ҳар як видеоеро, ки барои ҳама кушода аст, меёбад (бе зарурати воридшавӣ), онҳоеро, ки шумо аллакай доред, рад мекунад ва боқимондаҳоро дар навбати худ боргирӣ мекунад."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Як пайвандро ба профил, канал, рӯйхати бозикуниҳо, галерея ё саҳифа дар ягон сайте, ки раванди видеоӣ дастгирӣ мекунад, часпонед. Nexonic ҳар як видеоеро, ки барои ҳама кушода аст, меёбад (бе зарурати воридшавӣ), онҳоеро, ки шумо аллакай доред, рад мекунад ва боқимондаҳоро дар навбати худ боргирӣ мекунад.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

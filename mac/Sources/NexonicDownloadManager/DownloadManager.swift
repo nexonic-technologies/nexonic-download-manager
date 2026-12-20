@@ -172,6 +172,7 @@ final class DownloadManager: ObservableObject {
 
     init() {
         try? FileManager.default.createDirectory(at: AppPaths.support, withIntermediateDirectories: true)
+        if DangerousSites.enabled { Task.detached(priority: .background) { await DangerousSites.update() } }
         var loadedSettings = Self.load(AppSettings.self, from: AppPaths.settings) ?? AppSettings()
         let list = SavedFile.read([DownloadRecord].self, from: AppPaths.downloads)
         var loadedItems = list.value ?? []
@@ -358,6 +359,8 @@ final class DownloadManager: ObservableObject {
         let limit = job.speedLimitKBps ?? (o.speedLimitKBps > 0 ? o.speedLimitKBps : profile?.speedLimitKBps ?? 0)
         record.speedLimitKBps = limit > 0 ? limit : nil
         if !(job.start ?? (profile?.startAtOnce == false ? false : o.start)) { record.status = .paused }
+        // A site known to spread malware: listed as stopped, never fetched.
+        if DangerousSites.contains(url) { record.status = .failed; record.error = String(localized: "Stopped: this site is known to spread malware") }
         items.append(record)
         schedule()
         persist()
@@ -697,6 +700,12 @@ final class DownloadManager: ObservableObject {
     private var manual = Set<UUID>()
 
     private func startTransfer(_ item: DownloadRecord) {
+        if DangerousSites.contains(item.url), let i = items.firstIndex(where: { $0.id == item.id }) {
+            items[i].status = .failed
+            items[i].error = String(localized: "Stopped: this site is known to spread malware")
+            persist()
+            return
+        }
         let t: Downloader
         let profile = HostProfiles.match(settings.hostProfiles, item.url)
         let proxy = profile?.proxy ?? settings.proxy

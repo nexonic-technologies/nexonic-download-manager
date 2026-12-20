@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profile Batch (profile, channel or playlist)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0}找到 · {1}添加 · {2}已经下载 · {3}被过滤器遗漏 · {4}无法访问",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "将一个链接粘贴到视频引擎支持的任何网站上的个人资料、频道、播放列表、画廊或页面。 Nexonic 会找到所有对所有人开放的视频(无需登录 ), 跳过您已经拥有的视频,并将其余视频下载到自己的队列中。"
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "将一个链接粘贴到视频引擎支持的任何网站上的个人资料、频道、播放列表、画廊或页面。 Nexonic 会找到所有对所有人开放的视频(无需登录 ), 跳过您已经拥有的视频,并将其余视频下载到自己的队列中。",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

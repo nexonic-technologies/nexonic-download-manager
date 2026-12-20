@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_Profile Batch (profile, channel or playlist)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} instab · {1} miżjud · {2} diġà tniżżel · {3} tħalla barra mill-filtri · {4} mhux aċċessibbli",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Waħħal link waħda għal profil, kanal, playlist, gallerija jew paġna fuq kwalunkwe sit li l-magna tal-vidjow tappoġġja.Nexonic isib kull vidjow li huwa miftuħ għal kulħadd (l-ebda login meħtieġ), jaqbeż dawk li diġà għandek u jniżżel il-bqija fil-kju tagħhom stess."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "Waħħal link waħda għal profil, kanal, playlist, gallerija jew paġna fuq kwalunkwe sit li l-magna tal-vidjow tappoġġja.Nexonic isib kull vidjow li huwa miftuħ għal kulħadd (l-ebda login meħtieġ), jaqbeż dawk li diġà għandek u jniżżel il-bqija fil-kju tagħhom stess.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

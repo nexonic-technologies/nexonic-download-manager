@@ -285,6 +285,7 @@
     "_Profile Batch (profile, channel or playlist)…": "_פרופיל קבוצתי (פרופיל, ערוץ או רשימת השמעה)…",
     "{0} found so far…": "{0} found so far…",
     "{0} found · {1} added · {2} already downloaded · {3} left out by filters · {4} not accessible": "{0} נמצא · {1} הוסף · {2} כבר הורד · {3} נדחה על ידי מסננים · {4} לא נגיש",
-    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "הדביקו קישור אחד לפרופיל, ערוץ, רשימת השמעה, גלריה או דף בכל אתר המנוע וידאו תומך. Nexonic מוצא כל וידאו שהוא פתוח לכולם (אין צורך להירשם), דוחף את אלה שכבר יש לך ומורידה את השאר בתור שלהם."
+    "Paste one link to a profile, channel, playlist, gallery or page on any site the video engine supports. Nexonic finds every video that is open to everyone (no login needed), skips the ones you already have and downloads the rest in their own queue.": "הדביקו קישור אחד לפרופיל, ערוץ, רשימת השמעה, גלריה או דף בכל אתר המנוע וידאו תומך. Nexonic מוצא כל וידאו שהוא פתוח לכולם (אין צורך להירשם), דוחף את אלה שכבר יש לך ומורידה את השאר בתור שלהם.",
+    "Stopped: this site is known to spread malware": "Stopped: this site is known to spread malware"
   }
 }

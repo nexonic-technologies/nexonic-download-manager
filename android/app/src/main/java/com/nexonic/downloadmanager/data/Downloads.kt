@@ -83,6 +83,8 @@ object Downloads {
         secrets = SecretStore(app)
         settings = Settings(app)
         settings.applyFormats()
+        // Ad-block rules, also used to stop downloads from sites known to spread malware.
+        if (settings.adblock || settings.adblockMalware) com.nexonic.downloadmanager.browser.AdBlock.load(app)
         com.nexonic.downloadmanager.core.Http.readTimeoutMs = settings.readTimeout * 1000
         applySpeedLimit()
         main.postDelayed(object : Runnable { override fun run() { applySpeedLimit(); main.postDelayed(this, 30_000) } }, 30_000)
@@ -260,6 +262,14 @@ object Downloads {
         }
         val id = maxOf(System.currentTimeMillis(), (_items.value.maxOfOrNull { it.id } ?: 0) + 1)
         val name = FileNames.sanitize(d.fileName)
+        // A site known to spread malware: the download is listed as stopped and never fetched.
+        if (settings.adblockMalware && com.nexonic.downloadmanager.browser.AdBlock.isDangerous(d.url)) {
+            val stopped = DownloadItem(id = id, url = d.url, fileName = name, status = Status.FAILED,
+                error = com.nexonic.downloadmanager.core.tr("Stopped: this site is known to spread malware"))
+            _items.value = listOf(stopped) + _items.value
+            persist()
+            return id
+        }
         if (!d.secrets.isEmpty) secrets.put(id, d.secrets)
         mimes[id] = d.mime
         val item = DownloadItem(
@@ -281,9 +291,18 @@ object Downloads {
     }
 
     fun resume(id: Long) {
+        if (blockedAsDangerous(id)) return
         update(id) { if (it.status == Status.COMPLETE || it.status == Status.DOWNLOADING) it else it.copy(status = Status.QUEUED, error = null, retryAt = null, autoRetries = 0) }
         if (settings.maxManualActive > 0) synchronized(this) { manual.add(id) }
         pump()
+    }
+
+    /** A download from a site known to spread malware stays stopped, even when started again by hand. */
+    private fun blockedAsDangerous(id: Long): Boolean {
+        val item = get(id) ?: return false
+        if (!settings.adblockMalware || !com.nexonic.downloadmanager.browser.AdBlock.isDangerous(item.url)) return false
+        update(id) { it.copy(status = Status.FAILED, error = com.nexonic.downloadmanager.core.tr("Stopped: this site is known to spread malware")) }
+        return true
     }
 
     // ---- Profile Batch ----
@@ -405,6 +424,7 @@ object Downloads {
     }
 
     fun retry(id: Long) {
+        if (blockedAsDangerous(id)) return
         update(id) { it.copy(status = Status.QUEUED, error = null, retryAt = null, autoRetries = 0) }
         pump()
     }

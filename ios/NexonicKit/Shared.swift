@@ -70,6 +70,11 @@ public final class ChangeObserver {
 
 /// Settings shared by the app and the Share extension.
 public enum SharedSettings {
+    /// Stop pages and downloads from sites known to spread malware (on unless turned off).
+    public static var blockDangerous: Bool {
+        get { AppGroup.defaults.object(forKey: "blockDangerous") as? Bool ?? true }
+        set { AppGroup.defaults.set(newValue, forKey: "blockDangerous") }
+    }
     public static var wifiOnly: Bool {
         get { AppGroup.defaults.bool(forKey: "wifiOnly") }
         set { AppGroup.defaults.set(newValue, forKey: "wifiOnly") }
