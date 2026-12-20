@@ -37,6 +37,8 @@ computer.
 | `scripting` | to collect the links of the current page (or of the selected text) when the user asks to download them all |
 | `webRequest` | to notice video streams the page plays, for "Download this video" |
 | `tabs` | the current page's address and title for the context menu and the popup |
+| `declarativeNetRequest` | the built-in ad blocker: the browser blocks ads, trackers and tracking tags in links using the rule lists shipped inside the extension; nothing is sent anywhere |
+| `declarativeNetRequestFeedback` | to show how many ads and trackers were blocked on the current page in the popup |
 | host access (all sites) | downloads and videos can come from any site |
 
 **Data:** the extension collects nothing and sends nothing anywhere except to the app on the same computer. When you
