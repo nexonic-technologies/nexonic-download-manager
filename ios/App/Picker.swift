@@ -12,7 +12,8 @@ enum Picker {
             + "(document.head||document.documentElement).appendChild(st);s.forEach(function(x){try{st.sheet.insertRule(x+'{display:none!important}',st.sheet.cssRules.length)}catch(e){}})})(" + list + ");"
     }
 
-    private static let js = #"(function(T){
+    private static let js = #"""
+(function(T){
 if(window.__nexonicPicker){return;}
 var host=document.createElement('div');host.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none';
 var root=host.attachShadow({mode:'closed'});
@@ -45,5 +46,6 @@ go.onclick=function(){if(!picked)return;var s=sel(picked);picked.style.setProper
 stop.onclick=end;
 document.addEventListener('click',onClick,true);
 window.__nexonicPicker=true;
-})("#
+})(
+"""#
 }

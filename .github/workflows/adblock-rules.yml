@@ -30,12 +30,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift; then echo "Rules unchanged."; exit 0; fi
+          if git diff --quiet -- extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json; then echo "Rules unchanged."; exit 0; fi
           branch="adblock-rules-$(date -u +%Y%m%d)"
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift adblock/index.json
+          git add extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json adblock/index.json
           git commit -m "Ad-block rules: weekly update from the filter lists"
           git push -u origin "$branch"
           gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" \

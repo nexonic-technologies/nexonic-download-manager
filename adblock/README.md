@@ -7,12 +7,13 @@ Turns community filter lists into rule files for every platform NDM runs on. Our
 | `extension/rules/<id>.json` | browser extension, network blocking (one rule set per list, switchable; regional lists switch on with the browser's language) |
 | `extension/rules/tracking.json` | browser extension, removes tracking tags (utm_*, fbclid, gclid…) from page addresses |
 | `extension/rules/cosmetic-<id>.json` | browser extension, hiding leftover ad boxes (`adblock-page.js`) |
-| `extension/rules/malware.json`, `malware-hosts.json` | browser extension, dangerous sites: pages and downloads stopped; the Windows app embeds the host list |
+| `extension/rules/malware.json`, `malware-hosts.json` | browser extension, dangerous sites: pages and downloads stopped |
 | `android/app/src/main/assets/adblock/engine.json` | Android in-app browser (host sets plus patterns for the app's own matcher, and dangerous sites) |
 | `android/app/src/main/assets/adblock/engine-region-<xx>.json` | Android, the list for the phone's language |
 | `ios/AdBlock/webkit-<id>.json` | iPhone browser and the Safari content blockers (Nexonic Ad Block, Nexonic Privacy, Nexonic Annoyances); `webkit-region-<xx>` in the app only |
 | `ios/AdBlock/malware-hosts.json` | iPhone app and Share extension, download check |
 | `mac/Sources/NexonicCore/DangerousSitesList.swift` | Mac app, download check |
+| `windows/Core/malware-hosts.json` | Windows and Linux apps, download check (embedded) |
 | `adblock/index.json` | size and SHA-256 of each app rule file, for updates between releases |
 | `dist/report.json` | counts for release notes and checks |
 

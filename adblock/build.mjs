@@ -10,7 +10,8 @@
 //   ../android/app/src/main/assets/adblock/engine-region-<xx>.json  the same, for one language's sites
 //   ../ios/AdBlock/webkit-<id>.json         WebKit content-blocking rules (iPhone browser and Safari extensions)
 //   ../ios/AdBlock/malware-hosts.json       dangerous sites, for the iPhone download check
-//   ../mac/Sources/NexonicCore/DangerousSitesList.swift   the same, for the Mac app (Windows embeds the extension's copy)
+//   ../mac/Sources/NexonicCore/DangerousSitesList.swift   the same, for the Mac app
+//   ../windows/Core/malware-hosts.json      the same, embedded by the Windows and Linux apps
 //   index.json                              size and SHA-256 of each app rule file, for updates between releases
 //   dist/report.json                        counts, for the release notes and checks
 // A list marked "optional" (one whose server some build machines can't reach) keeps its last files when it can't be
@@ -131,6 +132,7 @@ malwareHosts ??= [];
 write(join(ext, "tracking.json"), [trackingRule(nextId)]);
 write(join(ext, "malware-hosts.json"), malwareHosts);
 write(join(ios, "malware-hosts.json"), malwareHosts);
+write(join(here, "../windows/Core/malware-hosts.json"), malwareHosts); // embedded by the Windows and Linux apps
 // The Mac app carries the list in its code (a Swift package has no simple resource files): one host per line.
 writeFileSync(join(here, "../mac/Sources/NexonicCore/DangerousSitesList.swift"),
   "// Written by adblock/build.mjs from the dangerous-sites list: one host per line. Do not edit by hand.\nenum DangerousSitesList {\n    static let bundled = \"\"\"\n"
