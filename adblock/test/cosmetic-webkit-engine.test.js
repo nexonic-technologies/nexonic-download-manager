@@ -15,7 +15,7 @@ test("element hiding per site with exceptions", () => {
 });
 
 test("WebKit url filters and rule order", () => {
-  assert.equal(urlRegex("||ads.test^"), "^[a-z][a-z0-9.+-]*://([^/:]+\\.)?ads\\.test[:/]");
+  assert.equal(urlRegex("||ads.test^"), "^[a-z][a-z0-9.+-]*://([^/:@]+\\.)?ads\\.test(:[0-9]+)?/");
   assert.equal(urlRegex("/track/*.js"), "/track/.*\\.js");
   assert.ok(new RegExp(urlRegex("||ads.test^")).test("https://cdn.ads.test/x.js"));
   assert.ok(!new RegExp(urlRegex("||ads.test^")).test("https://badads.test/x.js"));
@@ -36,4 +36,12 @@ test("engine file: host sets and kept patterns", () => {
 
 test("WebKit patterns never contain alternation", () => {
   assert.equal(urlRegex("/addyn|*;adtech;"), null);
+});
+
+test("WebKit host rules don't match a trusted name placed before @ (user info)", () => {
+  const re = new RegExp(urlRegex("||trusted.test^"));
+  assert.equal(re.test("https://trusted.test/a"), true);
+  assert.equal(re.test("https://cdn.trusted.test:8443/a"), true);
+  assert.equal(re.test("https://trusted.test:80@tracker.example/a"), false);
+  assert.equal(re.test("https://x@trusted.test.evil.example/a"), false);
 });

@@ -33,7 +33,10 @@ public enum ProblemReport {
 
     /// Error texts can quote a link: only its server is kept.
     static func scrub(_ text: String?) -> String? {
-        guard let text, let re = try? NSRegularExpression(pattern: #"(?i)\b(https?|ftp)://([^/\s"'<>]+)[^\s"'<>]*"#) else { return text }
-        return re.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1://$2/…")
+        // Links keep only their site: no path or query, no user:password@ and no magnet details.
+        guard let text, let re = try? NSRegularExpression(pattern: #"(?i)\b(https?|ftp)://(?:[^/\s"'<>@]*@)?([^/\s"'<>@]+)[^\s"'<>]*"#),
+              let magnet = try? NSRegularExpression(pattern: #"(?i)\bmagnet:\?[^\s"'<>]*"#) else { return text }
+        let sited = re.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1://$2/…")
+        return magnet.stringByReplacingMatches(in: sited, range: NSRange(sited.startIndex..., in: sited), withTemplate: "magnet:…")
     }
 }

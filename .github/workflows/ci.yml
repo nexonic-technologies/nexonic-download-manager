@@ -219,7 +219,7 @@ jobs:
           node --check build/extension-firefox/background.js
           node --check extension/content.js
       - name: Firefox add-on passes the linter
-        run: npx --yes web-ext@8 lint --source-dir build/extension-firefox --warnings-as-errors=false
+        run: npx --yes web-ext@8.10.0 lint --source-dir build/extension-firefox --warnings-as-errors=false
       - name: No outside names or AI co-authors
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

@@ -38,6 +38,9 @@ public static class ProblemReport
     }
 
     /// <summary>Error texts can quote a link: only its server is kept.</summary>
+    // Links keep only their site: no path or query, no user:password@ and no magnet details.
     static string? Scrub(string? text) => text == null ? null
-        : System.Text.RegularExpressions.Regex.Replace(text, @"(?i)\b(https?|ftp)://([^/\s""'<>]+)[^\s""'<>]*", "$1://$2/…");
+        : System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(text, @"(?i)\b(https?|ftp)://(?:[^/\s""'<>@]*@)?([^/\s""'<>@]+)[^\s""'<>]*", "$1://$2/…"),
+            @"(?i)\bmagnet:\?[^\s""'<>]*", "magnet:…");
 }

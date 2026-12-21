@@ -6,8 +6,12 @@ services:
       dockerfile: docker/Dockerfile
     image: nexonic-server
     restart: unless-stopped
+    # Inside Docker every visitor looks like it comes from the local network (Docker rewrites the address), so the
+    # server's own "this network only" check can't tell a phone at home from the internet. Phones still need the pairing
+    # key, but never forward this port on your router, and set NDM_BIND to this machine's network address (for example
+    # 192.168.1.10) so the port is opened on that network only. Use a reverse proxy with HTTPS to reach it from outside.
     ports:
-      - "47813:47813"
+      - "${NDM_BIND:-0.0.0.0}:47813:47813"
     environment:
       # The address phones use to reach this machine (its address on your network), shown in the pairing code.
       NDM_HOST: "192.168.1.10"

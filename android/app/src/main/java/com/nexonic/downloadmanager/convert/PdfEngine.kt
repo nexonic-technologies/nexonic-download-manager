@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfRenderer
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import com.nexonic.downloadmanager.core.FileNames
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
@@ -39,7 +40,7 @@ object PdfEngine {
     fun run(context: Context, action: ConvertAction, files: List<File>, o: ConvertOptions, work: File, name: String, job: ConverterJob): List<File> {
         PDFBoxResourceLoader.init(context.applicationContext)
         val names = job.inputs.map { it.name }
-        val stem = names.first().substringBeforeLast('.')
+        val stem = FileNames.sanitize(names.first().substringBeforeLast('.'))
         return when (action) {
             ConvertAction.PDF_MERGE -> {
                 if (files.size < 2) throw ConvertException("Choose at least two PDFs to merge")

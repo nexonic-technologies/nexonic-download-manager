@@ -248,7 +248,12 @@ struct TorrentAddView: View {
     static func copyIn(_ url: URL) -> URL? {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), data.count < 8 * 1024 * 1024 else { return nil }
+        // The size is checked before the file is read, and at most 8 MB is ever read into memory.
+        let limit = 8 * 1024 * 1024
+        if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size >= limit { return nil }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: limit), data.count < limit else { return nil }
         let target = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".torrent")
         return (try? data.write(to: target)) != nil ? target : nil
     }

@@ -85,6 +85,24 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
         ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }), ["isError"] = error,
     };
 
+    /// <summary>A full path (no "..") inside one of the person's own folders for files.</summary>
+    public static bool MayUseFolder(string folder)
+    {
+        if (!Path.IsPathFullyQualified(folder) || folder.Split('/', '\\').Contains("..")) return false;
+        var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var allowed = new[]
+        {
+            Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+        };
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return allowed.Where(x => !string.IsNullOrEmpty(x))
+            .Select(x => Path.GetFullPath(x).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar)
+            .Any(x => full.StartsWith(x, cmp));
+    }
+
     async Task<string> CallAsync(string name, JsonObject a, CancellationToken ct)
     {
         string Arg(string key) => TryText(a[key], out var v) ? v.Trim() : throw new InvalidOperationException($"{key} must be text.");
@@ -94,7 +112,12 @@ public sealed class McpServer(Func<DownloadJob, bool> add, HttpClient? api = nul
             var magnet = url.StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase);
             if (!magnet && !(Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"))
                 throw new InvalidOperationException("Give an http(s) or magnet link.");
-            var job = new DownloadJob(url, Arg("file_name") is { Length: > 0 } f ? f : null) { Folder = Arg("folder") is { Length: > 0 } d ? d : null };
+            // An AI tool reads text from web pages and download lists, so it may be talked into odd requests: the name is
+            // cleaned and a chosen folder must be one of the person's own media folders (never startup, settings or
+            // system folders).
+            var folder = Arg("folder") is { Length: > 0 } d ? d : null;
+            if (folder != null && !MayUseFolder(folder)) throw new InvalidOperationException("folder must be a full path inside Downloads, Desktop, Documents, Music, Pictures or Videos.");
+            var job = new DownloadJob(url, Arg("file_name") is { Length: > 0 } f ? FileNames.Sanitize(f) : null) { Folder = folder };
             if (!add(job)) throw new InvalidOperationException("The download could not be handed to the app.");
             return $"Added {url}. It appears in Nexonic Download Manager.";
         }

@@ -16,6 +16,18 @@ _RESERVED_IG = ('p', 'reel', 'reels', 'tv', 'stories', 'explore', 'accounts', 'd
 
 
 
+_SHORTCODE = re.compile(r'[A-Za-z0-9_-]{5,64}$')
+
+
+def _host(url):
+    """The lower-case host of a link ('' when it isn't one)."""
+    from urllib.parse import urlparse
+    try:
+        return (urlparse(str(url or '')).hostname or '').rstrip('.').lower()
+    except ValueError:
+        return ''
+
+
 def _json_text(text):
     """A JSON string's text; the raw text when the 200-character cut ended inside an escape (a lone \\ or \\u12)."""
     try:
@@ -32,7 +44,7 @@ def _title(text, fallback):
 class NexonicInstagramProfileIE(InfoExtractor):
     IE_NAME = 'instagram:profile'
     IE_DESC = 'Instagram profile (public posts shown to visitors)'
-    _VALID_URL = r'https?://(?:www\.)?instagram\.com/(?!(?:%s)/)(?P<id>[A-Za-z0-9._]{1,30})/?(?:reels/?|videos/?)?(?:$|[?#])' % '|'.join(_RESERVED_IG)
+    _VALID_URL = r'https?://(?:www\.)?instagram\.com/(?!(?:%s)/)(?!\.{1,2}(?:/|$|[?#]))(?P<id>[A-Za-z0-9._]{1,30})/?(?:reels/?|videos/?)?(?:$|[?#])' % '|'.join(_RESERVED_IG)
     _APP_ID = '936619743392459'  # the id Instagram's own web page sends; public, not an account
 
     def _headers(self, user):
@@ -57,7 +69,7 @@ class NexonicInstagramProfileIE(InfoExtractor):
         typename = n.get('__typename') or ''
         videos = n.get('is_video') or n.get('product_type') in ('clips', 'igtv') or any(
             traverse_obj(n, ('edge_sidecar_to_children', 'edges', ..., 'node', 'is_video')) or [])
-        if not videos or not n.get('shortcode'):
+        if not videos or not _SHORTCODE.match(str(n.get('shortcode') or '')):
             return None
         kind = 'reel' if n.get('product_type') == 'clips' else 'p'
         return {
@@ -71,7 +83,7 @@ class NexonicInstagramProfileIE(InfoExtractor):
     def _entry_from_item(it):
         code = it.get('code')
         videos = it.get('media_type') == 2 or any(m.get('media_type') == 2 for m in it.get('carousel_media') or [])
-        if not videos or not code:
+        if not videos or not _SHORTCODE.match(str(code or '')):
             return None
         kind = 'reel' if it.get('product_type') == 'clips' else 'p'
         return {
@@ -103,8 +115,12 @@ class NexonicInstagramProfileIE(InfoExtractor):
                     yield e
             cursor = traverse_obj(timeline, ('page_info', 'end_cursor'))
             more = traverse_obj(timeline, ('page_info', 'has_next_page'))
-            page = 1
-            while more and cursor:
+            page, seen_cursors = 1, set()
+            if not re.fullmatch(r'\d{1,30}', str(u.get('id') or '')):
+                return
+            # Stops at a cursor seen before (a loop) and after 400 pages (about 4,800 posts).
+            while more and cursor and cursor not in seen_cursors and page < 400:
+                seen_cursors.add(cursor)
                 page += 1
                 feed = self._api(f'feed/user/{u["id"]}/', user, f'Reading page {page}', {'count': 12, 'max_id': cursor})
                 items = (feed or {}).get('items')
@@ -119,6 +135,8 @@ class NexonicInstagramProfileIE(InfoExtractor):
                         seen.add(e['id'])
                         yield e
                 more, cursor = feed.get('more_available'), feed.get('next_max_id')
+                if cursor is not None and not isinstance(cursor, str):
+                    cursor = str(cursor)
 
         return self.playlist_result(entries(), user, u.get('full_name') or user, playlist_count=total)
 
@@ -145,10 +163,14 @@ class NexonicRedditListingIE(InfoExtractor):
                     if isinstance(e.cause, HTTPError) and e.cause.status == 404:
                         raise ExtractorError(N + 'This Reddit page does not exist or is not public.', expected=True) from e
                     raise
-                for p in traverse_obj(data, ('data', 'children', ..., 'data')):
-                    if p.get('is_video') or p.get('post_hint') in ('hosted:video', 'rich:video') or 'v.redd.it' in (p.get('url') or ''):
+                for p in traverse_obj(data, ('data', 'children', ..., 'data')) or []:
+                    link = str(p.get('permalink') or '')
+                    # Only a path on reddit.com (never "//other.site" or "@other.site", which would point elsewhere).
+                    if not re.fullmatch(r'/r/[\w-]+/comments/\w+(?:/[^\s?#@]*)?', link):
+                        continue
+                    if p.get('is_video') or p.get('post_hint') in ('hosted:video', 'rich:video') or _host(p.get('url')) == 'v.redd.it':
                         yield {'_type': 'url', 'ie_key': 'Reddit', 'id': p.get('id'),
-                               'url': 'https://www.reddit.com' + p['permalink'], 'title': _title(p.get('title'), p.get('id')),
+                               'url': 'https://www.reddit.com' + link, 'title': _title(p.get('title'), p.get('id')),
                                'duration': traverse_obj(p, ('media', 'reddit_video', 'duration')),
                                'timestamp': int_or_none(p.get('created_utc'))}
                 after = traverse_obj(data, ('data', 'after'))
@@ -161,7 +183,7 @@ class NexonicRedditListingIE(InfoExtractor):
 class NexonicFacebookPageIE(InfoExtractor):
     IE_NAME = 'facebook:page'
     IE_DESC = 'Facebook page or profile (videos and reels shown to visitors)'
-    _VALID_URL = r'https?://(?:www\.|m\.)?facebook\.com/(?!(?:watch|reel|videos|groups|events|share|story\.php|photo|permalink\.php|login|marketplace|gaming)\b)(?P<id>(?:profile\.php\?id=\d+)|[\w.-]+)(?:/(?P<tab>videos|reels|reels_tab|videos_by))?/?(?:$|[?#&])'
+    _VALID_URL = r'https?://(?:www\.|m\.)?facebook\.com/(?!(?:watch|reels?|videos|groups|events|share|story\.php|photo|permalink\.php|login|marketplace|gaming)\b)(?P<id>(?:profile\.php\?id=\d+)|[\w.-]+)(?:/(?P<tab>videos|reels|reels_tab|videos_by))?/?(?:$|[?#&])'
 
     def _real_extract(self, url):
         page = self._match_id(url)

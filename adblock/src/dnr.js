@@ -72,10 +72,10 @@ export function toDnr(network, { startId = 1, maxRules = 30000 } = {}) {
       stats.packed++;
     }
   }
-  // Allow rules first, so a full budget never drops an exception and leaves its block rule in place.
-  singles.sort((a, b) => (b.action.type !== "block") - (a.action.type !== "block"));
   for (const s of singles) rules.push(s);
   stats.single = singles.length;
+  // Allow rules first (packed or single), so a full budget never drops an exception and leaves its block rule in place.
+  rules.sort((a, b) => (b.action.type !== "block") - (a.action.type !== "block"));
   const kept = rules.slice(0, maxRules).map((r, i) => ({ id: startId + i, ...r }));
   stats.dropped = rules.length - kept.length;
   return { rules: kept, stats };

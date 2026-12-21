@@ -62,7 +62,7 @@ jobs:
             echo "::error::AMO keys missing: the Firefox add-on would be unsigned. Add AMO_JWT_ISSUER and AMO_JWT_SECRET."; exit 1
           fi
           V="$(cat VERSION)"
-          npx --yes web-ext@8 sign --source-dir build/extension-firefox --channel unlisted \
+          npx --yes web-ext@8.10.0 sign --source-dir build/extension-firefox --channel unlisted \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir build/signed --timeout 900000
           signed="$(ls build/signed/*.xpi | head -1)"
           cp "$signed" "build/NexonicFirefoxAddon-$V.xpi"
@@ -85,7 +85,7 @@ jobs:
           m["version"] = sys.argv[1]
           json.dump(m, open(p, "w"), indent=2)
           PY
-          npx --yes web-ext@8 sign --source-dir build/extension-firefox-listed --channel listed --approval-timeout 0 \
+          npx --yes web-ext@8.10.0 sign --source-dir build/extension-firefox-listed --channel listed --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir build/listed --timeout 900000
       - name: Draft release
         env:

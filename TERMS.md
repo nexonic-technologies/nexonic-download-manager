@@ -24,7 +24,11 @@ The Software does not support, and must not be used to bypass, DRM, encryption, 
 4. PRIVACY
 The Software has no accounts, no advertising and no tracking. It does not collect or send your personal data or your download history to the author. Your settings and download list stay on your computer. The Software connects only to:
   - the addresses you ask it to download from;
-  - GitHub, to keep its built-in video engine up to date and when you choose Check for Updates.
+  - GitHub, to keep its built-in video engine up to date and when you choose Check for Updates;
+  - when the built-in ad blocker is on: GitHub about once a day for the current ad-block and dangerous-site lists, and
+    (browser extension only) the public Phishing.Database list; only the lists are downloaded, nothing about you is sent;
+  - services you set up yourself, such as a proxy, a debrid service, feeds, a phone notification address, encrypted DNS,
+    torrent block lists or the sponsor-segment list for videos.
 The browser extension sends links only to the app on your own computer.
 
 5. THIRD-PARTY COMPONENTS

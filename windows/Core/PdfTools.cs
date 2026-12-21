@@ -19,6 +19,25 @@ static class PdfTools
     public static string Run(ConvertAction action, IReadOnlyList<string> inputs, ConvertOptions o, string output, string? ffmpeg,
         Action<double>? progress, CancellationToken ct)
     {
+        // The PDF reader walks nested content with recursion; a crafted file nested very deeply could overflow a normal
+        // thread's stack (which ends the app: no catch can stop it). The work runs on a thread with a large stack.
+        string? result = null;
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
+        var worker = new Thread(() =>
+        {
+            try { result = RunTask(action, inputs, o, output, ffmpeg, progress, ct); }
+            catch (Exception e) { failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e); }
+        }, 256 * 1024 * 1024) { IsBackground = true, Name = "PDF task" };
+        if (OperatingSystem.IsWindows()) worker.SetApartmentState(ApartmentState.STA); // Office conversion uses COM
+        worker.Start();
+        worker.Join();
+        failure?.Throw();
+        return result!;
+    }
+
+    static string RunTask(ConvertAction action, IReadOnlyList<string> inputs, ConvertOptions o, string output, string? ffmpeg,
+        Action<double>? progress, CancellationToken ct)
+    {
         return action switch
         {
             ConvertAction.PdfMerge => Merge(inputs, output, ct),

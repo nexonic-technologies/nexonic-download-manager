@@ -360,7 +360,6 @@ struct SettingsView: View {
                     .disabled(!manager.settings.scanEnabled)
                 Text("Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler).")
                     .font(.caption).foregroundStyle(.secondary)
-            }
                 Section("Rename finished files") {
                     TextField("Pattern (empty = keep the name)", text: $manager.settings.finish.renameMask,
                               prompt: Text("{site} {date} {name}"))
@@ -379,6 +378,7 @@ struct SettingsView: View {
                     Toggle("Videos: cut sponsor segments (from a community list)", isOn: $manager.settings.finish.skipSponsors)
                         .help("Asks a public list of sponsor segments for the video and cuts them from the saved file.")
                 }
+            }
             .formStyle(.grouped)
             .tabItem { Label("After Download", systemImage: "checkmark.seal") }
 

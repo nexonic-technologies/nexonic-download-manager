@@ -10,18 +10,42 @@ public enum BatchPattern {
     private static let range = try! NSRegularExpression(pattern: #"\[(?:(\d+)-(\d+)(?::(\d+))?|([a-zA-Z])-([a-zA-Z]))\]|\{([^{}]*,[^{}]*)\}"#)
 
     public static func count(_ pattern: String) -> Int {
-        parts(pattern).reduce(1) { total, part in
-            let n = total.multipliedReportingOverflow(by: part.count)
+        sizes(pattern).reduce(1) { total, part in
+            let n = total.multipliedReportingOverflow(by: part)
             return n.overflow ? Int.max : n.partialValue
         }
     }
 
     public static func expand(_ pattern: String) throws -> [String] {
-        let ps = parts(pattern)
+        // Counted from the ranges' ends first: "[0-999999999]" must never be built in memory before it is refused.
         let total = count(pattern)
         guard total <= limit else { throw Failure.tooMany(total) }
+        let ps = parts(pattern)
         var out = [""]
         for p in ps { out = out.flatMap { prefix in p.map { prefix + $0 } } }
+        return out
+    }
+
+    /// How many values each part of the pattern has, worked out without listing them.
+    private static func sizes(_ pattern: String) -> [Int] {
+        let ns = pattern as NSString
+        var out: [Int] = []
+        for m in range.matches(in: pattern, range: NSRange(location: 0, length: ns.length)) {
+            func group(_ i: Int) -> String? {
+                let r = m.range(at: i)
+                return r.location == NSNotFound ? nil : ns.substring(with: r)
+            }
+            if let a = group(1), let b = group(2) {
+                guard let from = Int(a), let to = Int(b) else { continue }  // as parts(): not a range it can list
+                let step = max(1, Int(group(3) ?? "1") ?? 1)
+                let span = from <= to ? to.subtractingReportingOverflow(from) : from.subtractingReportingOverflow(to)
+                out.append(span.overflow ? Int.max : span.partialValue / step + 1)
+            } else if let list = group(6) {
+                out.append(list.split(separator: ",", omittingEmptySubsequences: false).count)
+            } else if let a = group(4)?.unicodeScalars.first?.value, let b = group(5)?.unicodeScalars.first?.value {
+                out.append(Int(a <= b ? b - a : a - b) + 1)
+            }
+        }
         return out
     }
 
