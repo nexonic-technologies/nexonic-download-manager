@@ -1,6 +1,10 @@
 using Nexonic.Core;
 
+#if NEXONIC_LINUX
 namespace Nexonic.Linux;
+#else
+namespace Nexonic.App;
+#endif
 
 /// <summary>The optional local automation API (Options → Automation): what scripts may do with the downloads.</summary>
 public sealed partial class DownloadManager : IDownloadControl

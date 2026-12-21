@@ -8,7 +8,10 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Profile Batch: the same manager code as on Linux. -->
+    <!-- The download manager code that is the same as on Linux (Windows keeps only its own parts in DownloadManager.cs). -->
+    <Compile Include="..\..\linux\Desktop\DownloadManager.Shared.cs" Link="DownloadManager.Shared.cs" />
+    <Compile Include="..\..\linux\Desktop\DownloadManager.Api.cs" Link="DownloadManager.Api.cs" />
+    <Compile Include="..\..\linux\Desktop\DownloadManager.Convert.cs" Link="DownloadManager.Convert.cs" />
     <Compile Include="..\..\linux\Desktop\DownloadManager.Profiles.cs" Link="DownloadManager.Profiles.cs" />
   </ItemGroup>
   <ItemGroup>
