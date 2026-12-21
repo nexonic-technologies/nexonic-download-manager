@@ -1,9 +1,9 @@
 {
-  "built": "2026-12-20T22:28:30.292Z",
+  "built": "2026-12-21T10:34:07.416Z",
   "files": {
     "android/app/src/main/assets/adblock/engine.json": {
-      "size": 5668677,
-      "sha256": "20c1bf29d066172328904d74f6c70da3d710c9da6f745574110744fb445dd1f9"
+      "size": 5672453,
+      "sha256": "9c9cca600ec6c5cb98db65baf3bb982600357672d10e0aa72829d1e918931cde"
     },
     "android/app/src/main/assets/adblock/engine-region-de.json": {
       "size": 303115,
@@ -30,24 +30,24 @@
       "sha256": "08c0a1f08a6eb69472c293b51951f750b6db9381db6c7a35a534252405acd019"
     },
     "android/app/src/main/assets/adblock/engine-region-zh.json": {
-      "size": 503912,
-      "sha256": "9400b1a7fa2e73ff460d606f57e1cee4acc8938973d91471facf07f32880e6da"
+      "size": 504042,
+      "sha256": "993cbb2abb689b211602bedb9bab1e24d7e7a193e139632988137162602fc2a7"
     },
     "android/app/src/main/assets/adblock/engine-region-ru.json": {
-      "size": 1019184,
-      "sha256": "16a3266167b00461e87a9170580c66d529250ef7f83e9e3594ba5bc4c66c7b89"
+      "size": 1019428,
+      "sha256": "9752dc707608a3dcce16cafde06f1e07c068cc1358850320fa0f5769f9e4cccd"
     },
     "ios/AdBlock/webkit-ads.json": {
-      "size": 8179915,
-      "sha256": "8012d42bdf25f4bc8fd6e944e16652c492e53f249a54a4f3433a3cb94c211cb5"
+      "size": 8200613,
+      "sha256": "715200acfdeeac60f02cd0da53ced6cce9dfbe3b57d2f2b8c9ceb33ded112d07"
     },
     "ios/AdBlock/webkit-privacy.json": {
-      "size": 7060016,
-      "sha256": "e9e49483d6d141f55c4baa51fbb5c9db79208924008c66ce0420b6b733141f85"
+      "size": 7057680,
+      "sha256": "98957d49f76d39a50e39df0348c1b8f6291651adbf162802de052337aa6843f5"
     },
     "ios/AdBlock/webkit-annoyances.json": {
-      "size": 4796630,
-      "sha256": "170d6731f91e4d3f4b112152ef5c50d49547b738d86a307b7a43ff01d13d9581"
+      "size": 4797159,
+      "sha256": "8a78c39b5089067b78e16b1b2266d42ab8f293a364c73a1eaa439515beb07b7c"
     },
     "ios/AdBlock/webkit-region-de.json": {
       "size": 683921,
@@ -74,20 +74,20 @@
       "sha256": "cf30d05db4d6d1ec8e22746b404fdfd9610603202f8c9254d8b0244b33d15f5b"
     },
     "ios/AdBlock/webkit-region-zh.json": {
-      "size": 1681616,
-      "sha256": "65ae4981f6f67ec2a574cc189687d51b54d7be323f3de1cef2575572c0627124"
+      "size": 1682482,
+      "sha256": "78a5628814afa2870a8ddd99617d94a12e02ba3cc7f9235d5244f4166a8f5eee"
     },
     "ios/AdBlock/webkit-region-ru.json": {
-      "size": 3118397,
-      "sha256": "be807605f719510aab45c34809689a5449b4309f65655816ab559cad7efc289c"
+      "size": 3118837,
+      "sha256": "10053673c403975600090a4a42037e27d6f0f833cdac215bf6d53cabd8a399c7"
     },
     "ios/AdBlock/malware-hosts.json": {
-      "size": 44981,
-      "sha256": "e2d1243024cc299a6931d048c49256704f62cdfaf4e2069e4f1a92b39420b146"
+      "size": 44627,
+      "sha256": "7bffd70f602505935e4c393870e78539f75f04d12cf70d4f900896e102436d05"
     },
     "extension/rules/malware-hosts.json": {
-      "size": 44981,
-      "sha256": "e2d1243024cc299a6931d048c49256704f62cdfaf4e2069e4f1a92b39420b146"
+      "size": 44627,
+      "sha256": "7bffd70f602505935e4c393870e78539f75f04d12cf70d4f900896e102436d05"
     }
   }
 }
