@@ -15,8 +15,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    permissions:
-      contents: write
     runs-on: macos-15
     timeout-minutes: 120
     steps:

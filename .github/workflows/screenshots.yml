@@ -12,8 +12,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
-    permissions:
-      contents: write
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -53,8 +51,6 @@ jobs:
           path: shots/*.png
           retention-days: 3
   windows:
-    permissions:
-      contents: write
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
