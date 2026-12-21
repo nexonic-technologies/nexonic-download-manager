@@ -1,6 +1,7 @@
 package com.nexonic.downloadmanager.convert
 
 import android.content.Context
+import com.nexonic.downloadmanager.core.FileNames
 import java.io.File
 import java.util.Locale
 
@@ -131,7 +132,7 @@ object FfmpegEngine {
         val infos = files.map { probe(context, it) }
         val frames = action == ConvertAction.FRAMES
         val outDir = File(work, "out").apply { mkdirs() }
-        val output = if (frames) File(outDir, name.substringBeforeLast(" frames").replace("%", "%%") + " %04d.jpg")
+        val output = if (frames) File(outDir, FileNames.sanitize(name.substringBeforeLast(" frames")).replace("%", "%%") + " %04d.jpg")
                      else File(outDir, "result." + Converter.extOf(name))
         val args = arguments(action, files, output, job.options, infos)
         var length = when (action) {

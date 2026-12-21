@@ -1284,14 +1284,8 @@ final class DownloadManager: ObservableObject {
         }
         items.append(contentsOf: added)
         if settingsToo, var s = file.settings {
-            // Passwords are not in backups: keep the ones saved here.
-            s.proxy.password = settings.proxy.password
-            for i in s.hostProfiles.indices {
-                if let mine = settings.hostProfiles.first(where: { HostProfiles.normalize($0.host) == HostProfiles.normalize(s.hostProfiles[i].host) }) {
-                    s.hostProfiles[i].password = mine.password
-                    if s.hostProfiles[i].proxy != nil { s.hostProfiles[i].proxy?.password = mine.proxy?.password ?? "" }
-                }
-            }
+            // Passwords are not in backups; the virus scanner and torrents stay as set on this Mac.
+            Backup.keepLocal(&s, from: settings)
             settings = s
         }
         persist()

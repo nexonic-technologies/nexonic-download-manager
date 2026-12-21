@@ -78,7 +78,19 @@ export function isWebLink(url) {
 }
 
 export function cookieHeader(cookies) {
-  return (cookies || []).map((c) => `${c.name}=${c.value}`).join("; ");
+  // Line breaks would start a new request header in the app; they never belong in a cookie.
+  return (cookies || []).map((c) => `${c.name}=${c.value}`.replace(/[\r\n]/g, "")).join("; ");
+}
+
+/**
+ * A file name safe on every system: no path separators, control or invisible direction characters (they can make
+ * "evil\u202Efdp.exe" look like "evilexe.pdf"), no Windows-reserved names, no trailing dots or spaces.
+ */
+export function cleanFileName(name, fallback = "download") {
+  let n = String(name || "").replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, " ")
+    .replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 200);
+  if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(n)) n = "_" + n;
+  return n && n !== "." && n !== ".." ? n : fallback;
 }
 
 export const MEDIA_TYPES = ["mp4", "m4v", "webm", "mkv", "mov", "flv", "avi", "mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac"];
@@ -103,9 +115,9 @@ export function isMedia(url, contentType, length) {
 export function nameFromUrl(url) {
   try {
     // A decoded name can hold path separators or control characters (%2F, %5C, %00): never let them through.
-    const base = decodeURIComponent(new URL(url).pathname.split("/").pop() || "")
-      .replace(/[\\/\u0000-\u001f]+/g, " ").trim().slice(0, 200);
-    return base && base !== "." && base !== ".." ? base : "download";
+    let last = new URL(url).pathname.split("/").pop() || "";
+    try { last = decodeURIComponent(last); } catch (_) { /* a broken %-escape: keep it as written */ }
+    return cleanFileName(last);
   } catch (_) {
     return "download";
   }
@@ -176,7 +188,7 @@ export function isStreamPlaylist(url, contentType) {
 
 /** Reads a playlist's text: best quality on offer, the variant links it points to, and whether it is protected or live. */
 export function summarizePlaylist(text, base) {
-  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = String(text || "").replace(/^\ufeff/, "").split(/\r?\n/, 20000).map((l) => l.trim()).filter(Boolean);
   const out = {
     valid: lines[0] === "#EXTM3U", master: false, height: 0, bandwidth: 0, variants: [], qualities: [], separateAudio: false,
     protected: false, live: false,
@@ -196,7 +208,9 @@ export function summarizePlaylist(text, base) {
       if (m && m[1].toUpperCase() !== "NONE") out.protected = true;
     } else if (!line.startsWith("#") && pending) {
       try {
-        const href = new URL(line, base).href;
+        const u = new URL(line, base);
+        if ((u.protocol !== "http:" && u.protocol !== "https:") || out.variants.length >= 200) throw new Error("skip");
+        const href = u.href;
         out.variants.push(href);
         if (pending.height) out.qualities.push({ url: href, height: pending.height, bandwidth: pending.bandwidth });
       } catch (_) {
@@ -219,8 +233,7 @@ export function summarizePlaylist(text, base) {
 
 /** A file name from a page title: "My Talk | Site" becomes "My Talk". */
 export function titleToName(title, fallback = "video") {
-  const t = String(title || "").split(/\s[|–—-]\s/)[0].replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
-  return (t && t !== "." && t !== ".." ? t : fallback).slice(0, 120);
+  return cleanFileName(String(title || "").split(/\s[|–—-]\s/)[0], fallback).slice(0, 120);
 }
 
 /** Best first: streams by picture height, then files by size. */
@@ -243,7 +256,7 @@ export const VIDEO_SITES = [
 
 export function isVideoSite(url) {
   try {
-    const host = new URL(url).hostname.toLowerCase();
+    const host = new URL(url).hostname.toLowerCase().replace(/\.+$/, "");
     return VIDEO_SITES.some((h) => host === h || host.endsWith(`.${h}`));
   } catch (_) {
     return false;

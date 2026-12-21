@@ -28,6 +28,8 @@
 #include <chrono>
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <climits>
 #include <cerrno>
 #include <cmath>
 #include <functional>
@@ -239,6 +241,8 @@ struct Engine {
     std::mutex mutex;
     fs::path state;
     bool allow_local;
+    // An HTTP proxy carries TCP only: DHT and uTP (UDP) stay off, or they would go around the proxy.
+    bool tcp_only = false;
     // "0.0.0.0:0,[::]:0" opens one socket per network adapter, each with its own ephemeral port.
     // Report the IPv4 loopback port (what same-machine peers reach), else the first IPv4 port.
     int listen_v4 = 0, listen_loopback = 0;
@@ -265,7 +269,8 @@ struct Engine {
         int policy = encryption == "require" ? lt::settings_pack::pe_forced : encryption == "off" ? lt::settings_pack::pe_disabled : lt::settings_pack::pe_enabled;
         settings.set_int(lt::settings_pack::out_enc_policy, policy); settings.set_int(lt::settings_pack::in_enc_policy, policy);
         if (encryption == "require") settings.set_int(lt::settings_pack::allowed_enc_level, lt::settings_pack::pe_rc4);
-        // An HTTP or SOCKS5 proxy carries peer, tracker and DHT traffic, so torrents follow the user's proxy setting.
+        // A SOCKS5 proxy carries peer, tracker and DHT traffic. An HTTP proxy carries TCP only, so DHT and uTP (both UDP)
+        // are turned off with it: they would otherwise reach peers directly, around the proxy.
         if (config.contains("proxy") && config["proxy"].is_object()) {
             auto const& proxy = config["proxy"]; auto type = proxy.value("type", std::string()); auto host = proxy.value("host", std::string());
             int port = proxy.value("port", 0); auto user = proxy.value("username", std::string());
@@ -277,6 +282,11 @@ struct Engine {
             settings.set_bool(lt::settings_pack::proxy_hostnames, true);
             settings.set_bool(lt::settings_pack::proxy_peer_connections, true);
             settings.set_bool(lt::settings_pack::proxy_tracker_connections, true);
+            if (type == "http") {
+                settings.set_bool(lt::settings_pack::enable_dht, false);
+                settings.set_bool(lt::settings_pack::enable_outgoing_utp, false);
+                settings.set_bool(lt::settings_pack::enable_incoming_utp, false);
+            }
         }
         settings.set_bool(lt::settings_pack::allow_multiple_connections_per_ip, config.value("allow_local_peers", false));
         settings.set_bool(lt::settings_pack::apply_ip_filter_to_trackers, true);
@@ -285,6 +295,7 @@ struct Engine {
         return lt::session_params(settings);
     }
     explicit Engine(json const& config) : state(fs::u8path(config.at("state_dir").get<std::string>())), allow_local(config.value("allow_local_peers", false)), session(settings(config)) {
+        tcp_only = config.contains("proxy") && config["proxy"].is_object() && config["proxy"].value("type", std::string()) == "http";
         private_directory(state);
         lt::ip_filter filter;
         bool filtered = false;
@@ -295,8 +306,8 @@ struct Engine {
                 if (!range.is_array() || range.size() != 2) throw std::runtime_error("Invalid blocklist range");
                 lt::error_code e1, e2;
                 auto first = lt::make_address(range[0].get<std::string>(), e1), last = lt::make_address(range[1].get<std::string>(), e2);
-                if (e1 || e2 || first.is_v4() != last.is_v4()) throw std::runtime_error("Invalid blocklist range");
-                filter.add_rule(first, last, lt::ip_filter::blocked);
+                if (e1 || e2 || first.is_v4() != last.is_v4() || last < first) throw std::runtime_error("Invalid blocklist range");
+                block(filter, first, last);
             }
             filtered = true;
         }
@@ -306,11 +317,29 @@ struct Engine {
                 {"127.0.0.0","127.255.255.255"},{"169.254.0.0","169.254.255.255"},{"172.16.0.0","172.31.255.255"},
                 {"192.168.0.0","192.168.255.255"},{"224.0.0.0","255.255.255.255"},{"::","::1"},
                 {"fc00::","fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"},{"fe80::","febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff"},
-                {"ff00::","ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"}})
-                filter.add_rule(lt::make_address(range.first), lt::make_address(range.second), lt::ip_filter::blocked);
+                {"ff00::","ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"},
+                // Ranges that carry or translate private IPv4 addresses (NAT64, 6to4, Teredo, old site-local) and the
+                // addresses kept for documentation.
+                {"64:ff9b::","64:ff9b::ffff:ffff"},{"2001::","2001:0:ffff:ffff:ffff:ffff:ffff:ffff"},
+                {"2002::","2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff"},{"fec0::","feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"},
+                {"192.0.2.0","192.0.2.255"},{"198.51.100.0","198.51.100.255"},{"203.0.113.0","203.0.113.255"},
+                {"2001:db8::","2001:db8:ffff:ffff:ffff:ffff:ffff:ffff"}})
+                block(filter, lt::make_address(range.first), lt::make_address(range.second));
             filtered = true;
         }
         if (filtered) session.set_ip_filter(filter);
+    }
+    /// Blocks a range; an IPv4 range is also blocked in its IPv6 form (::ffff:a.b.c.d), which reaches the same machine.
+    static void block(lt::ip_filter& filter, lt::address const& first, lt::address const& last) {
+        filter.add_rule(first, last, lt::ip_filter::blocked);
+        if (first.is_v4()) {
+            auto mapped = [](lt::address const& a) {
+                auto b = a.to_v4().to_bytes(); lt::address_v6::bytes_type m{};
+                m[10] = m[11] = 0xff; std::copy(b.begin(), b.end(), m.begin() + 12);
+                return lt::address(lt::address_v6(m));
+            };
+            filter.add_rule(mapped(first), mapped(last), lt::ip_filter::blocked);
+        }
     }
     /// Task ids become file names in the state folder: letters, digits, '-' and '_' only, so "../" can never escape it.
     static std::string const& valid_id(std::string const& id) {
@@ -579,9 +608,13 @@ struct Engine {
         }
         if (action == "reannounce") { auto& j = job(r); j.handle.force_reannounce(); if (j.handle.status().has_metadata) j.handle.force_dht_announce(); return snapshot(j); }
         if (action == "settings") {
-            lt::settings_pack settings; settings.set_bool(lt::settings_pack::enable_dht,r.value("dht",true));
-            settings.set_int(lt::settings_pack::download_rate_limit,std::max(0,r.value("download_limit",0)));
-            settings.set_int(lt::settings_pack::upload_rate_limit,std::max(0,r.value("upload_limit",0))); session.apply_settings(settings); return {{"configured",true}};
+            // Only the settings the request names change (a speed-limit change must not turn DHT back on).
+            lt::settings_pack settings;
+            if (r.contains("dht") && r["dht"].is_boolean()) settings.set_bool(lt::settings_pack::enable_dht, r["dht"].get<bool>() && !tcp_only);
+            auto limit = [&](char const* key) { auto v = r[key]; return v.is_number_integer() ? int(std::clamp<std::int64_t>(v.get<std::int64_t>(), 0, INT32_MAX)) : 0; };
+            if (r.contains("download_limit")) settings.set_int(lt::settings_pack::download_rate_limit, limit("download_limit"));
+            if (r.contains("upload_limit")) settings.set_int(lt::settings_pack::upload_rate_limit, limit("upload_limit"));
+            session.apply_settings(settings); return {{"configured",true}};
         }
         throw std::runtime_error("Unknown native torrent action");
     }

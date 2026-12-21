@@ -12,16 +12,27 @@ export function regionLists() {
 }
 const ALLOW_BASE = 900000; // dynamic rule ids for "allow ads on this site"
 
-const hostOk = (h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h);
-export const siteOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch (_) { return ""; } };
+const hostOk = (h) => typeof h === "string" && h.length <= 253 && /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(h);
+/** A page's site for the ad blocker: lower case, without "www." and without a trailing dot ("evil.com." = "evil.com"). */
+export const adblockSite = (url) => { try { return new URL(url).hostname.toLowerCase().replace(/\.+$/, "").replace(/^www\./, ""); } catch (_) { return ""; } };
+/** The host of a link, lower case and without a trailing dot. */
+const hostOfUrl = (url) => { try { return new URL(url).hostname.toLowerCase().replace(/\.+$/, ""); } catch (_) { return ""; } };
 
 async function prefs() {
   const s = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
-  return { ...ADBLOCK_DEFAULTS, ...s, adblockLists: { ...ADBLOCK_DEFAULTS.adblockLists, ...(s.adblockLists || {}) } };
+  const p = { ...ADBLOCK_DEFAULTS, ...s, adblockLists: { ...ADBLOCK_DEFAULTS.adblockLists, ...(s.adblockLists || {}) } };
+  if (!Array.isArray(p.adblockAllowed)) p.adblockAllowed = [];
+  return p;
 }
 
 /** Applies the switches: which rule sets run, and one "allow everything" rule per allowed site. */
-export async function applyAdblock() {
+// Changes run one after another, so two quick switch changes can't interleave their rule updates.
+let applying = Promise.resolve();
+export function applyAdblock() {
+  applying = applying.then(applyNow, applyNow);
+  return applying;
+}
+async function applyNow() {
   const p = await prefs();
   const on = [
     ...(p.adblock ? [...LISTS.filter((id) => p.adblockLists[id]), ...regionLists(), ...(p.adblockTracking ? ["tracking"] : [])] : []),
@@ -36,7 +47,7 @@ export async function applyAdblock() {
     updateDangerous({ force: !has }).catch(() => {});
   }
   const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= ALLOW_BASE).map((r) => r.id);
-  const sites = (p.adblockAllowed || []).filter(hostOk).slice(0, 4000);
+  const sites = p.adblockAllowed.filter(hostOk).slice(0, 3900);
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: old,
     addRules: sites.map((site, i) => ({ id: ALLOW_BASE + i, priority: 10, action: { type: "allowAllRequests" }, condition: { requestDomains: [site], resourceTypes: ["main_frame", "sub_frame"] } })),
@@ -46,15 +57,18 @@ export async function applyAdblock() {
 let cosmetic = null;
 async function hideData() {
   if (!cosmetic) {
-    cosmetic = {};
-    for (const id of [...LISTS, ...regionLists()]) cosmetic[id] = await (await fetch(chrome.runtime.getURL(`rules/cosmetic-${id}.json`))).json();
+    const loaded = {};
+    for (const id of [...LISTS, ...regionLists()]) loaded[id] = await (await fetch(chrome.runtime.getURL(`rules/cosmetic-${id}.json`))).json();
+    cosmetic = loaded; // kept only when every list loaded, so one failed read is tried again next time
   }
   return cosmetic;
 }
 
 // ---- Elements the person hid with the picker: kept on this device, per site, and only ever applied to that site ----
 const HIDDEN_KEY = "adblockHidden", MAX_PER_SITE = 200, MAX_SITES = 2000;
-const selectorOk = (s) => typeof s === "string" && s.length > 0 && s.length <= 400 && !/[{}<>]|\/\*|@/.test(s);
+// Whole-page selectors would blank the site, so they are never saved.
+const BROAD = /^\s*(\*|html|body|:root|head|main|html\s*>\s*body|body\s*>\s*\*)\s*$/i;
+const selectorOk = (s) => typeof s === "string" && s.length > 0 && s.length <= 400 && !/[{}<>]|\/\*|@/.test(s) && !BROAD.test(s);
 
 /** The selectors hidden by hand on a site (and its parent domains). */
 export async function userHides(host) {
@@ -85,7 +99,7 @@ export async function clearUserHides(host) {
  * elements the person hid by hand on this site. */
 export async function selectorsForPage(url) {
   const p = await prefs();
-  const host = siteOf(url);
+  const host = adblockSite(url);
   if (!p.adblock || !host || p.adblockAllowed.includes(host)) return [];
   const data = await hideData();
   const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
@@ -131,7 +145,8 @@ export async function isDangerous(url) {
   try { p = await prefs(); } catch (_) { return false; }
   if (!p.adblockMalware) return false;
   let host = "";
-  try { host = new URL(url).hostname.toLowerCase(); } catch (_) { return false; }
+  host = hostOfUrl(url);
+  if (!host) return false;
   let set;
   try { set = await dangerousHosts(); } catch (_) { return false; } // no list: never stop a download by mistake
   const parts = host.split(".");
@@ -179,14 +194,33 @@ async function clearDangerRules() {
 export async function updateDangerous({ force = false } = {}) {
   const { adblockDangerChecked = 0 } = await chrome.storage.local.get("adblockDangerChecked");
   if (!force && Date.now() - adblockDangerChecked < DAY) return;
-  await chrome.storage.local.set({ adblockDangerChecked: Date.now() });
-  const get = async (url) => { const r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error(String(r.status)); return r; };
+  if (updating) return;
+  updating = true;
+  try { await updateDangerousNow(); } finally { updating = false; }
+}
+let updating = false;
+const MAX_LIST_BYTES = 32 * 1024 * 1024;
+async function updateDangerousNow() {
+  // Each list must arrive within a minute and stay under 32 MB; a failed or odd download keeps the rules there are.
+  const get = async (url) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
+    try {
+      const r = await fetch(url, { cache: "no-store", credentials: "omit", signal: c.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      const text = await r.text();
+      if (text.length > MAX_LIST_BYTES) throw new Error("too large");
+      return text;
+    } finally { clearTimeout(t); }
+  };
   let malware = [], phishing = [];
-  try { malware = (await (await get(MALWARE_URL)).json()).filter((h) => typeof h === "string" && hostOk(h)); } catch (_) { /* keep */ }
+  try { const list = JSON.parse(await get(MALWARE_URL)); malware = Array.isArray(list) ? list.filter((h) => typeof h === "string" && hostOk(h)) : []; } catch (_) { /* keep */ }
   try {
-    phishing = (await (await get(PHISHING_URL)).text()).split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
+    phishing = (await get(PHISHING_URL)).split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
   } catch (_) { /* keep */ }
   if (!malware.length && !phishing.length) return;
+  // A list that suddenly names a very common site is treated as broken (it would block the web for everyone).
+  const NEVER = new Set(["google.com", "youtube.com", "github.com", "githubusercontent.com", "microsoft.com", "apple.com", "facebook.com", "wikipedia.org", "amazon.com", "cloudflare.com"]);
+  if ([...malware, ...phishing].some((h) => NEVER.has(h))) return;
   const hosts = [...new Set([...malware, ...phishing])].slice(0, DANGER_MAX_RULES * 1000);
   const rules = [];
   for (let i = 0; i < hosts.length; i += 1000) {
@@ -198,4 +232,5 @@ export async function updateDangerous({ force = false } = {}) {
     await chrome.storage.local.set({ adblockMalwareHosts: malware });
     dangerous = null; // the download check reads the new list next time
   }
+  await chrome.storage.local.set({ adblockDangerChecked: Date.now() }); // only after a successful update
 }

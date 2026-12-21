@@ -154,6 +154,15 @@ public enum Backup {
             var r = r
             r.fileName = FileNames.sanitize(r.fileName)
             if !r.folder.isFileURL { r.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] }
+            // Files and actions from another computer are never acted on here: work files, video-engine data, the
+            // copy a sync replaces, and what happens when the download is done.
+            r.workFile = nil
+            r.infoJSON = nil
+            r.videoParts = nil
+            r.videoStep = nil
+            r.syncReplace = nil
+            r.onComplete = nil
+            if r.status != .finished { r.savedPath = nil }
             if r.status != .finished {
                 r.status = .paused
                 r.segments = []
@@ -164,6 +173,10 @@ public enum Backup {
         }
         if var settings = file.settings {
             settings = Secrets.stripped(settings)
+            // Programs to run are never taken from a file: the virus scanner stays as set on this Mac.
+            settings.scanEnabled = false
+            settings.scanCommand = AppSettings().scanCommand
+            settings.torrentsEnabled = false
             for i in settings.hostProfiles.indices {
                 settings.hostProfiles[i].password = nil
                 settings.hostProfiles[i].proxy?.password = ""
@@ -171,6 +184,28 @@ public enum Backup {
             file.settings = settings
         }
         return file
+    }
+
+    /// Before imported settings replace this Mac's: the virus-scan command and torrents stay as set here, and a saved
+    /// password is kept only for the same proxy (or the same site login), never handed to a server named in the file.
+    public static func keepLocal(_ imported: inout AppSettings, from local: AppSettings) {
+        imported.scanEnabled = local.scanEnabled
+        imported.scanCommand = local.scanCommand
+        imported.torrentsEnabled = local.torrentsEnabled
+        imported.proxy.password = sameProxy(imported.proxy, local.proxy) ? local.proxy.password : ""
+        for i in imported.hostProfiles.indices {
+            let p = imported.hostProfiles[i]
+            let mine = local.hostProfiles.first { HostProfiles.normalize($0.host) == HostProfiles.normalize(p.host) }
+            imported.hostProfiles[i].password = mine != nil && (mine?.username ?? "") == (p.username ?? "") ? mine?.password : nil
+            if let proxy = p.proxy {
+                imported.hostProfiles[i].proxy?.password = mine?.proxy.map { sameProxy(proxy, $0) } == true ? (mine?.proxy?.password ?? "") : ""
+            }
+        }
+    }
+
+    static func sameProxy(_ a: ProxySettings, _ b: ProxySettings) -> Bool {
+        a.mode == b.mode && a.port == b.port && a.username == b.username
+            && a.host.trimmingCharacters(in: .whitespaces).lowercased() == b.host.trimmingCharacters(in: .whitespaces).lowercased()
     }
 
     /// Downloads from the backup that are not in the list yet (same id, or same link and file name).

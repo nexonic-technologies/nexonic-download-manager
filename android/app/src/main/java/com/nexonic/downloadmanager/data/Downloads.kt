@@ -255,7 +255,9 @@ object Downloads {
         val sameName = FileNames.sanitize(d.fileName)
         _items.value.firstOrNull {
             it.status == Status.PAUSED && it.error == com.nexonic.downloadmanager.core.AutoRetry.EXPIRED && it.fileName == sameName &&
-                (d.size == null || it.size == null || d.size == it.size) && !it.isVideo && !it.isTorrent
+                (d.size == null || it.size == null || d.size == it.size) && !it.isVideo && !it.isTorrent &&
+                // Only a link from the same site: its saved login and cookies must never go to another one.
+                Net.sameSite(d.url, it.url)
         }?.let { waiting ->
             refreshLink(waiting.id, d.url, d.secrets.cookies)
             return waiting.id
@@ -456,8 +458,12 @@ object Downloads {
     fun refreshLink(id: Long, url: String, cookies: String?) {
         if (!Links.isWebLink(url)) return
         pause(id)
+        val old = _items.value.firstOrNull { it.id == id }
+        // A link on another site starts without the old site's login, cookies and referrer.
+        val otherSite = old != null && !Net.sameSite(url, old.url)
+        if (otherSite) secrets.put(id, secrets.get(id).copy(user = null, password = null, cookies = null))
         if (!cookies.isNullOrEmpty()) secrets.put(id, secrets.get(id).copy(cookies = cookies))
-        update(id) { it.copy(url = url) }
+        update(id) { if (otherSite) it.copy(url = url, referer = null) else it.copy(url = url) }
         resume(id)
     }
 

@@ -20,7 +20,12 @@ public struct DataCap: Codable, Equatable, Sendable {
     }
 
     public mutating func add(_ bytes: Int64) { if bytes > 0 { used += bytes } }
-    public func reached(limitMB: Int) -> Bool { limitMB > 0 && used >= Int64(limitMB) * 1024 * 1024 }
+    public func reached(limitMB: Int) -> Bool {
+        // A very large number typed in Settings must not overflow (and crash) here.
+        guard limitMB > 0 else { return false }
+        let bytes = Int64(limitMB).multipliedReportingOverflow(by: 1024 * 1024)
+        return !bytes.overflow && used >= bytes.partialValue
+    }
     public func nextPeriod(hours: Int) -> Date { (periodStart ?? Date()).addingTimeInterval(Self.length(hours)) }
 
     public static var saved: DataCap {

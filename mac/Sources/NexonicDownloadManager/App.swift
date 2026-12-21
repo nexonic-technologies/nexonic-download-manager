@@ -229,7 +229,10 @@ enum HostInstaller {
 
     /// Links the `ndm` command into /usr/local/bin (asks for an administrator password).
     static func installCommand() -> String {
-        let script = "do shell script \"mkdir -p /usr/local/bin && ln -sf " + "'\(commandPath)' /usr/local/bin/ndm\" with administrator privileges"
+        // The app's path goes in as an AppleScript string and the shell gets it through "quoted form of", so a folder
+        // name with quotes, spaces or $ can never become part of the command run as administrator.
+        let literal = commandPath.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let script = "do shell script \"mkdir -p /usr/local/bin && ln -sf \" & quoted form of \"\(literal)\" & \" /usr/local/bin/ndm\" with administrator privileges"
         var error: NSDictionary?
         NSAppleScript(source: script)?.executeAndReturnError(&error)
         return error == nil ? "Installed. Open Terminal and type ndm help." : "Not installed: \(error?[NSAppleScript.errorMessage] ?? "cancelled")"

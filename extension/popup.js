@@ -1,4 +1,4 @@
-import { DEFAULTS, LANGUAGES, TROUBLESHOOT, filterLinks, isVideoSite, loadStrings, qualityLabel, siteOf, translator } from "./helpers.js";
+import { DEFAULTS, LANGUAGES, RIGHT_TO_LEFT, TROUBLESHOOT, filterLinks, isVideoSite, loadStrings, qualityLabel, siteOf, translator } from "./helpers.js";
 
 const $ = (id) => document.getElementById(id);
 const ask = (msg) => chrome.runtime.sendMessage(msg);
@@ -11,7 +11,7 @@ const s = { ...DEFAULTS, language: "", ...(await chrome.storage.sync.get([...Obj
 const { code, strings } = await loadStrings(s.language);
 const t = translator(strings);
 document.documentElement.lang = code;
-document.documentElement.dir = code === "ar" || code === "ur" ? "rtl" : "ltr";
+document.documentElement.dir = RIGHT_TO_LEFT.has(code) ? "rtl" : "ltr";
 for (const el of document.querySelectorAll("h1 ~ *, h1 ~ * *")) {
   if (el.placeholder) el.placeholder = t(el.placeholder);
   if (el.children.length === 0 && el.textContent.trim() && el.tagName !== "SCRIPT") el.textContent = t(el.textContent.trim());
@@ -228,7 +228,9 @@ $("find").onclick = async () => {
     box.type = "checkbox";
     box.checked = true;
     box.value = url;
-    $("links").append(item(url, decodeURI(url.split("/").pop() || url), box));
+    let label = url.split("/").pop() || url;
+    try { label = decodeURI(label); } catch (_) { /* a broken %-escape: show it as written */ }
+    $("links").append(item(url, label, box));
   }
   $("links").hidden = $("linkActions").hidden = found.length === 0;
   if (!found.length) $("find").textContent = t("None found");

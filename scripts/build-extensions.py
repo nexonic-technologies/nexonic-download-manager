@@ -22,6 +22,27 @@ def copy(dest: Path):
     shutil.copytree(SRC, dest, ignore=lambda d, names: [n for n in names if n in SKIP])
 
 
+def firefox_background() -> str:
+    """helpers.js + adblock.js + background.js as one classic script, checked to name every import it removes."""
+    background = (SRC / "background.js").read_text(encoding="utf-8")
+    imports = re.findall(r'^import\s*\{(.*?)\}\s*from\s*"\./([\w-]+\.js)";', background, flags=re.S | re.M)
+    modules = []
+    for names, module in imports:
+        text = (SRC / module).read_text(encoding="utf-8")
+        if re.search(r"^import ", text, flags=re.M):
+            raise SystemExit(f"{module} imports other modules; the Firefox build only joins single-file modules")
+        exported = set(re.findall(r"^export\s+(?:async\s+)?(?:function|const|let|class)\s+(\w+)", text, flags=re.M))
+        missing = {n.strip() for n in names.split(",") if n.strip()} - exported
+        if missing:
+            raise SystemExit(f"Firefox build: {module} does not export {sorted(missing)}")
+        modules.append((module, re.sub(r"^export ", "", text, flags=re.M)))
+    body = re.sub(r'^import\s*\{.*?\}\s*from\s*"[^"]+";\n', "", background, flags=re.S | re.M)
+    if re.search(r"^import ", body, flags=re.M):
+        raise SystemExit("Firefox build: background.js has an import this build can't join")
+    names = ", ".join(m for m, _ in modules)
+    return f"// Built from {names} and background.js\n" + "\n".join(t for _, t in modules) + "\n" + body
+
+
 def zip_dir(folder: Path, target: Path):
     target.unlink(missing_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
@@ -45,15 +66,14 @@ def main():
     m = dict(manifest)
     m.pop("key", None)
     m.pop("minimum_chrome_version", None)
-    # Firefox 121 (the oldest supported) does not know match_origin_as_fallback.
+    # Firefox 128 (the oldest supported: the YouTube script runs in the page's own world) does not know match_origin_as_fallback.
     m["content_scripts"] = [{k: v for k, v in c.items() if k != "match_origin_as_fallback"} for c in m["content_scripts"]]
-    # Firefox runs the background as a page script: join the helpers and the background into one classic script.
-    helpers = re.sub(r"^export ", "", (SRC / "helpers.js").read_text(encoding="utf-8"), flags=re.M)
-    background = re.sub(r'^import .*?;\n', "", (SRC / "background.js").read_text(encoding="utf-8"), flags=re.S | re.M)
-    (firefox / "background.js").write_text("// Built from helpers.js and background.js\n" + helpers + "\n" + background, encoding="utf-8")
+    # Firefox runs the background as a page script: join every module the background imports, then the background
+    # itself, into one classic script (the import lines go, the modules' own exports become plain declarations).
+    (firefox / "background.js").write_text(firefox_background(), encoding="utf-8")
     m["background"] = {"scripts": ["background.js"]}
     m["browser_specific_settings"] = {
-        "gecko": {"id": FIREFOX_ID, "strict_min_version": "121.0", "data_collection_permissions": {"required": ["none"]}}
+        "gecko": {"id": FIREFOX_ID, "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}
     }
     (firefox / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
     zip_dir(firefox, OUT / f"NexonicFirefoxAddon-{VERSION}.xpi")

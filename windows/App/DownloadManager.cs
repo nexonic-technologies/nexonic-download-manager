@@ -956,15 +956,8 @@ public sealed partial class DownloadManager
         }
         if (settingsToo && file.Settings is { } s)
         {
-            // Passwords are not in backups: keep the ones saved here.
-            s.Proxy.Password = Settings.Proxy.Password;
-            s.Automation = Settings.Automation;
-            foreach (var p in s.HostProfiles)
-                if (Settings.HostProfiles.FirstOrDefault(x => HostProfiles.Normalize(x.Host) == HostProfiles.Normalize(p.Host)) is { } mine)
-                {
-                    p.Password = mine.Password;
-                    if (p.Proxy != null && mine.Proxy != null) p.Proxy.Password = mine.Proxy.Password;
-                }
+            // Passwords are not in backups; programs to run and the API stay as set on this computer.
+            Backup.KeepLocal(s, Settings);
             ApplySettings(s);
         }
         SaveQueues();

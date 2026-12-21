@@ -113,7 +113,7 @@ public sealed class LocalApi : IDisposable
     /// <summary>Reads one HTTP/1.1 request (headers up to 16 KB, a body up to 64 KB).</summary>
     public static async Task<Request?> ReadRequest(Stream stream, CancellationToken ct)
     {
-        var buffer = new byte[16 * 1024 + MaxBody];
+        var buffer = new byte[16 * 1024 + 4 + MaxBody];  // headers, the blank line after them, the body
         var filled = 0;
         int headerEnd;
         while (true)
@@ -135,7 +135,9 @@ public sealed class LocalApi : IDisposable
         {
             var colon = line.IndexOf(':');
             if (colon <= 0) return null;
-            headers[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            var key = line[..colon].Trim();
+            // Two of the same header (two Content-Length, two Host) could be read differently by a proxy: refused.
+            if (!headers.TryAdd(key, line[(colon + 1)..].Trim())) return null;
         }
         // A Content-Length that isn't a plain number is a bad request, never "no body".
         var length = 0;

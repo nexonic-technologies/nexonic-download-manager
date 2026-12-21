@@ -36,10 +36,22 @@ const cache = cacheAt > 0 ? process.argv[cacheAt + 1] : null;
 const BUDGET = { ads: 19000, privacy: 10500, annoyances: 6000, antiadblock: 3000, malware: 400 };
 const REGION_BUDGET = 9000;
 
+const MAX_LIST_BYTES = 64 * 1024 * 1024;
 async function fetchText(url) {
-  const r = await fetch(url, { headers: { "user-agent": "NexonicDownloadManager-rules-builder" } });
+  if (!/^https:\/\//i.test(url)) throw new Error(`${url}: only https addresses are fetched`);
+  const r = await fetch(url, { headers: { "user-agent": "NexonicDownloadManager-rules-builder" }, signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return r.text();
+  const body = await r.text();
+  if (body.length > MAX_LIST_BYTES) throw new Error(`${url}: larger than ${MAX_LIST_BYTES} bytes`);
+  return body;
+}
+
+/** An %include path% of a template, resolved inside the template's own folder on the same server (never elsewhere). */
+function includeUrl(path, template) {
+  const base = new URL(template), u = new URL(path, base);
+  const folder = base.href.slice(0, base.href.lastIndexOf("/") + 1);
+  if (u.protocol !== "https:" || u.origin !== base.origin || !u.href.startsWith(folder)) throw new Error(`${template}: %include ${path}% points outside the list's folder`);
+  return u.href;
 }
 
 /** A list's text: one address, the first of several that answers, several parts joined, or a template whose
@@ -51,7 +63,7 @@ async function text(list) {
   else if (list.sources) body = "[Adblock Plus 2.0]\n" + (await Promise.all(list.sources.map(fetchText))).join("\n");
   else if (list.template) {
     const t = await fetchText(list.template);
-    const parts = await Promise.all([...t.matchAll(/^%include ([^%\s]+)%\s*$/gm)].map((m) => fetchText(new URL(m[1], list.template).href)));
+    const parts = await Promise.all([...t.matchAll(/^%include ([^%\s]+)%\s*$/gm)].map((m) => fetchText(includeUrl(m[1], list.template))));
     let i = 0;
     body = t.replace(/^%include ([^%\s]+)%\s*$/gm, () => parts[i++]);
   } else {

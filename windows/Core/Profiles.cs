@@ -290,6 +290,10 @@ public static class Backup
             r.VideoParts = null;
             r.VideoStep = null;
             r.FileName = FileNames.Sanitize(r.FileName ?? "");
+            // Paths on another computer (work files, the copy a sync replaces) are never acted on here.
+            r.WorkFile = null;
+            r.SyncReplace = null;
+            if (r.Status != DownloadStatus.Finished) r.SavedPath = null;
             if (!string.IsNullOrEmpty(r.Folder) && !Path.IsPathFullyQualified(r.Folder)) r.Folder = "";
         }
         file.Downloads = (file.Downloads ?? new()).Where(r => r.Torrent == null && new DownloadJob(r.Url ?? "").IsValid).ToList();
@@ -306,6 +310,8 @@ public static class Backup
             // Programs to run are never taken from a file either: they stay as set on this computer.
             s.YtDlpPath = "";
             s.FFmpegPath = "";
+            s.ScanEnabled = false;
+            s.ScanCommand = new AppSettings().ScanCommand;
             s.TorrentsEnabled = false;
             s.HostProfiles = (s.HostProfiles ?? new()).Where(p => p != null).ToList();
             foreach (var p in s.HostProfiles) { p.Password = null; if (p.Proxy != null) p.Proxy.Password = ""; }
@@ -313,6 +319,31 @@ public static class Backup
         file.Queues = (file.Queues ?? new()).Where(q => q != null).ToList();
         return file;
     }
+
+    /// <summary>
+    /// Before imported settings replace this computer's: the virus-scan command, the API switch and torrents stay as
+    /// set here, and a saved password is kept only for the same proxy (or the same site login), never handed to a
+    /// different server named in the file.
+    /// </summary>
+    public static void KeepLocal(AppSettings imported, AppSettings local)
+    {
+        imported.ScanEnabled = local.ScanEnabled;
+        imported.ScanCommand = local.ScanCommand;
+        imported.Automation = local.Automation;
+        imported.TorrentsEnabled = local.TorrentsEnabled;
+        imported.Proxy ??= new();
+        imported.Proxy.Password = SameProxy(imported.Proxy, local.Proxy) ? local.Proxy.Password : "";
+        foreach (var p in imported.HostProfiles ?? new())
+        {
+            var mine = (local.HostProfiles ?? new()).FirstOrDefault(x => HostProfiles.Normalize(x.Host) == HostProfiles.Normalize(p.Host));
+            p.Password = mine != null && (mine.Username ?? "") == (p.Username ?? "") ? mine.Password : null;
+            if (p.Proxy != null) p.Proxy.Password = mine?.Proxy != null && SameProxy(p.Proxy, mine.Proxy) ? mine.Proxy.Password : "";
+        }
+    }
+
+    static bool SameProxy(ProxySettings a, ProxySettings? b) =>
+        b != null && a.Mode == b.Mode && a.Port == b.Port && a.Username == b.Username &&
+        string.Equals(a.Host.Trim(), b.Host.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Downloads from the backup that are not in the list yet (same id, or same link and file name).</summary>
     public static List<DownloadRecord> NewDownloads(Data file, IEnumerable<DownloadRecord> existing)

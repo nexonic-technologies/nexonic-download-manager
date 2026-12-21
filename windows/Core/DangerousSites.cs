@@ -47,7 +47,8 @@ public static class DangerousSites
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || string.IsNullOrEmpty(u.Host)) return false;
         var set = Hosts();
         if (set.Count == 0) return false;
-        var parts = u.Host.ToLowerInvariant().Split('.');
+        // "evil.com." (with the final dot of a fully written name) is the same site as "evil.com".
+        var parts = u.Host.ToLowerInvariant().TrimEnd('.').Split('.');
         for (var i = 0; i < parts.Length - 1; i++)
             if (set.Contains(string.Join('.', parts[i..]))) return true;
         return false;

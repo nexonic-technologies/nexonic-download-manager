@@ -1,8 +1,8 @@
 import {
-  DEFAULTS, HOST, TROUBLESHOOT, addMedia, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
+  DEFAULTS, HOST, TROUBLESHOOT, addMedia, cleanFileName, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
   originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
-import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, siteOf, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
+import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, adblockSite, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
 
 // ---- Interface language: the popup and the page buttons read the strings kept here ----
 
@@ -51,7 +51,8 @@ async function send(url, extra = {}) {
   if (!isWebLink(url)) return false;  // nothing else is ever sent to the app (or gets cookies looked up)
   if (await isDangerous(url)) { await noteDangerous(url); return false; } // a site known to spread malware
   const cookies = await cookiesFor(url);
-  const message = { type: "download", url, cookies, userAgent: navigator.userAgent, ...extra };
+  // The fixed fields come last, so nothing in extra can change the link, the cookies or the browser it names.
+  const message = { ...extra, type: "download", url, cookies, userAgent: navigator.userAgent };
   let timeout;
   let reply;
   try {
@@ -145,7 +146,12 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 /** Starts the element picker on a tab (adblock-picker.js), with the interface strings it shows. */
+// Tabs where the person opened the element picker (for 10 minutes): only those may save hidden elements.
+const pickers = new Map();
 async function startPicker(tabId) {
+  const now = Date.now();
+  for (const [t, at] of pickers) if (now - at > 600000) pickers.delete(t);
+  pickers.set(tabId, now);
   const { uiStrings = {} } = await chrome.storage.local.get("uiStrings");
   try {
     await chrome.scripting.executeScript({ target: { tabId }, args: [uiStrings], func: (s) => { window.__nexonicStrings = s; } });
@@ -158,7 +164,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "nexonic-hide-element") { if (tab) startPicker(tab.id); return; }
   const referrer = info.pageUrl || (tab && tab.url) || "";
   if (info.menuItemId === "nexonic-all" && tab) {
-    const links = await pageLinks(tab.id, !!info.selectionText);
+    const links = [...new Set((await pageLinks(tab.id, !!info.selectionText)).filter(isWebLink))].slice(0, MAX_LINKS);
     for (const url of links) await send(url, { referrer });
     return;
   }
@@ -231,13 +237,20 @@ async function tabTitle(tabId) {
 async function addStream(tabId, url) {
   if (!checked.has(tabId)) checked.set(tabId, new Set());
   const seen = checked.get(tabId);
-  if (seen.has(url)) return;
+  if (seen.has(url) || seen.size >= 500) return;
   seen.add(url);
+  if (await isDangerous(url)) return;
   let text = "";
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
   try {
-    text = await (await fetch(url, { credentials: "include" })).text();
+    // The player already loaded it with the page's sign-in; read it the same way, but only a playlist's worth (1 MB).
+    const r = await fetch(url, { credentials: "include", signal: c.signal });
+    if (Number(r.headers.get("content-length") || 0) > 1048576) return;
+    text = (await r.text()).slice(0, 1048576);
   } catch (_) {
     return;
+  } finally {
+    clearTimeout(t);
   }
   const s = summarizePlaylist(text, url);
   if (!s.valid) return;
@@ -267,7 +280,8 @@ async function tabOf(d) {
   try {
     const tabs = await chrome.tabs.query({});
     const same = tabs.filter((t) => originOf(t.url || "") === origin);
-    const pick = same.find((t) => t.active) || same[0] || (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+    // Only a tab showing the same site: a request from nowhere is never put on an unrelated tab.
+    const pick = same.find((t) => t.active) || same[0];
     return pick && pick.id !== undefined ? pick.id : -1;
   } catch (_) {
     return -1;
@@ -323,6 +337,7 @@ async function saveBypass(list) {
 async function markBypass(url) {
   const now = Date.now(), list = await bypassList();
   for (const [k, until] of Object.entries(list)) if (until < now) delete list[k];
+  if (Object.keys(list).length >= 200) return; // Alt+click is one link at a time; a flood is not
   list[url] = now + BYPASS_MS;
   await saveBypass(list);
 }
@@ -336,11 +351,14 @@ async function bypassed(item) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  // Only this extension's own scripts are listened to.
+  if (!msg || typeof msg !== "object" || sender.id !== chrome.runtime.id) { respond({ ok: false }); return false; }
   // A page's own script only ever speaks for its own tab; only the popup (no sender.tab) may name a tab.
   const tabId = sender.tab ? sender.tab.id : msg.tabId;
-  const referrer = msg.referrer || (sender.tab && sender.tab.url) || "";
+  // A page script's referrer is its own page; only the popup may name one.
+  const referrer = sender.tab ? (sender.url || sender.tab.url || "") : (isWebLink(msg.referrer) ? msg.referrer : "");
   // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
-  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide", "adblock-danger-seen"];
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide", "adblock-danger-seen", "ping"];
   if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
     respond({ ok: false });
     return false;
@@ -352,7 +370,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         return sender.tab ? selectorsForPage(sender.url || sender.tab.url || "") : [];
       case "adblock-status": {
         const tab = Number.isInteger(tabId) ? await chrome.tabs.get(tabId).catch(() => null) : null;
-        const site = siteOf((tab && tab.url) || "");
+        const site = adblockSite((tab && tab.url) || "");
         const p = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
         const hidden = site ? (await userHides(site)).length : 0;
         const { adblockDanger: danger = null } = await chrome.storage.local.get("adblockDanger");
@@ -360,7 +378,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       }
       // The picker on a page: it saves for the page's own site only (from the tab's address, never from the message).
       case "adblock-hide": {
-        const site = sender.tab ? siteOf(sender.tab.url || "") : "";
+        // Only the picker the person opened, in the page itself (not a frame inside it), may save.
+        if (!sender.tab || sender.frameId !== 0 || !(Date.now() - (pickers.get(sender.tab.id) || 0) < 600000)) return { ok: false };
+        const site = adblockSite(sender.tab.url || "");
         return { ok: site ? await addUserHide(site, msg.selector) : false };
       }
       case "adblock-picker":
@@ -376,14 +396,14 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         await setSiteAllowed(String(msg.site || ""), !!msg.allowed);
         return { ok: true };
       case "bypassInterception": {
-        if (typeof msg.url !== "string" || !/^https?:/i.test(msg.url)) return { ok: false };
+        if (typeof msg.url !== "string" || !isWebLink(msg.url) || msg.url.length > 4096) return { ok: false };
         await markBypass(msg.url);
         return { ok: true };
       }
       case "send-link": {
         // One link the user picked (video button, popup, page menu): the app shows its download window.
         const extra = { referrer, later: !!msg.later, browser: true };
-        if (msg.stream) Object.assign(extra, { stream: true, fileName: msg.fileName });
+        if (msg.stream) Object.assign(extra, { stream: true, fileName: msg.fileName ? cleanFileName(msg.fileName) : undefined });
         else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\/(?:[^/]+\/)?(p|reel|tv)\//.test(msg.url)) {
           // An Instagram post: the gallery engine saves its video or photos with this browser's sign-in (the video engine
           // can't read Instagram posts for signed-in browsers); the app shows its download window first.
@@ -397,7 +417,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
           Object.assign(extra, { site: true, audioOnly: !!msg.audioOnly });
           if (Number.isInteger(msg.maxHeight) && msg.maxHeight >= 100 && !msg.audioOnly) extra.maxHeight = msg.maxHeight;
         }
-        else if (msg.fileName) extra.fileName = msg.fileName;
+        else if (msg.fileName) extra.fileName = cleanFileName(msg.fileName);
         return { ok: await send(msg.url, extra) };
       }
       case "download-all": {
@@ -413,6 +433,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         // The sizes a video really has, with their file sizes, looked up by the app's video engine (it can take a
         // while; an older app that doesn't know this lookup answers no, and a standard list is shown instead).
         if (!isWebLink(msg.url) || !isVideoSite(msg.url)) return { ok: false, qualities: [] };
+        // A page may only ask about a video on its own site (the lookup carries that site's sign-in).
+        if (sender.tab && adblockSite(msg.url) !== adblockSite(sender.url || sender.tab.url || "")) return { ok: false, qualities: [] };
         const cookies = await cookiesFor(msg.url);
         const r = await Promise.race([
           chrome.runtime.sendNativeMessage(HOST, { type: "qualities", url: msg.url, referrer, cookies, userAgent: navigator.userAgent }).catch(() => null),
@@ -456,7 +478,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 
 // ---- Download all: a whole profile with the app's gallery engine ----
 // Sites whose profiles the gallery engine lists completely (photos and videos), with the browser's own sign-in.
-const PROFILE_SITES = /(^|\.)(instagram\.com|tiktok\.com|x\.com|twitter\.com|threads\.net|threads\.com|pinterest\.[a-z.]+|reddit\.com|tumblr\.com|bsky\.app|vk\.com|flickr\.com|deviantart\.com)$/;
+const PROFILE_SITES = /(^|\.)(instagram\.com|tiktok\.com|x\.com|twitter\.com|threads\.net|threads\.com|pinterest\.(?:com|co\.uk|ca|de|fr|es|it|jp|com\.au|com\.mx|ch|at|nz|pt|se|dk|ie|ru|ph|cl|kr|co\.kr|in)|reddit\.com|tumblr\.com|bsky\.app|vk\.com|flickr\.com|deviantart\.com)$/;
 
 /** A profile page's address on one of those sites, or null (single posts, feeds and settings pages are not profiles). */
 function profileOf(url) {

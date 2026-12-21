@@ -25,7 +25,12 @@ public struct DataCap: Codable, Equatable, Sendable {
         return reached(limitMB: limitMB)
     }
 
-    public func reached(limitMB: Int) -> Bool { limitMB > 0 && used >= Int64(limitMB) * 1024 * 1024 }
+    public func reached(limitMB: Int) -> Bool {
+        // A very large number typed in Settings must not overflow (and crash) here.
+        guard limitMB > 0 else { return false }
+        let bytes = Int64(limitMB).multipliedReportingOverflow(by: 1024 * 1024)
+        return !bytes.overflow && used >= bytes.partialValue
+    }
 
     public func nextPeriod(hours: Int) -> Date { (periodStart ?? Date()).addingTimeInterval(Self.length(hours)) }
 
@@ -45,7 +50,7 @@ public struct DataCap: Codable, Equatable, Sendable {
         let f = DateFormatter()
         f.setLocalizedDateFormatFromTemplate("EEE HH:mm")
         let size = ByteCountFormatter.string(fromByteCount: used, countStyle: .file)
-        let limit = ByteCountFormatter.string(fromByteCount: Int64(limitMB) * 1024 * 1024, countStyle: .file)
+        let limit = ByteCountFormatter.string(fromByteCount: Int64(limitMB).multipliedReportingOverflow(by: 1024 * 1024).partialValue, countStyle: .file)
         return "\(size) of \(limit) used, resets \(f.string(from: nextPeriod(hours: hours)))"
     }
 }

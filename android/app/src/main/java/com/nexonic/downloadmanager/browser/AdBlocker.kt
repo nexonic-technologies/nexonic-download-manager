@@ -60,7 +60,8 @@ class AdBlocker(engineJson: String) {
     /** Whether [url] is on a site known to spread malware (the site or one of its parent domains). */
     fun isDangerous(url: String): Boolean {
         if (malware.isEmpty()) return false
-        val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull() ?: return false
+        // "evil.com." (a fully written name) is the same site as "evil.com".
+        val host = runCatching { java.net.URI(url).host?.lowercase()?.trimEnd('.') }.getOrNull() ?: return false
         val p = host.split('.')
         return (0 until p.size - 1).any { p.drop(it).joinToString(".") in malware }
     }
@@ -120,7 +121,7 @@ class AdBlocker(engineJson: String) {
 
         private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else List(a.length()) { a.getString(it) }
 
-        fun hostOf(url: String): String? = runCatching { java.net.URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()?.takeIf { it.isNotEmpty() }
+        fun hostOf(url: String): String? = runCatching { java.net.URI(url).host?.lowercase()?.trimEnd('.')?.removePrefix("www.") }.getOrNull()?.takeIf { it.isNotEmpty() }
 
         /** example.co.uk for shop.example.co.uk; close enough to decide first or third party without a full suffix list. */
         fun site(host: String): String {

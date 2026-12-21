@@ -154,7 +154,7 @@ jobs:
           path: |
             out/*.apk
             out/android-components.txt
-            retention-days: 3
+          retention-days: 3
   ffmpeg-on-android:
     # The app's FFmpeg is cross-built like the release one (x86_64 here, because the emulator runs it at full speed) and
     # must do on a real Android system what yt-dlp asks of it.

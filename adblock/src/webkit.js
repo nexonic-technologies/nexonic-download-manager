@@ -8,7 +8,7 @@ const esc = (s) => s.replace(/[.+?${}()[\]\\]/g, "\\$&");
 /** The filter pattern as a WebKit url-filter regular expression (no alternation, no counted repeats). */
 export function urlRegex(pattern) {
   const host = hostOf(pattern);
-  if (host) return `^[a-z][a-z0-9.+-]*://([^/:]+\\.)?${esc(host)}[:/]`;
+  if (host) return `^[a-z][a-z0-9.+-]*://([^/:@]+\\.)?${esc(host)}(:[0-9]+)?/`;
   let p = pattern, prefix = "", suffix = "";
   if (p.startsWith("||")) { prefix = "^[a-z][a-z0-9.+-]*://([^/:]+\\.)?"; p = p.slice(2); }
   else if (p.startsWith("|")) { prefix = "^"; p = p.slice(1); }
@@ -61,5 +61,5 @@ export function toWebkit(network, cosmetic, { max = 150000 } = {}) {
 
 /** Dangerous sites for WebKit: every load from them is blocked, the page itself too. */
 export function malwareWebkit(hosts) {
-  return hosts.filter(validDomain).map((h) => ({ trigger: { "url-filter": `^[a-z][a-z0-9.+-]*://([^/:]+\\.)?${esc(h)}[:/]` }, action: { type: "block" } }));
+  return hosts.filter(validDomain).map((h) => ({ trigger: { "url-filter": `^[a-z][a-z0-9.+-]*://([^/:@]+\\.)?${esc(h)}(:[0-9]+)?/` }, action: { type: "block" } }));
 }

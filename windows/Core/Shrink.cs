@@ -612,8 +612,13 @@ sealed class PdfFile
 
     int IndexOf(string s, int from) => from >= b.Length ? -1 : b.AsSpan(from).IndexOf(Encoding.ASCII.GetBytes(s)) is var i and >= 0 ? from + i : -1;
 
+    // Objects being read right now: a stream whose /Length points back to itself (or a longer loop) would otherwise
+    // read itself forever and overflow the stack, which no catch can stop.
+    readonly HashSet<int> reading = new();
+
     public PdfValue? Get(int number)
     {
+        if (reading.Count >= 32 || !reading.Add(number)) return null;
         try
         {
             if (Offsets.TryGetValue(number, out var e) && e is { } at) return ObjectAt(at.Offset).Value;
@@ -626,6 +631,7 @@ sealed class PdfFile
             }
         }
         catch (Exception x) when (x is PdfFormatException or IndexOutOfRangeException or ArgumentException) { }
+        finally { reading.Remove(number); }
         return null;
     }
 

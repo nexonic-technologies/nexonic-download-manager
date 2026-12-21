@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nexonic.downloadmanager.core.FileNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -138,7 +139,8 @@ object Converter {
         Shrink.documents.forEach { put(it, ConvertKind.DOCUMENT) }
     }
 
-    fun extOf(name: String) = name.substringAfterLast('.', "").lowercase()
+    /** A file's extension: letters and digits only (anything else, such as "/../x" from a crafted name, gives none). */
+    fun extOf(name: String) = name.substringAfterLast('.', "").lowercase().takeIf { Regex("[a-z0-9]{1,10}").matches(it) } ?: ""
     fun kindOf(name: String): ConvertKind = kinds[extOf(name)] ?: ConvertKind.OTHER
 
     val videoTargets = listOf(
@@ -191,7 +193,7 @@ object Converter {
 
     /** The result's file name: "name.ext", or "name (part).ext" and the like. The Downloads folder picks a free name. */
     fun resultName(action: ConvertAction, input: String, format: String): String {
-        val stem = input.substringBeforeLast('.')
+        val stem = FileNames.sanitize(input.substringBeforeLast('.'))
         val ext = extOf(input)
         return when (action) {
             ConvertAction.COMPRESS -> "$stem (small).${when (kindOf(input)) {
@@ -420,7 +422,7 @@ object Converter {
             job.report((i + 1f) / list.size * share)
         }
         if (action == ConvertAction.SPLIT_MEDIA) {
-            val stem = input.name.substringBeforeLast('.')
+            val stem = FileNames.sanitize(input.name.substringBeforeLast('.'))
             return made.mapIndexed { i, f -> File(work, "$stem - part ${i + 1}.${f.extension}").also { f.renameTo(it) } }
         }
         if (!joined) return made
@@ -479,10 +481,11 @@ object Converter {
                 "odp" -> "application/vnd.oasis.opendocument.presentation"; else -> "application/octet-stream" }
 
     /** Display name of a picked or shared file. */
-    fun nameOf(context: Context, uri: Uri): String =
+    /** Display name of a picked or shared file, cleaned: the other app chooses it, so it may hold "../" or "/". */
+    fun nameOf(context: Context, uri: Uri): String = FileNames.sanitize(
         runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file")
 
     /** "90", "1:30" or "1:02:03.5" as milliseconds; empty or unreadable = not set. */
     fun timeMs(text: String): Long? {

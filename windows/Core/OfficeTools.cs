@@ -95,6 +95,7 @@ public static class OfficeTools
                 word = Activator.CreateInstance(type)!;
                 word.Visible = false;
                 word.DisplayAlerts = 0;
+                word.AutomationSecurity = 3;  // msoAutomationSecurityForceDisable: macros in the file never run
                 var doc = word.Documents.Open(pdf, false, true);  // FileName, ConfirmConversions, ReadOnly
                 doc.SaveAs2(docx, 16);                            // wdFormatDocumentDefault
                 doc.Close(false);
@@ -154,6 +155,7 @@ public static class OfficeTools
                     case "Word.Application":
                         office.Visible = false;
                         office.DisplayAlerts = 0;
+                        office.AutomationSecurity = 3;  // macros in the file never run
                         var doc = office.Documents.Open(input, false, true);  // FileName, ConfirmConversions, ReadOnly
                         doc.ExportAsFixedFormat(pdf, 17);                     // wdExportFormatPDF
                         doc.Close(false);
@@ -161,11 +163,13 @@ public static class OfficeTools
                     case "Excel.Application":
                         office.Visible = false;
                         office.DisplayAlerts = false;
+                        office.AutomationSecurity = 3;  // macros in the file never run
                         var book = office.Workbooks.Open(input, 0, true);      // FileName, UpdateLinks, ReadOnly
                         book.ExportAsFixedFormat(0, pdf);                     // xlTypePDF
                         book.Close(false);
                         break;
                     default:
+                        office.AutomationSecurity = 3;  // macros in the file never run
                         var show = office.Presentations.Open(input, -1, 0, 0);  // ReadOnly, Untitled, WithWindow (off)
                         show.SaveAs(pdf, 32);                                   // ppSaveAsPDF
                         show.Close();
