@@ -324,7 +324,7 @@ public sealed partial class DownloadManager
         row.Refresh();
         Save();
         return result;
-    } q ? (q.IsMain ? L.T(q.Name) : q.Name) : L.T("Main queue");
+    }
 
     /// <summary>Sets the computer's wake-up clock for the next queue start that should wake it (a minute early).</summary>
     public void UpdateWakeTimer()

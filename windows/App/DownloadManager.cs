@@ -330,7 +330,7 @@ public sealed partial class DownloadManager
         row.Refresh();
         Save();
         return result;
-    } q ? (q.IsMain ? L.T(q.Name) : q.Name) : L.T("Main queue");
+    }
 
     /// <summary>Sets the Windows wake timer for the next queue start that should wake the computer (a minute early).</summary>
     public void UpdateWakeTimer()

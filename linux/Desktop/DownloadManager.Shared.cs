@@ -218,7 +218,7 @@ public sealed partial class DownloadManager
 
     // ---- queues and scheduler ----
 
-    public string QueueName(string id) => Queues.FirstOrDefault(q => q.Id == id) is { }
+    public string QueueName(string id) => Queues.FirstOrDefault(q => q.Id == id) is { } q ? (q.IsMain ? L.T(q.Name) : q.Name) : L.T("Main queue");
 
     string QueueIdNamed(string name)
     {
