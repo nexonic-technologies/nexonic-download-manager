@@ -44,6 +44,12 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a release tag: $TAG"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; }
           draft="$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)"
           [ "$draft" = "false" ] || { echo "$TAG is not published"; exit 1; }
+          # winget-releaser only updates a package that is already in winget-pkgs. Until the first version is
+          # accepted there (see docs/PACKAGES.md), skip with a notice instead of failing Release verification.
+          if ! gh api "repos/microsoft/winget-pkgs/contents/manifests/s/Shahrukhalid/NexonicDownloadManager" --silent 2>/dev/null; then
+            echo "::notice::Shahrukhalid.NexonicDownloadManager is not in winget-pkgs yet: skipping winget for $TAG. Submit the first version by hand."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "go=true" >> "$GITHUB_OUTPUT"
