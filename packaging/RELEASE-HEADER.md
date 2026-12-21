@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.43.7
+# Nexonic Download Manager 0.44.0
 
-**Safer file names and saved lists, and fewer crashes on unusual text.** A server can no longer disguise a program as a document with an invisible character in its name, and a power cut right after a save no longer empties your download list. Batch download, RSS feeds and Profile Batch stop crashing on very long numbers or digits from other scripts. Every change is now tested with random inputs and misbehaving servers before it ships.
+**A built-in ad blocker for the browser extension, Android, iPhone and Safari.** Ads, trackers, cookie banners, pop-ups and YouTube video ads are blocked, dangerous and phishing sites are stopped, and you can hide any part of a page. Safari on iPhone and iPad gets three content blockers (Settings → Apps → Safari → Extensions). Chrome asks existing extension users to accept one new permission ("block content on any page") before the extension switches back on.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
