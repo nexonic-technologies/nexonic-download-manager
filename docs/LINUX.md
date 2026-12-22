@@ -71,7 +71,8 @@ Open the app once, then in **Options → Browsers & Command Line** choose **Open
 
 - **Chrome, Chromium, Edge, Brave, Vivaldi, Opera:** open the browser's extensions page, turn on **Developer mode**,
   click **Load unpacked** and choose the `Extension` folder.
-- **Firefox:** open `Firefox Add-on.xpi` with Firefox.
+- **Firefox** (128 or newer): click **Add to Firefox** on the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/),
+  or open `Firefox Add-on.xpi` with Firefox.
 
 The app registers its browser helper for every browser that is set up for your user (the native messaging files in
 `~/.config/<browser>/NativeMessagingHosts` and `~/.mozilla/native-messaging-hosts`, Flatpak and Snap Firefox

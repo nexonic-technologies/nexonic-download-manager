@@ -136,7 +136,7 @@ Read more in the [changelog](CHANGELOG.md) and the [Converter guide](docs/HELP.m
 | Android, older 32-bit phones | [NexonicDownloadManager-Android-32bit.apk](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android-32bit.apk) |
 | **iPhone and iPad** (iOS/iPadOS 17+, testing) | [Unsigned IPA](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-iOS-unsigned.ipa) · [Signing and installation guide](ios/README.md#install-the-release-ipa) |
 | Chrome, Edge, Brave, Opera extension | [NexonicExtension-Chrome.zip](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicExtension-Chrome.zip) |
-| Firefox add-on | [NexonicAddon-Firefox.xpi](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicAddon-Firefox.xpi) |
+| Firefox add-on | [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/) · [NexonicAddon-Firefox.xpi](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicAddon-Firefox.xpi) |
 
 </details>
 
@@ -234,9 +234,9 @@ Files are saved in **Files › On My iPhone/iPad › Nexonic**.
 
 - **Chrome, Edge, Brave, Opera:** unzip the extension, open the browser's extensions page, turn on **Developer mode**,
   click **Load unpacked** and choose the folder.
-- **Firefox:** drag the `.xpi` onto Firefox. If Firefox says the add-on "has not been verified", that release's add-on
-  isn't signed by Mozilla yet; open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** and choose
-  the `.xpi` (it stays until Firefox restarts).
+- **Firefox** (128 or newer): open the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/)
+  and click **Add to Firefox**. Firefox keeps it up to date by itself. Without access to that page, drag the `.xpi`
+  from the release onto Firefox; it is signed by Mozilla too.
 
 </details>
 
