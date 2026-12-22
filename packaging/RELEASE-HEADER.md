@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.44.0
+# Nexonic Download Manager 0.44.1
 
-**A built-in ad blocker for the browser extension, Android, iPhone and Safari.** Ads, trackers, cookie banners, pop-ups and YouTube video ads are blocked, dangerous and phishing sites are stopped, and you can hide any part of a page. Safari on iPhone and iPad gets three content blockers (Settings → Apps → Safari → Extensions). Chrome asks existing extension users to accept one new permission ("block content on any page") before the extension switches back on.
+**The Firefox add-on works again, and a round of security fixes on every platform.** In 0.44.0 the Firefox add-on stopped at start-up; install the new one from this page (Firefox 128 or newer). Imported backups, redirects, torrents behind a proxy, PDF and Office conversions and the browser extension are all stricter about what they accept. Coming from 0.43 or older? Chrome asks extension users to accept one new permission ("block content on any page") for the ad blocker before the extension switches back on.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
