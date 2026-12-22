@@ -282,6 +282,82 @@
   document.addEventListener("fullscreenchange", placeSoon);
   document.addEventListener("webkitfullscreenchange", placeSoon);
 
+  // ---- Right-click › Download with Nexonic: what is under the pointer ----
+
+  let clicked = null; // { el, x, y } of the last right-click in this frame
+  window.addEventListener("contextmenu", (e) => { clicked = { el: (e.composedPath && e.composedPath()[0]) || e.target, x: e.clientX, y: e.clientY }; }, true);
+
+  /** The closest element matching a selector, also out of the web components it sits in. */
+  function up(el, selector) {
+    for (let n = el; n; ) {
+      if (n instanceof Element) { const hit = n.closest(selector); if (hit) return hit; }
+      const root = n.getRootNode ? n.getRootNode() : null;
+      n = root && root.host ? root.host : null;
+    }
+    return null;
+  }
+  const web = (text) => { const u = text ? safeUrl(text) : null; return u && /^https?:$/.test(u.protocol) ? u.href : ""; };
+  // "Download" in the languages web pages use most, for buttons that have no address of their own.
+  const DOWNLOAD = /download|t\u00e9l\u00e9charg|herunterlad|descarg|scarica|baixar|pobierz|ladda ner|last ned|lataa|let\u00f6lt|st\u00e1hn|stiahn|desc\u0103rc|\bindir\b|unduh|muat turun|t\u1ea3i (v\u1ec1|xu\u1ed1ng)|\u0441\u043a\u0430\u0447|\u0437\u0430\u0432\u0430\u043d\u0442\u0430\u0436|\u4e0b\u8f7d|\u4e0b\u8f09|\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9|\ub2e4\uc6b4\ub85c\ub4dc|\u062a\u0646\u0632\u064a\u0644|\u062a\u062d\u0645\u064a\u0644|\u062f\u0627\u0646\u0644\u0648\u062f|\u0688\u0627\u0624\u0646 \u0644\u0648\u0688|\u0921\u093e\u0909\u0928\u0932\u094b\u0921|\u05d4\u05d5\u05e8\u05d3|\u0e14\u0e32\u0e27\u0e19\u0e4c\u0e42\u0e2b\u0e25\u0e14/i;
+
+  // Never pressed, even with "download" in its name (a "Delete download" button, say).
+  const NEVER = /delet|remov|cancel|clear|stop|pause|abort|discard|\bpay|\bbuy|purchas|order|checkout|subscri|upgrade|transfer|upload/i;
+
+  /** The address a button carries itself (a link around or inside it, a data attribute, or its click code), or "". */
+  function buttonLink(b) {
+    const inside = b.querySelectorAll("a[href]");
+    if (inside.length === 1 && web(inside[0].href)) return web(inside[0].href);
+    for (const name of ["data-href", "data-url", "data-download-url", "data-download", "data-link", "data-file", "data-src", "href"]) {
+      const v = b.getAttribute(name);
+      if (v && /^(https?:)?\/\/|^\.{0,2}\/|\.\w{2,5}([?#]|$)/i.test(v) && web(v)) return web(v);
+    }
+    const code = (b.getAttribute("onclick") || "").match(/(?:location(?:\.href)?\s*=|location\.(?:assign|replace)\(|window\.open\()\s*['"]([^'"]+)['"]/);
+    return code ? web(code[1]) : "";
+  }
+
+  function underPointer() {
+    if (!clicked) return {};
+    const { el, x, y } = clicked;
+    const link = up(el, "a[href]");
+    if (link && web(link.href)) return { url: web(link.href) };
+    const b = up(el, 'button, [role="button"], input[type="submit"], input[type="button"], input[type="image"], [onclick], a');
+    if (b) {
+      const url = buttonLink(b);
+      if (url) return { url };
+      // Only a button that says it downloads is pressed for the user, never any other. One with no words at all (an
+      // icon) is known by its id or class.
+      const said = [b.textContent, b.value, b.getAttribute("aria-label"), b.title].filter(Boolean).join(" ").trim();
+      const named = `${b.id} ${b.getAttribute("class") || ""}`;
+      if (!b.disabled && said.length < 200 && DOWNLOAD.test(said || named) && !NEVER.test(`${said} ${named}`)) { b.click(); return { pressed: true }; }
+    }
+    const v = up(el, "video, audio") || playerAt(x, y);
+    if (v) return { src: web(v.currentSrc || v.src), post: onVideoSite ? postLink(v) : "" };
+    const picture = document.elementsFromPoint(x, y).find((n) => n.tagName === "IMG" && web(n.currentSrc || n.src));
+    return picture ? { url: web(picture.currentSrc || picture.src) } : {};
+  }
+
+  /** A short message next to where the user right-clicked. */
+  function note(text) {
+    const box = document.createElement("div");
+    const { x = 20, y = 20 } = clicked || {};
+    box.style.cssText = `position:fixed;z-index:2147483647;left:${Math.max(8, Math.min(x, innerWidth - 300))}px;top:${Math.max(8, Math.min(y, innerHeight - 70))}px`;
+    const inner = box.attachShadow({ mode: "closed" });
+    const p = document.createElement("div");
+    p.setAttribute("role", "status");
+    p.style.cssText = "font:13px system-ui,sans-serif;color:#fff;background:#1e1f22;border-radius:6px;padding:8px 12px;max-width:270px;box-shadow:0 2px 10px rgba(0,0,0,.35)";
+    p.textContent = t(text);
+    inner.append(p);
+    document.documentElement.appendChild(box);
+    setTimeout(() => box.remove(), 4000);
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+    if (!msg || sender.id !== chrome.runtime.id) return false;
+    if (msg.type === "right-clicked") respond(underPointer());
+    if (msg.type === "right-click-note") { note(String(msg.text || "")); respond({}); }
+    return false;
+  });
+
   // Alt+click on a link: the browser downloads that link itself instead of handing it to Nexonic.
   window.addEventListener(
     "click",

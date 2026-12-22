@@ -71,6 +71,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Text selected in any app: "Download with Nexonic" in the menu with Copy and Share. -->
+            <intent-filter android:label="@string/share_download">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <!-- Browsers with an external download manager setting (Vivaldi, Quetta and others) hand downloads over as
                  typed web links. -->
             <intent-filter android:label="@string/share_download">

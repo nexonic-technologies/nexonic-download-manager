@@ -15,10 +15,10 @@ for (const accepted of [false, true]) {
     const started = new Promise((resolve) => { nativeStarted = resolve; });
     const nothing = async () => {};
     globalThis.chrome = {
-      storage: { sync: { get: async () => ({}) }, local: { set: nothing }, session: { get: async () => ({}) }, onChanged: event },
+      storage: { sync: { get: async () => ({}) }, local: { set: nothing, get: async () => ({}) }, session: { get: async () => ({}) }, onChanged: event },
       i18n: { getUILanguage: () => "en" },
-      contextMenus: { update() {}, onClicked: event },
-      runtime: { onInstalled: event, onMessage: event, sendNativeMessage() { handoffs++; nativeStarted(); return reply; } },
+      contextMenus: { update: (id, o, done) => done(), create: (o, done) => done(), removeAll: (done) => done(), onClicked: event },
+      runtime: { onInstalled: event, onStartup: event, getManifest: () => ({ version: "1.0.0" }), onMessage: event, sendNativeMessage() { handoffs++; nativeStarted(); return reply; } },
       cookies: { getAll: async () => [] },
       action: { setBadgeText: async () => { throw Error("toolbar unavailable"); } },
       downloads: {

@@ -98,7 +98,8 @@ iPad in testing. No account, no ads, no tracking.
 | **PDF page tools** | Delete pages, insert files after any page, split by ranges (such as 1-3, 4-6) or every few pages, merge, and keep only the pages you need. |
 | **Combine into one file** | Combine PDFs, pictures and text into one PDF or Word document. On desktops, compatible Office tools also let you add Word, Excel and PowerPoint files. |
 | **30+ formats** | MP4 (H.264 or H.265), MKV, WebM, MOV, MP3, FLAC, M4A, JPG, PNG, WebP, PDF, Word, Excel and more, with resize, crop, speed, volume, watermark, subtitles and a target file size. |
-| **Convert with Nexonic** | In Chrome or Firefox, right-click a link, picture or video and choose MP4, MP3, JPG, PNG or PDF. You get only the converted file. |
+| **Download with Nexonic** | In Chrome or Firefox, right-click any link, picture, video, download button or selected address. On the Mac and Android it is also in the menu of text you select in other apps. |
+| **Convert with Nexonic** | In Chrome or Firefox, right-click a link, picture or video and choose MP4, MP3, JPG, PNG or PDF. You get only the converted file. Turn on **More right-click options** in the extension's settings first. |
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/screenshots/mac-converter.png" alt="The Converter on macOS, combining a picture, a PDF and a text file into one PDF" width="880">
@@ -328,8 +329,11 @@ Everything runs offline, a few files at a time, and the originals are kept.
 - **Galleries and pages.** Save whole galleries from supported sites (macOS, Windows and Linux x64), or choose images
   from a single page (Windows and Linux).
 - **Video tools.** Save each video's picture and skip sponsor segments if you like.
+- **Download with Nexonic** (Chrome and Firefox). Right-click any link, picture, video, download button or selected
+  address and the app opens its download window.
 - **Convert with Nexonic** (Chrome and Firefox). Right-click a link, picture or video and pick MP4, MP3, JPG, PNG or PDF:
-  the app downloads it into a temporary folder, converts it and saves only the result.
+  the app downloads it into a temporary folder, converts it and saves only the result. Turn on **More right-click
+  options** in the extension's settings first.
 
 ### BitTorrent, RSS and debrid
 
