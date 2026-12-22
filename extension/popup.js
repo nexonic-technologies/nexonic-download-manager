@@ -4,6 +4,19 @@ const $ = (id) => document.getElementById(id);
 const ask = (msg) => chrome.runtime.sendMessage(msg);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
+// The background script is still the one from before an update (see BUILT_FOR in background.js; versions before 0.45
+// don't answer): the extension is reloaded, once for each version.
+{
+  const { version } = chrome.runtime.getManifest();
+  const old = await ask({ type: "built-for" }).catch(() => null);
+  const built = (old && old.version) || "";
+  const { reloadedFor } = await chrome.storage.local.get("reloadedFor");
+  if (!built.startsWith("__") && version !== built && !version.startsWith(`${built || "?"}.`) && reloadedFor !== version) {
+    await chrome.storage.local.set({ reloadedFor: version });
+    chrome.runtime.reload();
+  }
+}
+
 // Settings
 const s = { ...DEFAULTS, language: "", ...(await chrome.storage.sync.get([...Object.keys(DEFAULTS), "language"])) };
 
@@ -75,6 +88,9 @@ $("vbSize").onchange = () => chrome.storage.sync.set({ videoButtonSize: $("vbSiz
 $("vbColor").onchange = () => chrome.storage.sync.set({ videoButtonColor: $("vbColor").value });
 $("vbText").onchange = () => chrome.storage.sync.set({ videoButtonText: $("vbText").checked });
 $("vbFull").onchange = () => chrome.storage.sync.set({ videoButtonFullScreen: $("vbFull").checked });
+const { fullMenu = false } = await chrome.storage.sync.get("fullMenu");
+$("fullMenu").checked = fullMenu;
+$("fullMenu").onchange = () => chrome.storage.sync.set({ fullMenu: $("fullMenu").checked });
 $("min").onchange = () => chrome.storage.sync.set({ minSizeMB: Math.max(0, Number($("min").value) || 0) });
 $("skip").onchange = () => chrome.storage.sync.set({ skipTypes: $("skip").value });
 $("sites").value = s.skipSites;

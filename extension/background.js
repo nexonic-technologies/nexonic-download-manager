@@ -1,8 +1,23 @@
 import {
-  DEFAULTS, HOST, TROUBLESHOOT, addMedia, cleanFileName, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, mayBeMedia, nameFromUrl,
-  originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
+  DEFAULTS, HOST, TROUBLESHOOT, addMedia, cleanFileName, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, linkOrPicture, linksInText,
+  mayBeMedia, nameFromUrl, originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
 import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, adblockSite, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
+
+// ---- After an update of an extension loaded from a folder ----
+
+// The version this file was built for (written by scripts/build-extensions.py). When the app's update replaces the files
+// of an extension loaded from a folder, the browser goes on running its saved copy of this script, even after a restart,
+// next to the new files. Such an old copy reloads the extension, once for each version.
+const BUILT_FOR = "__VERSION__";
+(async () => {
+  const version = chrome.runtime.getManifest().version;
+  if (!/^\d/.test(BUILT_FOR) || version === BUILT_FOR || version.startsWith(`${BUILT_FOR}.`)) return;
+  const { reloadedFor } = await chrome.storage.local.get("reloadedFor");
+  if (reloadedFor === version) return;
+  await chrome.storage.local.set({ reloadedFor: version });
+  chrome.runtime.reload();
+})().catch(() => {});
 
 // ---- Interface language: the popup and the page buttons read the strings kept here ----
 
@@ -28,11 +43,9 @@ async function useLanguage() {
   const { code, strings } = await loadStrings(language);
   say = translator(strings);
   await chrome.storage.local.set({ uiLanguage: code, uiStrings: strings });
-  for (const [id, title] of MENUS) chrome.contextMenus.update(id, { title: say(title) }, () => void chrome.runtime.lastError);
 }
-useLanguage();
 chrome.storage.onChanged.addListener((c, area) => {
-  if (area === "sync" && c.language) useLanguage();
+  if (area === "sync" && (c.language || c.fullMenu)) buildMenus(true);
 });
 
 async function settings() {
@@ -81,6 +94,9 @@ async function showStatus(ok) {
 
 const pendingHandoffs = new Map(); // link -> outstanding acknowledgement
 const handedOver = new Map(); // link -> time the app accepted it
+// "Download with Nexonic" on a page's button presses it: the download it starts goes to the app, whatever the settings.
+const WANTED_MS = 15000;
+let wantedUntil = 0;
 
 chrome.downloads.onCreated.addListener(async (item) => {
   // A download from a site known to spread malware is stopped, whether or not the app takes downloads over.
@@ -91,7 +107,9 @@ chrome.downloads.onCreated.addListener(async (item) => {
     return;
   }
   if (await bypassed(item)) return;
-  if (!shouldTakeOver(item, await settings())) return;
+  const s = await settings();
+  if (Date.now() < wantedUntil) { wantedUntil = 0; Object.assign(s, { enabled: true, pausedUntil: 0, minSizeMB: 0, skipTypes: "", skipSites: "" }); }
+  if (!shouldTakeOver(item, s)) return;
   try {
     await chrome.downloads.pause(item.id);
   } catch (_) {
@@ -129,21 +147,46 @@ chrome.downloads.onCreated.addListener(async (item) => {
 
 // ---- Right-click menu ----
 
-chrome.runtime.onInstalled.addListener(async () => {
-  await useLanguage();
-  const media = ["link", "video", "audio", "page"];
-  const contexts = {
-    "nexonic-download": ["link", "video", "audio"], "nexonic-page-video": ["page", "video"], "nexonic-all": ["page", "selection"],
-    "nexonic-convert": ["link", "image", "video", "audio", "page"],
-    "nexonic-convert-mp4": media, "nexonic-convert-mp3": media,
-    "nexonic-convert-jpg": ["link", "image"], "nexonic-convert-png": ["link", "image"], "nexonic-convert-pdf": ["link", "image"],
-    "nexonic-hide-element": ["page", "image", "link", "frame", "video"],
-  };
-  for (const [id, title] of MENUS) {
-    const parentId = id.startsWith(CONVERT_PREFIX) ? "nexonic-convert" : undefined;
-    chrome.contextMenus.create({ id, title: say(title), contexts: contexts[id], ...(parentId ? { parentId } : {}) }, () => void chrome.runtime.lastError);
-  }
-});
+// "Download with Nexonic" is the only item, because a browser moves two or more into a submenu named after the extension.
+// The rest (page's video, all links, Convert, hide an element) is added by "More right-click options" in the settings.
+const EVERYWHERE = ["link", "image", "video", "audio", "selection", "page"];
+const MEDIA_CONTEXTS = ["link", "video", "audio", "page"];
+const MORE_CONTEXTS = {
+  "nexonic-page-video": ["page", "video"], "nexonic-all": ["page", "selection"],
+  "nexonic-convert": ["link", "image", "video", "audio", "page"],
+  "nexonic-convert-mp4": MEDIA_CONTEXTS, "nexonic-convert-mp3": MEDIA_CONTEXTS,
+  "nexonic-convert-jpg": ["link", "image"], "nexonic-convert-png": ["link", "image"], "nexonic-convert-pdf": ["link", "image"],
+  "nexonic-hide-element": ["page", "image", "link", "frame", "video"],
+};
+const menuCall = (name, ...args) => new Promise((resolve) => chrome.contextMenus[name](...args, () => resolve(!chrome.runtime.lastError)));
+
+let menuWork = Promise.resolve();
+/**
+ * Makes the menu for this version, the chosen language and the settings. Browsers keep a menu between starts and say
+ * nothing when an extension's files are replaced by an update, so it is checked at every start and made again when it
+ * is missing or was made by another version.
+ */
+function buildMenus(force = false) {
+  menuWork = menuWork.then(async () => {
+    await useLanguage();
+    const { fullMenu = false } = await chrome.storage.sync.get("fullMenu");
+    const made = `${chrome.runtime.getManifest().version}${fullMenu ? " full" : ""}`;
+    const { menuMade } = await chrome.storage.local.get("menuMade");
+    if (!force && menuMade === made && (await menuCall("update", "nexonic-download", { title: say("Download with Nexonic") }))) return;
+    await menuCall("removeAll");
+    for (const [id, title] of MENUS) {
+      const contexts = id === "nexonic-download" ? EVERYWHERE : fullMenu ? MORE_CONTEXTS[id] : null;
+      if (!contexts) continue;
+      const parentId = id.startsWith(CONVERT_PREFIX) ? "nexonic-convert" : undefined;
+      await menuCall("create", { id, title: say(title), contexts, ...(parentId ? { parentId } : {}) });
+    }
+    await chrome.storage.local.set({ menuMade: made });
+  }).catch(() => {});
+  return menuWork;
+}
+chrome.runtime.onInstalled.addListener(() => { buildMenus(true); });
+chrome.runtime.onStartup.addListener(() => { buildMenus(); });
+buildMenus();
 
 /** Starts the element picker on a tab (adblock-picker.js), with the interface strings it shows. */
 // Tabs where the person opened the element picker (for 10 minutes): only those may save hidden elements.
@@ -180,9 +223,65 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     send(info.pageUrl || (tab && tab.url), { site: true, browser: true });
     return;
   }
-  const url = info.linkUrl || info.srcUrl;
-  if (url && /^https?:\/\//i.test(url)) send(url, { referrer, browser: true });
+  if (info.menuItemId === "nexonic-download") await downloadHere(info, tab, referrer);
 });
+
+/** Asks the page script in the frame that was right-clicked. */
+async function askPage(info, tab, message) {
+  if (!tab || !Number.isInteger(tab.id) || tab.id < 0) return null;
+  return chrome.tabs.sendMessage(tab.id, message, { frameId: info.frameId || 0 }).catch(() => null);
+}
+
+/** "Download with Nexonic": the link, picture, video, address or button under the pointer. */
+async function downloadHere(info, tab, referrer) {
+  const sent = async (ok) => { if (!ok) await askPage(info, tab, { type: "right-click-note", text: "Open Nexonic first" }); };
+  const page = info.frameUrl || info.pageUrl || (tab && tab.url) || "";
+  const player = info.mediaType === "video" || info.mediaType === "audio";
+  const direct = linkOrPicture(info.linkUrl, info.srcUrl, info.mediaType);
+  // A player on YouTube, Instagram and the like: the app saves the whole post, not the piece the player has loaded.
+  if (direct && !(player && !info.linkUrl && isVideoSite(page))) return sent(await send(direct, { referrer, browser: true }));
+  const picked = linksInText(info.selectionText);
+  if (picked.length) {
+    let ok = false;
+    for (const url of picked.slice(0, MAX_LINKS)) ok = (await send(url, picked.length === 1 ? { referrer, browser: true } : { referrer })) || ok;
+    return sent(ok);
+  }
+  const here = (await askPage(info, tab, { type: "right-clicked" })) || {};
+  if (isWebLink(here.url)) return sent(await send(here.url, { referrer, browser: true }));
+  if (here.pressed) { wantedUntil = Date.now() + WANTED_MS; return; } // the page's own button was pressed: its download comes next
+  if (isVideoSite(page)) return sent(await sendPicked({ url: isWebLink(here.post) ? here.post : page, site: true }, referrer));
+  const media = tab ? (await mediaOf(tab.id)).filter((m) => !m.protected) : [];
+  if (isWebLink(here.src)) return sent(await send(here.src, { referrer, browser: true }));
+  if (media.length) return sent(await sendPicked({ url: media[0].url, stream: media[0].kind === "stream", fileName: media[0].name }, referrer));
+  if (info.selectionText && tab) {
+    const links = [...new Set((await pageLinks(tab.id, true)).filter(isWebLink))].slice(0, MAX_LINKS);
+    let ok = false;
+    for (const url of links) ok = (await send(url, { referrer })) || ok;
+    if (links.length) return sent(ok);
+  }
+  await askPage(info, tab, { type: "right-click-note", text: "Nothing to download here. Right-click the link or button itself, or play the video first." });
+}
+
+/** One link the user picked (video button, popup, right-click menu): the app shows its download window. */
+async function sendPicked(msg, referrer) {
+  const extra = { referrer, later: !!msg.later, browser: true };
+  if (msg.stream) Object.assign(extra, { stream: true, fileName: msg.fileName ? cleanFileName(msg.fileName) : undefined });
+  else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\/(?:[^/]+\/)?(p|reel|tv)\//.test(msg.url)) {
+    // An Instagram post: the gallery engine saves its video or photos with this browser's sign-in (the video engine
+    // can't read Instagram posts for signed-in browsers); the app shows its download window first.
+    extra.gallery = true;
+  }
+  else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\//.test(msg.url) && profileOf(msg.url)) {
+    // "This page's video" on an Instagram profile page: the whole profile, in Profile Batch.
+    return send(msg.url, { referrer, profile: true });
+  }
+  else if (msg.site) {
+    Object.assign(extra, { site: true, audioOnly: !!msg.audioOnly });
+    if (Number.isInteger(msg.maxHeight) && msg.maxHeight >= 100 && !msg.audioOnly) extra.maxHeight = msg.maxHeight;
+  }
+  else if (msg.fileName) extra.fileName = cleanFileName(msg.fileName);
+  return send(msg.url, extra);
+}
 
 /** Links on a page (only inside the selection when there is one). */
 async function pageLinks(tabId, selectionOnly) {
@@ -358,7 +457,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   // A page script's referrer is its own page; only the popup may name one.
   const referrer = sender.tab ? (sender.url || sender.tab.url || "") : (isWebLink(msg.referrer) ? msg.referrer : "");
   // The extension's own popup (no tab) alone may list a page's links and media or send many links at once.
-  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide", "adblock-danger-seen", "ping"];
+  const POPUP_ONLY = ["send-links", "download-all", "page-links", "media-list", "adblock-status", "adblock-allow", "adblock-picker", "adblock-unhide", "adblock-danger-seen", "ping", "built-for"];
   if (msg && POPUP_ONLY.includes(msg.type) && (sender.tab || sender.id !== chrome.runtime.id)) {
     respond({ ok: false });
     return false;
@@ -400,26 +499,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         await markBypass(msg.url);
         return { ok: true };
       }
-      case "send-link": {
-        // One link the user picked (video button, popup, page menu): the app shows its download window.
-        const extra = { referrer, later: !!msg.later, browser: true };
-        if (msg.stream) Object.assign(extra, { stream: true, fileName: msg.fileName ? cleanFileName(msg.fileName) : undefined });
-        else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\/(?:[^/]+\/)?(p|reel|tv)\//.test(msg.url)) {
-          // An Instagram post: the gallery engine saves its video or photos with this browser's sign-in (the video engine
-          // can't read Instagram posts for signed-in browsers); the app shows its download window first.
-          extra.gallery = true;
-        }
-        else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\//.test(msg.url) && profileOf(msg.url)) {
-          // "This page's video" on an Instagram profile page: the whole profile, in Profile Batch.
-          return { ok: await send(msg.url, { referrer, profile: true }) };
-        }
-        else if (msg.site) {
-          Object.assign(extra, { site: true, audioOnly: !!msg.audioOnly });
-          if (Number.isInteger(msg.maxHeight) && msg.maxHeight >= 100 && !msg.audioOnly) extra.maxHeight = msg.maxHeight;
-        }
-        else if (msg.fileName) extra.fileName = cleanFileName(msg.fileName);
-        return { ok: await send(msg.url, extra) };
-      }
+      case "send-link":
+        return { ok: await sendPicked(msg, referrer) };
       case "download-all": {
         // Nexonic's Profile Batch window opens with this page's posts and videos listed (the user picks the folder and
         // quality there) while its gallery engine finds the rest with this browser's sign-in, in the background.
@@ -463,6 +544,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         }
         return { media: sortMedia(seen), locked: (await mediaOf(tabId)).some((m) => m.protected) };
       }
+      case "built-for":
+        return { version: BUILT_FOR };
       case "ping": {
         const r = await chrome.runtime.sendNativeMessage(HOST, { type: "ping" }).catch(() => null);
         await showStatus(!!(r && r.ok));

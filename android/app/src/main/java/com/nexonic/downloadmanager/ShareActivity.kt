@@ -20,7 +20,7 @@ import com.nexonic.downloadmanager.ui.NexonicTheme
 
 /**
  * The download pop-up: a small window that slides up over the app you are in, instead of opening the whole app.
- * It is used for links shared from other apps (Share → Download with Nexonic), downloads that browsers hand over to an
+ * It is used for links shared from other apps (Share → Download with Nexonic) or selected in them, downloads that browsers hand over to an
  * external download manager (Vivaldi, Quetta and others), file links opened with Nexonic ("Open with"), and
  * nexonic://add links from a QR code shown by the desktop app. You stay in the other app once the download is added.
  * Web pages, torrents, playlists and profiles, and everyone who turned the pop-up off in Settings, get the full app.
@@ -28,6 +28,11 @@ import com.nexonic.downloadmanager.ui.NexonicTheme
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Text selected in another app is handled like shared text from here on.
+        if (intent.action == Intent.ACTION_PROCESS_TEXT) {
+            val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
+            intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, selected)
+        }
         AppLanguage.load(this)
         Downloads.init(this)
         // A browser handing a download to an external download manager (Vivaldi, Quetta and others): a typed web link.

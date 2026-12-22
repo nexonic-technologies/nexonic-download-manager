@@ -88,8 +88,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// "Download with Nexonic" on text or a link in any app (NSServices in Info.plist): the same as dropping it on the
+    /// drop target, a magnet link included.
+    @MainActor @objc func downloadWithNexonic(_ board: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let text = (board.string(forType: .string) ?? board.string(forType: .URL) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.lowercased().hasPrefix("magnet:"), let magnet = URL(string: text), TorrentInbox.shared.accept(magnet) {
+            if let show = DownloadManager.showMainWindow { show() } else { NSApp.activate(ignoringOtherApps: true) }
+            return
+        }
+        // The download window comes to the front by itself, over the app the user is in.
+        if !DropTarget.take(board) { error.pointee = String(localized: "No links found.") as NSString }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updater.start()
+        NSApp.servicesProvider = self
         let center = NotificationCenter.default
         // A window coming up shows the Dock icon (and the app's menus); closing the last one hides it again when chosen.
         center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in

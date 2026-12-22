@@ -139,6 +139,7 @@ test("origins", () => {
   assert.equal(originOf("nope"), "");
 });
 
+import { linkOrPicture, linksInText } from "./helpers.js";
 import { LANGUAGES, languageFor, translator } from "./helpers.js";
 import { readFileSync } from "node:fs";
 
@@ -174,4 +175,27 @@ test("every language file has the same texts and keeps the names", () => {
       for (const name of en.match(/\{\w+\}/g) || []) assert.ok(tr.includes(name), `${c}: ${en}`);
     }
   }
+});
+
+test("right-click: the link, or the picture when its link only leads to a page", () => {
+  const pic = "https://cdn.example.com/a.jpg";
+  assert.equal(linkOrPicture("https://example.com/setup.exe", undefined, undefined), "https://example.com/setup.exe");
+  assert.equal(linkOrPicture("https://example.com/article", undefined, undefined), "https://example.com/article");
+  assert.equal(linkOrPicture("https://example.com/article.html", pic, "image"), pic);
+  assert.equal(linkOrPicture("https://example.com", pic, "image"), pic);
+  assert.equal(linkOrPicture("https://example.com/full/a.png", pic, "image"), "https://example.com/full/a.png");
+  assert.equal(linkOrPicture("https://example.com/download?id=3", pic, "image"), "https://example.com/download?id=3");
+  assert.equal(linkOrPicture("https://www.youtube.com/watch?v=abc", pic, "image"), "https://www.youtube.com/watch?v=abc");
+  assert.equal(linkOrPicture("https://example.com/video", "https://example.com/v.mp4", "video"), "https://example.com/video");
+  assert.equal(linkOrPicture("javascript:void(0)", pic, "image"), pic);
+  assert.equal(linkOrPicture(undefined, "blob:https://example.com/1", "video"), "");
+  assert.equal(linkOrPicture(undefined, undefined, undefined), "");
+});
+
+test("right-click: the web addresses in selected text", () => {
+  assert.deepEqual(linksInText("Get it (https://example.com/a.zip), or https://example.com/b.zip. Again https://example.com/a.zip"),
+    ["https://example.com/a.zip", "https://example.com/b.zip"]);
+  assert.deepEqual(linksInText("https://en.wikipedia.org/wiki/C_(language)"), ["https://en.wikipedia.org/wiki/C_(language)"]);
+  assert.deepEqual(linksInText("no address, ftp://example.com/x, javascript:alert(1)"), []);
+  assert.deepEqual(linksInText(undefined), []);
 });

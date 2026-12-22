@@ -13,13 +13,21 @@ SRC = ROOT / "extension"
 OUT = ROOT / "build"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 FIREFOX_ID = "{dec29d70-4c6f-43f7-aacd-af2ae04cd4c2}"
-SKIP = {"background.test.js", "helpers.test.js", "helpers.fuzz.test.js", "store.test.js", "package.json", "package-lock.json", "node_modules"}
+SKIP = {"background.test.js", "helpers.test.js", "helpers.fuzz.test.js", "store.test.js", "firefox-build.test.js", "package.json", "package-lock.json", "node_modules"}
 
 
 def copy(dest: Path):
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(SRC, dest, ignore=lambda d, names: [n for n in names if n in SKIP])
+    (dest / "background.js").write_text(for_version((SRC / "background.js").read_text(encoding="utf-8")), encoding="utf-8")
+
+
+def for_version(background: str) -> str:
+    """The background script knows the version it was built for (BUILT_FOR), to notice a copy left over from before an update."""
+    if background.count('"__VERSION__"') != 1:
+        raise SystemExit("background.js must have one BUILT_FOR version")
+    return background.replace('"__VERSION__"', json.dumps(VERSION))
 
 
 def firefox_background() -> str:
@@ -70,7 +78,7 @@ def main():
     m["content_scripts"] = [{k: v for k, v in c.items() if k != "match_origin_as_fallback"} for c in m["content_scripts"]]
     # Firefox runs the background as a page script: join every module the background imports, then the background
     # itself, into one classic script (the import lines go, the modules' own exports become plain declarations).
-    (firefox / "background.js").write_text(firefox_background(), encoding="utf-8")
+    (firefox / "background.js").write_text(for_version(firefox_background()), encoding="utf-8")
     m["background"] = {"scripts": ["background.js"]}
     m["browser_specific_settings"] = {
         "gecko": {"id": FIREFOX_ID, "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}

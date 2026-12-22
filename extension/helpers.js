@@ -77,6 +77,30 @@ export function isWebLink(url) {
   }
 }
 
+/**
+ * What a right-click on a link and/or a picture, video or sound means: the link, except for a picture that only leads to
+ * another page, where it is the picture. "" when neither is a web address (blob:, data:, javascript:).
+ */
+export function linkOrPicture(link, src, mediaType) {
+  if (!isWebLink(link)) return isWebLink(src) ? src : "";
+  if (mediaType !== "image" || !isWebLink(src) || isVideoSite(link)) return link;
+  const u = new URL(link);
+  const ext = extensionOf(u.pathname);
+  const file = /^[a-z0-9]{1,5}$/.test(ext) && !/^(html?|xhtml|php\d?|aspx?|jspx?|cgi|do)$/.test(ext);
+  return file || /download/i.test(u.pathname + u.search) ? link : src;
+}
+
+/** The web addresses written in a piece of selected text, each once. */
+export function linksInText(text) {
+  const found = String(text || "").slice(0, 200000).match(/https?:\/\/[^\s<>"'\u2018-\u201F]+/gi) || [];
+  const clean = found.map((u) => {
+    u = u.replace(/[.,;:!?\u3002\uFF0C]+$/, "");
+    while (/[)\]}]$/.test(u) && !/[([{]/.test(u)) u = u.slice(0, -1);
+    return u;
+  });
+  return [...new Set(clean.filter(isWebLink))];
+}
+
 export function cookieHeader(cookies) {
   // Line breaks would start a new request header in the app; they never belong in a cookie.
   return (cookies || []).map((c) => `${c.name}=${c.value}`.replace(/[\r\n]/g, "")).join("; ");

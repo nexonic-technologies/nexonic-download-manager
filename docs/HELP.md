@@ -33,9 +33,13 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 **Download and progress windows.** When you click a download link in the browser, the download window shows the file name, size, category and folder: choose Start Download, Download Later or Cancel. Each download you start gets its own progress window with the speed, time left, a speed graph and every connection. Turn either window off in Settings, General.
 
-**What it does.** Downloads from the browser are handed to the app automatically. Right-click a link and choose Download with Nexonic, or use the video button that appears on pages with video.
+**What it does.** Downloads from the browser are handed to the app automatically. Right-click any link, picture, video, download button or selected address and choose Download with Nexonic, or use the video button that appears on pages with video. A button that has no address of its own is pressed for you when it says it downloads, and the app takes the download it starts.
 
-**Convert with Nexonic.** Right-click a link, picture, video or sound (or a page with a video) › Convert with Nexonic › MP4, MP3, JPG, PNG or PDF. The app downloads the file into a temporary folder of its own, converts it and saves only the result in your download folder; the original is deleted. If converting fails, the original is saved instead. MP3 from a video website downloads only the sound. (Mac, Windows and Linux.)
+**More right-click options.** Turn this on under Settings in the extension's menu to add Convert, this page's video, all links and hide an element. The browser then puts everything in a Nexonic Download Manager submenu.
+
+**From other apps.** Mac: select text with a link, right-click and choose Download with Nexonic (some apps show it under Services). Android: select the text and choose Download with Nexonic in the menu with Copy and Share. iPhone and iPad: use Share. Windows and Linux: copy the link, then right-click the tray icon and choose Add URL….
+
+**Convert with Nexonic.** (Needs More right-click options.) Right-click a link, picture, video or sound (or a page with a video) › Convert with Nexonic › MP4, MP3, JPG, PNG or PDF. The app downloads the file into a temporary folder of its own, converts it and saves only the result in your download folder; the original is deleted. If converting fails, the original is saved instead. MP3 from a video website downloads only the sound. (Mac, Windows and Linux.)
 
 **Keeping a download in the browser.** In the extension's menu: **Pause for 30 minutes**, **Keep downloads from this site in the browser**, or list sites and file types under Settings. Files smaller than the size set there also stay in the browser.
 
