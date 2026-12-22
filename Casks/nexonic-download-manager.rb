@@ -1,7 +1,7 @@
 # Created with scripts/package-manifests.py
 cask "nexonic-download-manager" do
-  version "0.44.0"
-  sha256 "e9895bbb510b89874dca4b2467d856486ee11fde317efcf3c56782baee92cdc1"
+  version "0.44.1"
+  sha256 "0286f8c3b6c52f45aff61b7e5807af754de05c50a157b9878f4f2beeef53909c"
 
   url "https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v#{version}/NexonicDownloadManager-Mac.dmg"
   name "Nexonic Download Manager"
