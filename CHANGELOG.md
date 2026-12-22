@@ -1,3 +1,30 @@
+## 0.44.1
+
+- **The Firefox add-on works again.** In 0.44.0 its background script was missing the ad blocker part and stopped at
+  start-up. It now needs Firefox 128 or newer, and every build is loaded in a test before it ships.
+- **Safer backups.** An imported backup can no longer set the virus-scan command, turn on torrents or point at work
+  files from another computer. Saved passwords stay only with the same proxy or site login. Windows, Linux and Mac.
+- **Links that redirect.** When the browser hands a download to the Windows or Linux app, its cookies stay with the
+  site they came from and every redirect is checked against the dangerous-sites list. The iPhone app checks redirects
+  when it looks up a link, and where a finished file came from. On Android, a refreshed link from another site no
+  longer gets the old login and cookies.
+- **Torrents behind an HTTP proxy** no longer use DHT and uTP, which can't go through it and could show your real
+  address. Changing a speed limit no longer turns DHT back on, and the IP filter covers more special address ranges.
+- **PDF and Office files (Windows, Linux).** A damaged PDF whose length points to itself no longer closes the app, and
+  Office conversions never run macros.
+- **Mac:** the After Download settings show all their sections again, a huge batch pattern is refused before it can use
+  up the memory, and the `ndm` command installer works with any app folder name. The one-line installer checks the
+  download's checksum before installing.
+- **Android:** the Converter cleans file names that come from other apps, and Vietnamese is included.
+- **Browser extension:** it takes messages only from its own pages and scripts, a page can ask only about its own
+  videos, and "hide element" saves only from a picker you opened. The YouTube part no longer runs on YouTube Studio.
+- **Ad blocker:** exceptions for a site are no longer dropped when a list reaches the browser's rule limit, and the
+  Safari rules can't be avoided with a user name in the link.
+- Tools connected to the Windows and Linux apps over MCP can choose only folders inside your own Downloads, Desktop,
+  Documents, Music, Pictures and Videos.
+- Problem reports leave out logins inside links and the details of magnet links.
+- Docker: the address the port listens on can be set with `NDM_BIND`.
+
 ## 0.44.0
 
 - **Built-in ad blocker, on by default everywhere.** Ads, trackers, tracking tags in links (utm_*, fbclid, gclid and
