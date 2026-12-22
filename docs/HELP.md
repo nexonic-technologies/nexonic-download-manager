@@ -29,7 +29,7 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 **Chrome, Edge, Brave and Opera.** Open the app once. Unzip NexonicExtension-Chrome.zip, open the browser's extensions page, turn on Developer mode, click Load unpacked and choose the folder. You can also save the extension folder from Settings, under Browsers & Command Line.
 
-**Firefox.** Drag NexonicAddon-Firefox.xpi onto Firefox. For a quick test, open about:debugging and choose Load Temporary Add-on.
+**Firefox** (128 or newer). Open the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/) and click Add to Firefox. Firefox keeps it up to date by itself. You can also drag NexonicAddon-Firefox.xpi from the release onto Firefox.
 
 **Download and progress windows.** When you click a download link in the browser, the download window shows the file name, size, category and folder: choose Start Download, Download Later or Cancel. Each download you start gets its own progress window with the speed, time left, a speed graph and every connection. Turn either window off in Settings, General.
 

@@ -43,7 +43,7 @@ X, TikTok và hơn 1.000 trang web trên máy tính và Android.
 | Android, điện thoại 32-bit đời cũ | [NexonicDownloadManager-Android-32bit.apk](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-Android-32bit.apk) |
 | **iPhone và iPad** (iOS/iPadOS 17+, thử nghiệm) | [IPA chưa ký](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicDownloadManager-iOS-unsigned.ipa) · [Hướng dẫn ký và cài đặt](ios/README.md#install-the-release-ipa) |
 | Tiện ích mở rộng cho Chrome, Edge, Brave, Opera | [NexonicExtension-Chrome.zip](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicExtension-Chrome.zip) |
-| Tiện ích Firefox | [NexonicAddon-Firefox.xpi](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicAddon-Firefox.xpi) |
+| Tiện ích Firefox | [Trang Firefox Add-ons](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/) · [NexonicAddon-Firefox.xpi](https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest/download/NexonicAddon-Firefox.xpi) |
 
 Các công cụ tệp và torrent đã được tích hợp sẵn. Trên macOS, Windows và Linux, ứng dụng lấy công cụ video từ
 bản phát hành chính thức của nó ở lần đầu bạn lưu video. Trên macOS, Windows và Linux x64, việc tải xuống toàn bộ thư viện cũng lấy công cụ của chúng ở lần dùng đầu tiên.
@@ -108,9 +108,9 @@ Sau đó dùng **Share → Download with Nexonic** từ Safari, Chrome hoặc �
 
 - **Chrome, Edge, Brave, Opera:** giải nén tiện ích mở rộng, mở trang tiện ích mở rộng của trình duyệt, bật **Developer mode**,
   nhấp **Load unpacked** và chọn thư mục.
-- **Firefox:** kéo `.xpi` vào Firefox. Nếu Firefox nói tiện ích "has not been verified", nghĩa là tiện ích của bản phát hành đó
-  chưa được Mozilla ký; tạm thời hãy mở `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** và
-  chọn `.xpi` (nó ở lại cho đến khi Firefox khởi động lại).
+- **Firefox** (128 trở lên): mở [trang Firefox Add-ons](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/)
+  và nhấp **Add to Firefox**. Firefox tự cập nhật tiện ích. Nếu không mở được trang đó, hãy kéo `.xpi` của bản phát hành
+  vào Firefox; tệp này cũng được Mozilla ký.
 
 Đang cập nhật? Hãy cài phiên bản mới đè lên phiên bản cũ; các lượt tải xuống và cài đặt của bạn được giữ lại. Nếu Dock hoặc menu Start
 vẫn hiển thị biểu tượng cũ, hãy thoát ứng dụng và mở lại (trên Mac, khởi động lại máy sẽ làm mới bộ nhớ đệm biểu tượng).
