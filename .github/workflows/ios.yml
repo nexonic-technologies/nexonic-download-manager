@@ -92,6 +92,20 @@ jobs:
           if-no-files-found: ignore
           path: shots/*.png
           retention-days: 3
+  # On its own, so only this small step may write to the repository, not the build.
+  publish-screenshots:
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: shots-ios
+          merge-multiple: true
+          path: shots
       - name: Save screenshots to the screenshots branch
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: bash scripts/publish-screenshots.sh shots "iPhone and iPad screenshots" 'ios-*.png' 'ipad-*.png'
