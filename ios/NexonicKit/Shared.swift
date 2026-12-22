@@ -58,8 +58,10 @@ public final class ChangeObserver {
         let observer = Unmanaged.passUnretained(self).toOpaque()
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), observer, { _, observer, _, _, _ in
             guard let observer else { return }
+            // Darwin notifications arrive on the main thread, so the observer is alive here; the hop to the main
+            // queue holds it weakly, so a notification queued just before the observer goes away does nothing.
             let me = Unmanaged<ChangeObserver>.fromOpaque(observer).takeUnretainedValue()
-            DispatchQueue.main.async { me.block() }
+            DispatchQueue.main.async { [weak me] in me?.block() }
         }, Changes.name, nil, .deliverImmediately)
     }
 

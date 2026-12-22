@@ -15,8 +15,12 @@ set -euo pipefail
 TARGET="$1"
 OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
 VERSION=n7.1
+FFMPEG_COMMIT=b08d7969c550a804a59511c7b83f2dd8cc0499b8   # the n7.1 tag; a moved tag stops the build
 WORK="$(mktemp -d)"
-if [ -n "${FFMPEG_SRC:-}" ]; then cp -R "$FFMPEG_SRC" "$WORK/src"; else git clone -q --depth 1 --branch "$VERSION" https://github.com/FFmpeg/FFmpeg.git "$WORK/src"; fi
+if [ -n "${FFMPEG_SRC:-}" ]; then cp -R "$FFMPEG_SRC" "$WORK/src"; else
+  git clone -q --depth 1 --branch "$VERSION" https://github.com/FFmpeg/FFmpeg.git "$WORK/src"
+  [ "$(git -C "$WORK/src" rev-parse HEAD)" = "$FFMPEG_COMMIT" ] || { echo "FFmpeg $VERSION is not the expected commit" >&2; exit 1; }
+fi
 
 COMMON=(
   --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug

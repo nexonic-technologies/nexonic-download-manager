@@ -124,8 +124,35 @@ public final class Downloader: NSObject, URLSessionDownloadDelegate {
         }
     }
 
+    /// Redirects (called for the normal session; background sessions follow them by themselves, so the finished file
+    /// is checked again below): never to a site known to spread malware, and no referrer for another site.
+    public func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                           newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let next = request.url, let scheme = next.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            task.cancel(); completionHandler(nil); return
+        }
+        if DangerousSites.contains(next) {
+            if let id = jobID(task) {
+                Store.shared.update(id) { $0.status = .failed; $0.error = "Stopped: this site is known to spread malware" }
+            }
+            task.cancel(); completionHandler(nil); return
+        }
+        var req = request
+        if let origin = task.originalRequest?.url, !Net.sameSite(next, origin) {
+            req.setValue(nil, forHTTPHeaderField: "Referer")
+            req.setValue(nil, forHTTPHeaderField: "Authorization")
+        }
+        completionHandler(req)
+    }
+
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let id = jobID(downloadTask) else { return }
+        // Where the file really came from after any redirects.
+        if let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url, DangerousSites.contains(final) {
+            try? FileManager.default.removeItem(at: location)
+            Store.shared.update(id) { $0.status = .failed; $0.error = "Stopped: this site is known to spread malware" }
+            return
+        }
         if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             Store.shared.update(id) { $0.status = .failed; $0.error = Downloader.message(status: http.statusCode) }
             return

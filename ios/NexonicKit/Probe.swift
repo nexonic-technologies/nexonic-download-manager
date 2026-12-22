@@ -24,7 +24,8 @@ public struct ServerError: LocalizedError, Sendable {
     public var errorDescription: String? { Downloader.message(status: status) }
 }
 
-/// Sends only caller-provided browser headers/cookies and strips them on cross-origin redirects.
+/// Sends only caller-provided browser headers/cookies and strips them on cross-origin redirects; every redirect is
+/// checked against the dangerous-sites list.
 public enum Probe {
     private final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         let origin: URL
@@ -35,6 +36,8 @@ public enum Probe {
             guard let next = request.url, let scheme = next.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
                 completionHandler(nil); return
             }
+            // A redirect to a site known to spread malware stops here, as the first link would have.
+            if DangerousSites.contains(next) { task.cancel(); completionHandler(nil); return }
             if !Net.sameSite(next, origin) {
                 var stripped = request
                 stripped.setValue(nil, forHTTPHeaderField: "Cookie")
@@ -66,7 +69,7 @@ public enum Probe {
     /// Asks for the first byte only: name, size, type and whether the server can resume.
     public static func run(_ url: URL, referer: URL? = nil, userAgent: String? = nil, cookies: String? = nil) async throws -> ProbeResult {
         let req = makeRequest(url: url, referer: referer, userAgent: userAgent, cookies: cookies, range: "bytes=0-0")
-        let guardDelegate = (cookies?.isEmpty == false || referer != nil) ? RedirectGuard(origin: url) : nil
+        let guardDelegate = RedirectGuard(origin: url)
         let (bytes, response) = try await session.bytes(for: req, delegate: guardDelegate)
         bytes.task.cancel()
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
@@ -91,7 +94,7 @@ public enum Probe {
     /// Streams (.m3u8, .mpd, .ts, .m4s) and copy-protected video are not offered.
     public static func scan(page: URL, referer: URL? = nil, userAgent: String? = nil, cookies: String? = nil) async -> [MediaChoice] {
         let req = makeRequest(url: page, referer: referer, userAgent: userAgent, cookies: cookies)
-        let guardDelegate = (cookies?.isEmpty == false || referer != nil) ? RedirectGuard(origin: page) : nil
+        let guardDelegate = RedirectGuard(origin: page)
         guard let result = try? await session.bytes(for: req, delegate: guardDelegate) else { return [] }
         let bytes = result.0
         var data = Data()

@@ -1,6 +1,11 @@
+using System.IO;
 using Nexonic.Core;
 
+#if NEXONIC_LINUX
 namespace Nexonic.Linux;
+#else
+namespace Nexonic.App;
+#endif
 
 /// <summary>The browser extension's "Convert with Nexonic": download into a temporary folder, convert, keep only the result.</summary>
 public sealed partial class DownloadManager
@@ -32,7 +37,11 @@ public sealed partial class DownloadManager
     {
         if (browserConversionsWatched) return;
         browserConversionsWatched = true;
+#if NEXONIC_LINUX
         Conversions.Changed += job => post(() => BrowserConversionChanged(job));
+#else
+        Conversions.Changed += job => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => BrowserConversionChanged(job));
+#endif
         // Downloads that finished while the app was closed, before they were converted.
         foreach (var row in Rows.Where(r => r.Record.ConvertTo != null && r.Record.Status == DownloadStatus.Finished).ToList())
             ConvertFinished(row.Record);
