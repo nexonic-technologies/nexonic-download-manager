@@ -1,6 +1,6 @@
 # Created with scripts/package-manifests.py
 PackageIdentifier: Shahrukhalid.NexonicDownloadManager
-PackageVersion: 0.44.1
+PackageVersion: 0.45.0
 InstallerType: inno
 Scope: user
 InstallModes:
@@ -12,10 +12,10 @@ Commands:
   - ndm
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.44.1/NexonicDownloadManager-Windows-Setup.exe
-    InstallerSha256: 84E47C4FC0F7AA398D9D1B6699EE6D0AD6652AE48525F3890CB22A07496C6162
+    InstallerUrl: https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Windows-Setup.exe
+    InstallerSha256: 2E6307358688F8139382ABBE1878BC4B29693EA8EEB654B08BF6487FF9F256D2
   - Architecture: arm64
-    InstallerUrl: https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.44.1/NexonicDownloadManager-Windows-ARM64-Setup.exe
-    InstallerSha256: C6AEAD32E6D1C44FE28C83DDF088F710DB8474647A288D91B5213C4AB221B7C6
+    InstallerUrl: https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Windows-ARM64-Setup.exe
+    InstallerSha256: F21A3974E0C054AAE9D27FCC252F4AF7947973A98E91240CCA630D6B96A4FE54
 ManifestType: installer
 ManifestVersion: 1.6.0
