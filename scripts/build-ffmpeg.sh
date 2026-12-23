@@ -44,6 +44,8 @@ COMMON=(
 # (scripts/check-ffmpeg-picture.py looks for that in the finished apps).
 X86=(--disable-x86asm --disable-inline-asm)
 if command -v nasm >/dev/null; then X86=(--enable-x86asm); fi
+# For this computer's own processor: on ARM these switches would ask for x86 code (or drop ARM's); its fast code is always on.
+case "$(uname -m)" in x86_64|amd64) OWN=("${X86[@]}") ;; *) OWN=(--enable-asm) ;; esac
 
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 
@@ -258,7 +260,7 @@ case "$TARGET" in
     ;;
   linux)
     build_deps linux linux
-    build linux "${X86[@]}" "${CONVERT[@]}" "${MORE[@]}" --pkg-config=pkg-config --pkg-config-flags=--static \
+    build linux "${OWN[@]}" "${CONVERT[@]}" "${MORE[@]}" --pkg-config=pkg-config --pkg-config-flags=--static \
       --extra-cflags="-I$DEPS/include" --extra-ldflags="-static -L$DEPS/lib"
     cp "$WORK/linux/ffmpeg" "$WORK/linux/ffprobe" "$OUT/"
     strip "$OUT/ffmpeg" "$OUT/ffprobe" 2>/dev/null || true
@@ -297,7 +299,7 @@ case "$TARGET" in
     ;;
   native)
     build_deps native native
-    build native "${X86[@]}" "${CONVERT[@]}" "${MORE[@]}" $(deps_flags)
+    build native "${OWN[@]}" "${CONVERT[@]}" "${MORE[@]}" $(deps_flags)
     cp "$WORK/native/ffmpeg" "$WORK/native/ffprobe" "$OUT/"
     ;;
   *) echo "usage: $0 mac|windows|linux|native|android-arm64|android-arm|android-x64 OUT_DIR" >&2; exit 2 ;;
