@@ -2,7 +2,7 @@ import {
   DEFAULTS, HOST, TROUBLESHOOT, addMedia, cleanFileName, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, linkOrPicture, linksInText,
   mayBeMedia, nameFromUrl, originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
-import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, adblockSite, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
+import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, adsAllowed, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, adblockSite, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
 
 // ---- After an update of an extension loaded from a folder ----
 
@@ -58,6 +58,43 @@ async function cookiesFor(url) {
   } catch (_) {
     return ""; // no cookie access for this address
   }
+}
+
+/**
+ * Hands over many links through one connection to the app's helper, instead of starting the helper (and the app) for each
+ * link. Returns how many the app took. The app is told more links follow, so it opens once, with the last one.
+ */
+async function sendMany(urls, extra = {}) {
+  const links = [];
+  for (const url of urls.slice(0, MAX_LINKS)) {
+    if (!isWebLink(url)) continue;
+    if (await isDangerous(url)) await noteDangerous(url);
+    else links.push(url);
+  }
+  if (links.length < 2) return links.length && (await send(links[0], extra)) ? 1 : 0;
+  let port, answer = null, closed = false, sent = 0;
+  try {
+    port = chrome.runtime.connectNative(HOST);
+    port.onMessage.addListener((m) => answer?.(m));
+    port.onDisconnect.addListener(() => { void chrome.runtime.lastError; closed = true; answer?.(null); });
+    for (const [i, url] of links.entries()) {
+      const cookies = await cookiesFor(url);
+      if (closed) break;
+      const reply = await new Promise((resolve) => {
+        const timeout = setTimeout(() => resolve(null), 8000);
+        answer = (m) => { clearTimeout(timeout); resolve(m); };
+        port.postMessage({ ...extra, type: "download", url, cookies, userAgent: navigator.userAgent, more: i < links.length - 1 });
+      });
+      answer = null;
+      if (reply?.ok) sent++;
+      if (!reply) break; // no helper, or it stopped answering: the rest would fail too
+    }
+  } catch (_) {
+    // The native helper is unavailable.
+  }
+  try { port?.disconnect(); } catch (_) { /* already closed */ }
+  void showStatus(sent > 0).catch(() => {});
+  return sent;
 }
 
 async function send(url, extra = {}) {
@@ -188,9 +225,9 @@ chrome.runtime.onInstalled.addListener(() => { buildMenus(true); });
 chrome.runtime.onStartup.addListener(() => { buildMenus(); });
 buildMenus();
 
-/** Starts the element picker on a tab (adblock-picker.js), with the interface strings it shows. */
 // Tabs where the person opened the element picker (for 10 minutes): only those may save hidden elements.
 const pickers = new Map();
+/** Starts the element picker on a tab (adblock-picker.js), with the interface strings it shows. */
 async function startPicker(tabId) {
   const now = Date.now();
   for (const [t, at] of pickers) if (now - at > 600000) pickers.delete(t);
@@ -208,7 +245,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const referrer = info.pageUrl || (tab && tab.url) || "";
   if (info.menuItemId === "nexonic-all" && tab) {
     const links = [...new Set((await pageLinks(tab.id, !!info.selectionText)).filter(isWebLink))].slice(0, MAX_LINKS);
-    for (const url of links) await send(url, { referrer });
+    await sendMany(links, { referrer });
     return;
   }
   if (typeof info.menuItemId === "string" && info.menuItemId.startsWith(CONVERT_PREFIX)) {
@@ -242,9 +279,7 @@ async function downloadHere(info, tab, referrer) {
   if (direct && !(player && !info.linkUrl && isVideoSite(page))) return sent(await send(direct, { referrer, browser: true }));
   const picked = linksInText(info.selectionText);
   if (picked.length) {
-    let ok = false;
-    for (const url of picked.slice(0, MAX_LINKS)) ok = (await send(url, picked.length === 1 ? { referrer, browser: true } : { referrer })) || ok;
-    return sent(ok);
+    return sent(picked.length === 1 ? await send(picked[0], { referrer, browser: true }) : (await sendMany(picked, { referrer })) > 0);
   }
   const here = (await askPage(info, tab, { type: "right-clicked" })) || {};
   if (isWebLink(here.url)) return sent(await send(here.url, { referrer, browser: true }));
@@ -255,9 +290,7 @@ async function downloadHere(info, tab, referrer) {
   if (media.length) return sent(await sendPicked({ url: media[0].url, stream: media[0].kind === "stream", fileName: media[0].name }, referrer));
   if (info.selectionText && tab) {
     const links = [...new Set((await pageLinks(tab.id, true)).filter(isWebLink))].slice(0, MAX_LINKS);
-    let ok = false;
-    for (const url of links) ok = (await send(url, { referrer })) || ok;
-    if (links.length) return sent(ok);
+    if (links.length) return sent((await sendMany(links, { referrer })) > 0);
   }
   await askPage(info, tab, { type: "right-click-note", text: "Nothing to download here. Right-click the link or button itself, or play the video first." });
 }
@@ -473,7 +506,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         const p = await chrome.storage.sync.get(Object.keys(ADBLOCK_DEFAULTS));
         const hidden = site ? (await userHides(site)).length : 0;
         const { adblockDanger: danger = null } = await chrome.storage.local.get("adblockDanger");
-        return { on: p.adblock !== false, site, allowed: (p.adblockAllowed || []).includes(site), hidden, danger, blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
+        return { on: p.adblock !== false, site, allowed: adsAllowed(p.adblockAllowed, site), hidden, danger, blocked: Number.isInteger(tabId) ? await blockedOnTab(tabId) : null };
       }
       // The picker on a page: it saves for the page's own site only (from the tab's address, never from the message).
       case "adblock-hide": {
@@ -527,9 +560,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         return { ok: qualities.length > 0, qualities, soundSize: r && Number(r.soundSize) > 0 ? Number(r.soundSize) : 0 };
       }
       case "send-links": {
-        let sent = 0;
-        const urls = Array.isArray(msg.urls) ? msg.urls.filter((u) => typeof u === "string").slice(0, MAX_LINKS) : [];
-        for (const url of urls) if (await send(url, { referrer, later: !!msg.later })) sent++;
+        const urls = Array.isArray(msg.urls) ? msg.urls.filter((u) => typeof u === "string") : [];
+        const sent = await sendMany(urls, { referrer, later: !!msg.later });
         return { ok: sent > 0, sent };
       }
       case "media-list":

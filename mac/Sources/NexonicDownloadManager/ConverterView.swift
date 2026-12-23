@@ -51,7 +51,6 @@ struct ConverterView: View {
     @State private var removeParts = false
     @State private var splitMinutes = ""
     @State private var splitAt = ""
-    @State private var selectedJobs = Set<UUID>()
     @State private var alert: String?
 
     struct Choice: Hashable {

@@ -5,16 +5,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.nexonic.downloadmanager.core.FileCategory
+import com.nexonic.downloadmanager.core.Translations
 
 val Brand = Color(0xFF2563EB)
 val BrandDark = Color(0xFF60A5FA)
-val Success = Color(0xFF16A34A)
-val Warning = Color(0xFFD97706)
 
 private val Light = lightColorScheme(
     primary = Brand, onPrimary = Color.White, primaryContainer = Color(0xFFE8EFFF), onPrimaryContainer = Color(0xFF0B2A6F),
@@ -41,7 +43,12 @@ fun NexonicTheme(content: @Composable () -> Unit) {
             surface = Color(scheme.surface), primaryContainer = Color(scheme.accent).copy(alpha = 0.15f).compositeOver(Color.White),
             onPrimaryContainer = Color.Black)
     }
-    MaterialTheme(colorScheme = colors, typography = typography(Appearance.font, Appearance.textScale), content = content)
+    // Arabic, Urdu and other languages written right to left: before Android 13 the system doesn't know the language chosen
+    // in the app, so the direction is set here.
+    val direction = if (Translations.code in Translations.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        MaterialTheme(colorScheme = colors, typography = typography(Appearance.font, Appearance.textScale), content = content)
+    }
 }
 
 /** The chosen font family and text size applied to every text style of the app. */

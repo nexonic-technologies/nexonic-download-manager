@@ -958,7 +958,15 @@ public static partial class Dialogs
         var openFolder = new Button { Content = "Open the App Folder", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 6, 0, 0) };
         openFolder.Click += (_, _) => Process.Start("explorer.exe", $"\"{AppContext.BaseDirectory}\"");
         browsers.Children.Add(openFolder);
-        Hint(browsers, "Firefox: drag \"Firefox Add-on.xpi\" from the app's folder onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy.");
+        Hint(browsers, "Firefox: choose Firefox Add-ons and click Add to Firefox on the page that opens. Firefox keeps the add-on up to date by itself.");
+        var firefox = new Button { Content = "Firefox Add-ons", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(0, 6, 0, 0) };
+        firefox.Click += (_, _) =>
+        {
+            // In Firefox itself; in the default browser when Firefox isn't installed.
+            try { Process.Start(new ProcessStartInfo("firefox.exe", NativeMessaging.FirefoxAddonPage) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception) { HelpWindows.Open(NativeMessaging.FirefoxAddonPage); }
+        };
+        browsers.Children.Add(firefox);
         Hint(browsers, "Command line: open a new terminal and type ndm help. Example: ndm https://example.com/file.zip --queue Night");
         browsers.Children.Add(new TextBlock { Text = "Automation", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 0) });
         var auto = s.Automation;

@@ -148,6 +148,30 @@ final class HLSTests: XCTestCase {
         XCTAssertEqual(audio["aud"]?.absoluteString, "https://e.com/v/audio/en.m3u8")
     }
 
+    func testPiecesThatArePartsOfOneFile() throws {
+        let text = """
+        #EXTM3U
+        #EXT-X-MAP:URI="all.mp4",BYTERANGE="720@0"
+        #EXTINF:4,
+        #EXT-X-BYTERANGE:1000@720
+        all.mp4
+        #EXTINF:4,
+        #EXT-X-BYTERANGE:500
+        all.mp4
+        #EXTINF:4,
+        #EXT-X-BYTERANGE:70
+        other.mp4
+        #EXTINF:4,
+        #EXT-X-BYTERANGE:-5@x
+        whole.mp4
+        """
+        guard case .media(let m) = try HLS.parse(text, base: URL(string: "https://e.com/v/x.m3u8")!) else { return XCTFail() }
+        func at(_ name: String) -> URL { URL(string: "https://e.com/v/\(name)")! }
+        XCTAssertEqual(m.initSegment, HLS.Piece(url: at("all.mp4"), length: 720))
+        XCTAssertEqual(m.segments, [HLS.Piece(url: at("all.mp4"), offset: 720, length: 1000), HLS.Piece(url: at("all.mp4"), offset: 1720, length: 500),
+                                    HLS.Piece(url: at("other.mp4"), length: 70), HLS.Piece(url: at("whole.mp4"))])
+    }
+
     func testMediaPlaylist() throws {
         let text = """
         #EXTM3U
@@ -162,8 +186,8 @@ final class HLSTests: XCTestCase {
         guard case .media(let m) = try HLS.parse(text, base: URL(string: "https://e.com/v/hd/index.m3u8")!) else {
             return XCTFail("expected a media playlist")
         }
-        XCTAssertEqual(m.segments.map(\.absoluteString), ["https://e.com/v/hd/seg1.m4s", "https://cdn.e.com/seg2.m4s"])
-        XCTAssertEqual(m.initSegment?.absoluteString, "https://e.com/v/hd/init.mp4")
+        XCTAssertEqual(m.segments.map(\.url.absoluteString), ["https://e.com/v/hd/seg1.m4s", "https://cdn.e.com/seg2.m4s"])
+        XCTAssertEqual(m.initSegment?.url.absoluteString, "https://e.com/v/hd/init.mp4")
         XCTAssertTrue(m.isFragmentedMP4)
         XCTAssertEqual(m.encryption, "NONE")
     }

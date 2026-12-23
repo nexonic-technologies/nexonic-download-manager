@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "استئناف التنزيلات المحددة";
 "Save" = "حفظ";
 "Save Extension Folder…" = "حفظ مجلد الإضافة…";
-"Save Firefox Add-on…" = "حفظ إضافة Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "الحفظ في";
 "Save to (empty = the usual folder)" = "الحفظ في (فارغ = المجلد المعتاد)";
 "Saved to" = "تم الحفظ في";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "عند نسخ رابط ينتهي بأحد هذه الأنواع، تُفتح نافذة الإضافة به.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "يتم التحقق من المجاميع الاختبارية المتوقعة تلقائيًا عند انتهاء التنزيل. يمكن لقوائم الانتظار أيضًا إنهاء التطبيق أو إسبات الـMac أو إيقاف تشغيله عند انتهائها (المجدول).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "احفظ مجلد الإضافة، وافتح صفحة الإضافات في المتصفح، وفعّل وضع المطوّر، واختر تحميل إضافة غير مضغوطة ثم اختر المجلد.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "احفظ ملف الإضافة واسحبه إلى نافذة Firefox. يثبّت Firefox الإضافات الموقّعة؛ راجع ملف README لتوقيع نسختك.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "افتح صفحة الإضافة وانقر على Add to Firefox. يحدّثها Firefox بنفسه.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ثبّت أمر ndm، ثم مثلًا: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "جارٍ البحث عن الجودات المتاحة…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "تُحفظ مواقع الفيديو بأفضل جودة متاحة، مع دمج الصورة والصوت.";

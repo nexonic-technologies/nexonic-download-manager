@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "QDialogButtonBox";
 "Save" = "@ action";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "@ action";
 "Save to (empty = the usual folder)" = "@ action";
 "Saved to" = "An riƙe zuwa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Idan ka kwafe wata alaƙa wadda ta ƙare da ɗaya daga cikin waɗannan nau'ikan, taga Ƙara za ta buɗe tare da ita.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "An yi gwajin checksums da ake tsammani da kansu lokacin da wani sauke ya ƙare. Wuraren da ake tsammani kuma na iya fita daga shirin ayuka, yin barci ko kuma rufe Mac lokacin da aka gama su (Shirin).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Ka adana wannan maɓallin, ka buɗe shafi na maɓallan taswirar, ka kunna yanayin masu ƙerawa, ka zaɓa Load unpacked kuma ka zaɓa maɓallin.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Ka kiyaye fayil ɗin canzawa kuma ka kwafa shi cikin taga Firefox. Firefox na shigar da canzawa waɗanda aka sanya hannu; ka duba README don sanya hannu kan kwafinka.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Yi shigar da umarnin ndm, sa'an nan misali: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "An adana shafuka na bidiyo cikin mafi kyawun ingancin da ake samu, tare da hoton da sauti.";

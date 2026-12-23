@@ -81,8 +81,6 @@ final class ProfilesTests: XCTestCase {
         let one = SegmentPlanner.plan(size: 10 << 20, connections: 1)
         XCTAssertNotNil(SegmentPlanner.splitLargest(one, nextID: 1))
         XCTAssertNil(SegmentPlanner.splitLargest(one, nextID: 1, minSegment: 8 << 20))
-        XCTAssertEqual(SpeedLimits.title(0), "No Limit")
-        XCTAssertEqual(SpeedLimits.title(2048), "2 MB/s")
     }
 
     func testOldSettingsStillLoad() throws {

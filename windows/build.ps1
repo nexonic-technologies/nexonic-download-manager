@@ -17,7 +17,8 @@ if ($Stage -ne "package") {
   # The app and the browser helper (also the ndm command) share one .NET runtime in the app folder, as on Linux:
   # the helper adds only its own files instead of carrying a second copy of the runtime.
   $common = @("-c", "Release", "-r", $Rid, "--self-contained", "true", "-p:Version=$version")
-  dotnet publish windows\App\App.csproj @common -o $out
+  # The app's code is compiled ahead of time (PublishReadyToRun), so it opens faster.
+  dotnet publish windows\App\App.csproj @common -p:PublishReadyToRun=true -o $out
   if ($LASTEXITCODE -ne 0) { throw "App build failed" }
   dotnet publish windows\Host\Host.csproj @common -o build\host
   if ($LASTEXITCODE -ne 0) { throw "Helper build failed" }
@@ -25,7 +26,9 @@ if ($Stage -ne "package") {
     Copy-Item "build\host\$f" $out
   }
   # The helper uses the app's copy of the shared code; both come from the same build.
-  if ((Get-FileHash build\host\Nexonic.Core.dll).Hash -ne (Get-FileHash "$out\Nexonic.Core.dll").Hash) { throw "Helper and app were built from different code" }
+  # (Compared by version and commit: the app's copy also holds its compiled form, so the files themselves differ.)
+  $built = { param($file) (Get-Item $file).VersionInfo.ProductVersion }
+  if ((& $built build\host\Nexonic.Core.dll) -ne (& $built "$out\Nexonic.Core.dll")) { throw "Helper and app were built from different code" }
   Remove-Item build\host -Recurse -Force
   Get-ChildItem $out -Filter *.pdb | Remove-Item
   # Debugger and crash-dump support of the bundled .NET (only attached debuggers and dump tools use it; the app's own crash
@@ -53,7 +56,6 @@ if ($Stage -ne "package") {
   python scripts\build-extensions.py
   if ($LASTEXITCODE -ne 0) { throw "Extension build failed" }
   Copy-Item build\extension-chrome "$out\Extension" -Recurse
-  Copy-Item "build\NexonicFirefoxAddon-$version.xpi" "$out\Firefox Add-on.xpi"
   # The ndm command runs the helper in command-line mode; the installer puts this folder on the user's PATH.
   Set-Content -Path "$out\ndm.cmd" -Value "@echo off`r`n`"%~dp0nexonic-host.exe`" %*" -Encoding ascii -NoNewline
 }

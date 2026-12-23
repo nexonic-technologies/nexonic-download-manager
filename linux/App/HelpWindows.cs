@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Nexonic.Linux;
 
 namespace Nexonic.App;
 
@@ -43,7 +42,7 @@ public static class HelpWindows
         ("Browser Extension", new[]
         {
             ("Chrome, Chromium, Edge, Brave, Vivaldi and Opera", "Open the app once (it sets up the browser helper for every browser it finds). In Options, Browsers & Command Line, choose Open the Extension Folder. Open the browser's extensions page, turn on Developer mode, click Load unpacked and choose the Extension folder."),
-            ("Firefox", "Open Firefox Add-on.xpi from the same folder with Firefox. For a quick test, open about:debugging and choose Load Temporary Add-on."),
+            ("Firefox", "In Options, Browsers & Command Line, choose Firefox Add-ons (or search for Nexonic on addons.mozilla.org) and click Add to Firefox. Firefox keeps the add-on up to date by itself."),
             ("Flatpak and Snap browsers", "Browsers installed as Flatpak or Snap run in a sandbox; the helper is set up for Firefox and Chromium there too, but some versions only allow it after you grant the browser access to other programs."),
             ("Download and progress windows", "When you click a download link in the browser, the download window shows the file name, size, category and folder: choose Start Download, Download Later or Cancel. Each download you start gets its own progress window with the speed, time left, a speed graph and every connection. Turn either window off in Options, General."),
             ("What it does", "Downloads from the browser are handed to the app automatically. Right-click a link and choose Download with Nexonic, or use the video button that appears on pages with video."),

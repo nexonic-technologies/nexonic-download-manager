@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Reluarea descărcărilor selectate";
 "Save" = "Salvează";
 "Save Extension Folder…" = "Salvează folderul extensiei…";
-"Save Firefox Add-on…" = "Salvează Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Salvează în";
 "Save to (empty = the usual folder)" = "Salvează în (gol = folderul obișnuit)";
 "Saved to" = "Salvat la:";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Când copiați un link care se termină într-unul dintre aceste tipuri, fereastra Adăugare se deschide cu acesta.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Sumele de control așteptate sunt verificate automat atunci când se termină o descărcare.Cozile pot, de asemenea, să iasă din aplicație, să doarmă sau să închidă Mac-ul atunci când sunt terminate (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Salvați folderul extensiei, deschideți pagina de extensii a browserului, comutați la modul Dezvoltator, alegeți Încărcare despachetată și alegeți folderul.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Salvează fișierul add-on și trage-l într-o fereastră Firefox.Firefox instalează add-on-uri care sunt semnate; vezi README pentru semnarea copiei tale.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instalați comanda ndm, apoi de exemplu: ndm https://example.com/file.zip --queue Noapte";
 "Finding the qualities on offer…" = "Găsirea calităților oferite…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Site-urile video sunt salvate în cea mai bună calitate disponibilă, cu imagine și sunet unite.";

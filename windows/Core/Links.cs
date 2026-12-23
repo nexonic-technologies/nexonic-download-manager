@@ -27,7 +27,7 @@ public static class Links
                     return v;
             return null;
         }
-        var google = host.StartsWith("google.") || host.StartsWith("www.google.") || host.StartsWith("images.google.");
+        var google = host.StartsWith("google.", StringComparison.Ordinal) || host.StartsWith("www.google.", StringComparison.Ordinal) || host.StartsWith("images.google.", StringComparison.Ordinal);
         if (google && u.AbsolutePath == "/imgres" && Param("imgurl") is { } img) return img;
         if (google && u.AbsolutePath == "/url" && Param("q", "url") is { } q) return q;
         if ((host == "l.facebook.com" || host == "lm.facebook.com") && u.AbsolutePath == "/l.php" && Param("u") is { } fb) return fb;

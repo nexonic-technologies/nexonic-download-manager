@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ବଚ୍ଛିତ ଆହରଣଗୁଡ଼ିକୁ ପୁନଃଚାଳନ କରନ୍ତୁ";
 "Save" = "ସଂରକ୍ଷଣ କରନ୍ତୁ";
 "Save Extension Folder…" = "ଅନୁଲଗ୍ନ ଫୋଲଡରକୁ ସଂରକ୍ଷଣ କରନ୍ତୁ…";
-"Save Firefox Add-on…" = "Firefox ଅତିରିକ୍ତକୁ ସଂରକ୍ଷଣ କରନ୍ତୁ…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ଏଠାରେ ସଂରକ୍ଷଣ କରନ୍ତୁ";
 "Save to (empty = the usual folder)" = "ଏଠାରେ ସଂରକ୍ଷଣ କରନ୍ତୁ (ଖୁଲା = ସାଧାରଣ ଫୋଲଡର)";
 "Saved to" = "ଏଥିରେ ସଂରକ୍ଷିତ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ଯେତେବେଳେ ଆପଣ ଗୋଟିଏ ସଂଯୋଗକୁ ନକଲ କରନ୍ତି ଯାହାକି ଏହି ପ୍ରକାରର ଗୋଟିଏରେ ଶେଷ ହୋଇଥାଏ, ଯୋଗକରନ୍ତୁ ୱିଣ୍ଡୋ ଏହା ସହିତ ଖୋଲାଯାଏ ।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ଆହରଣ ସମାପ୍ତ ହେବା ସମୟରେ ଆଶା କରାଯାଉଥିବା ଯାଞ୍ଚ ସମଷ୍ଟିଗୁଡ଼ିକୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଯାଞ୍ଚ କରାଯାଏ। ଧାଡ଼ିଗୁଡ଼ିକ ମଧ୍ୟ ପ୍ରୟୋଗରୁ ପ୍ରସ୍ଥାନ କରିପାରିବେ, ନିଦରେ ରହିପାରିବେ କିମ୍ବା Macକୁ ବନ୍ଦ କରିପାରିବେ ଯେତେବେଳେ ସେମାନେ ସମାପ୍ତ ହୋଇଯିବେ (ସଂଯୋଜକ)।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ସଂଲଗ୍ନକ ଫୋଲଡରକୁ ସଂରକ୍ଷଣ କରନ୍ତୁ, ବ୍ରାଉଜରର ସଂଲଗ୍ନକ ପୃଷ୍ଠାକୁ ଖୋଲନ୍ତୁ, ବିକାଶକାରୀ ଅବସ୍ଥାକୁ ପରିବର୍ତ୍ତନ କରନ୍ତୁ, ଧାରଣ କରନ୍ତୁ ଅଣସଂକଳ୍ପିତକୁ ବାଛନ୍ତୁ ଏବଂ ଫୋଲଡରକୁ ବାଛନ୍ତୁ।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ଅତିରିକ୍ତ ଫାଇଲକୁ ସଂରକ୍ଷଣ କରନ୍ତୁ ଏବଂ ଏହାକୁ ଗୋଟିଏ Firefox ୱିଣ୍ଡୋ ଉପରେ ଟାଣି ନିଅନ୍ତୁ। Firefox ଅତିରିକ୍ତଗୁଡ଼ିକୁ ସ୍ଥାପନ କରେ ଯାହାକି ହସ୍ତାକ୍ଷର କରାଯାଇଛି; ଆପଣଙ୍କର ନକଲ ହସ୍ତାକ୍ଷର କରିବା ପାଇଁ README କୁ ଦେଖନ୍ତୁ।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm ନିର୍ଦ୍ଦେଶକୁ ସ୍ଥାପନ କରନ୍ତୁ, ତାପରେ ଉଦାହରଣ ସ୍ୱରୂପ: ndm https://example.com/file.zip --queue ରାତି";
 "Finding the qualities on offer…" = "ପ୍ରଦାନ କରାଯାଇଥିବା ଗୁଣବତ୍ତାକୁ ଖୋଜିବା…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ଭିଡିଓ ସାଇଟଗୁଡ଼ିକୁ ଉପଲବ୍ଧ ସବୁଠାରୁ ଉତ୍ତମ ଗୁଣବତ୍ତା ସହିତ ସଂରକ୍ଷିତ କରାଯାଏ, ଫଟୋ ଏବଂ ଧ୍ୱନି ସହିତ ଯୋଡି ହୋଇଥାଏ ।";

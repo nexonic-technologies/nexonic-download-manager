@@ -2,9 +2,9 @@ name: Android
 on:
   push:
     branches: [main, feature/mobile-platforms]
-    paths: ["VERSION", "android/**", "native/**", "scripts/android-torrent-libs.sh", "scripts/build-ffmpeg.sh", ".github/workflows/android.yml"]
+    paths: ["VERSION", "android/**", "native/**", "scripts/android-torrent-libs.sh", "scripts/build-ffmpeg.sh", "scripts/ffmpeg/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["VERSION", "android/**", "native/**", "scripts/android-torrent-libs.sh", "scripts/build-ffmpeg.sh", ".github/workflows/android.yml"]
+    paths: ["VERSION", "android/**", "native/**", "scripts/android-torrent-libs.sh", "scripts/build-ffmpeg.sh", "scripts/ffmpeg/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
         id: ffmpeg-android
         with:
           path: .ffmpeg-cache/android
-          key: ffmpeg-android-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-android-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - name: FFmpeg for Android (re-packing only, from source)
         run: |
           set -e
@@ -110,6 +110,22 @@ jobs:
               echo "$CLASSES" | grep -i "commons\|yausername" | head -5; exit 1; }
           done
           echo "Video engine classes are intact in the release APK."
+          # The engine's Python is packed again without unused parts (scripts/slim-android-python.py): it must still be whole.
+          for apk in out/NexonicDownloadManager-Android*-release*.apk; do
+            unzip -p "$apk" 'lib/*/libpython.zip.so' > "$RUNNER_TEMP/python.zip"
+            python3 - "$RUNNER_TEMP/python.zip" <<'PY'
+          import sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          names = z.namelist()
+          assert z.testzip() is None, "damaged"
+          for want in ("usr/lib/python3.12/site-packages/", "usr/lib/python3.12/ssl.py", "usr/lib/libssl.so.3", "usr/etc/tls/cert.pem"):
+              assert any(n.startswith(want) for n in names), "missing: " + want
+          assert any((i.external_attr >> 28) == 0xA for i in z.infolist()), "the symbolic links are gone"
+          assert not any(n.endswith(".a") for n in names), "unused parts are back"
+          print("Engine's Python:", len(names), "files")
+          PY
+            if unzip -Z1 "$apk" | grep -q "org/bouncycastle/pqc"; then echo "unused cipher tables are back in $apk"; exit 1; fi
+          done
           if ls out/*release.apk >/dev/null 2>&1; then
             echo "Release APK signature:"
             "$BT/apksigner" verify --verbose --print-certs out/NexonicDownloadManager-Android-release.apk | grep -E "Verified using|Signer #1 certificate DN|SHA-256 digest"

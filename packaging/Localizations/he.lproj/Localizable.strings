@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "המשך את ההורדות הנבחרות";
 "Save" = "שמור";
 "Save Extension Folder…" = "שמור תיקיית הרחבה…";
-"Save Firefox Add-on…" = "שמור את ה-Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "שמור ל";
 "Save to (empty = the usual folder)" = "שמור ב (ריק = התיקיה הרגילה)";
 "Saved to" = "נשמר ל";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "כאשר אתה עותק קישור שמסתיים באחד מהסוגים הללו, חלון הוספה נפתח עם זה.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "סכומי בדיקה צפויים נבדקים אוטומטית כאשר הורדה מסתיימת. תור יכול גם לצאת מהאפליקציה, להירדם או לכבות את ה-Mac כאשר הם נעשו (תזמון).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "שמור את תיקיית ההרחבה, פתח את דף ההרחבות של הדפדפן, הפעל את מצב הפיתוח, בחר Load unpacked and pick the folder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "שמור את קובץ התוסף וגרור אותו לתוך חלון Firefox. Firefox מפעיל תוספים חתומים; ראה את README לגבי חתימה על הקובץ שלך.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "התקן את הפקודה ndm, ואז לדוגמה: ndm https://example.com/file.zip --queue לילה";
 "Finding the qualities on offer…" = "למצוא את התכונות המוצעות…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "אתרי וידאו נשמרים באיכות הטובה ביותר האפשרית, עם תמונה וצליל משולבים.";

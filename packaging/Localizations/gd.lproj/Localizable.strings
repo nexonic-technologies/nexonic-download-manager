@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ath-thòisich na h-ìosluchdan a thagh thu";
 "Save" = "Sàbhail";
 "Save Extension Folder…" = "Sàbhail am pasgan leudachaidh…";
-"Save Firefox Add-on…" = "Sàbhail am plugan Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Sàbhail mar";
 "Save to (empty = the usual folder)" = "Sàbhail gu (falamh = am pasgan àbhaisteach)";
 "Saved to" = "Air a shàbhaladh gu";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Nuair a nì thu lethbhreac de cheanglachan a tha a' crìochnachadh ann an aon de na seòrsaichean sin, fosglaidh uinneag a' Chuir ris leis.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Thèid na suimean-dearbhaidh a tha dùil riutha a dhearbhadh gu fèin-obrachail nuair a chrìochnaicheas luchdadh a-nuas. 'S urrainn do chiùlan an aplacaid fhàgail, a dhol dhan leabaidh no an Mac a mhúchadh nuair a bhios iad deiseil (Sgeamaiche).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Sàbhail am pasgan leudachaidh, fosgail duilleag leudachaidhean a' bhrobhsair, cuir air modh an neach-leasachaidh, tagh Luchdaich gun a dhì-phacadh is tagh am pasgan.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Sàbhail am faidhle a bharrachd is slaod e gu uinneag Firefox. Stàlaichidh Firefox a bharrachd a tha air an sgrìobhadh; faic an README airson an lethbhreac agad a sgrìobhadh.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Stàlaich an àithne ndm, an uair sin, mar eisimpleir: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "A' lorg na buannachdan a tha rim faighinn…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Thèid làraich-lìn video a shàbhaladh san càileachd as fheàrr a tha ri làimh, le dealbh is fuaim còmhla.";

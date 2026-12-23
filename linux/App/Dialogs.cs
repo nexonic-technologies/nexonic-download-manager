@@ -908,10 +908,11 @@ public static partial class Dialogs
         }
         Small("Set Up Browsers Again", () => { integration.Install(); ShowRegistered(); });
         Small("Open the Extension Folder", () => LinuxSystem.Open(integration.ExtensionFolder));
+        Small("Firefox Add-ons", () => { if (!LinuxSystem.Run("firefox", NativeMessaging.FirefoxAddonPage)) LinuxSystem.Open(NativeMessaging.FirefoxAddonPage); });
         browsers.Children.Add(buttons);
         Hint(browsers, "Chrome, Chromium, Edge, Brave, Vivaldi, Opera: open the browser's extensions page, switch on Developer mode, choose " +
                        "Load unpacked and pick the Extension folder (Open the Extension Folder shows it).");
-        Hint(browsers, "Firefox: open \"Firefox Add-on.xpi\" from the same folder with Firefox. Firefox installs add-ons that are signed; see the README.");
+        Hint(browsers, "Firefox: choose Firefox Add-ons and click Add to Firefox on the page that opens. Firefox keeps the add-on up to date by itself.");
         Hint(browsers, "Command line: open a new terminal and type ndm help. Example: ndm https://example.com/file.zip --queue Night");
         Heading(browsers, "Automation");
         var auto = s.Automation;

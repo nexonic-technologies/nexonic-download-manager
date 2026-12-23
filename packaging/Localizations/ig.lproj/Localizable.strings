@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Weghachi mbubata ndị ahụ a họọrọ";
 "Save" = "Chekwaa";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Chekwaa na";
 "Save to (empty = the usual folder)" = "Chekwaa na (ọfụụ nsomebefaịlụ)";
 "Saved to" = "Echekwara na";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Mgbe ị na-edebata ụzọ njikọ na-agwụ na otu n'ime ụdị ndị a, windo Tinye na-emepe ya.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ọnụọgụgụ nlele ahụ a na-atụ anya na-enyocha ya n'onwe ya mgbe mbubata na-agwụcha. Ogo ndị ahụ nwere ike ịhapụ usoroiheomume ahụ, kwụsị ma ọ bụ kwụsị Mac mgbe ha gasịrị (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Chekwaa nsomebefaịlụ mmegharị ahụ, mepee ihuakwụkwọ mmegharị nchọgharị ahụ, gbanwee na móòdù ndị mmepe, họrọ Bubata ehichapụ ma họrọ nsomebefaịlụ ahụ.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Chekwaa faịlụ agbakwunyere ahụ ma dọọ ya n'ime windo Firefox. Firefox na-etinye agbakwunyere ndị a saịnarị; lelee README maka saịnarị ndebata gị.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Ndebata iwu ndm, mgbe ahụ dịka ọmụmaatụ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Vidéọ̀tụ̀ọ́ saịtị ndị ahụ echekwara n'ụdị mmanya kacha mma dị́nụ̀, na ákàrà ná ụda ejikọtara ya.";

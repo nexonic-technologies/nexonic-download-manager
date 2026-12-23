@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ရွေးချယ်ထားသောဒေါင်းလုပ်များကိုဆက်လုပ်ပါ";
 "Save" = "သိမ်းဆည်းပါ";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "သိမ်းဆည်းရန်";
 "Save to (empty = the usual folder)" = "သိမ်းဆည်းရန် (အလွတ် = ပုံမှန်ဖိုင်တွဲ)";
 "Saved to" = "သိမ်းဆည်းထားသည်";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "သင်သည် ဤအမျိုးအစားများထဲမှ တစ်ခုတွင် ပြီးဆုံးသော လင့်ခ်ကို မိတ္တူကူးလိုက်လျှင် ပေါင်းထည့် ဝင်းဒိုးသည် ၎င်းနှင့်အတူ ဖွင့်ပါမည်။";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "မျှော်လင့် checksums တစ် download ကိုပြီးဆုံးတဲ့အခါအလိုအလျောက်စစ်ဆေးကြသည်. တန်းများလည်း app ကိုထွက်ခွာနိုင်ပါတယ်, သူတို့လုပ်နေကြတယ်တဲ့အခါအိပ်ပျော်သို့မဟုတ် Mac ကို shut down (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "extension folder ကို Save, browser ရဲ့ extensions page ကိုဖွင့်, Developer mode ကို switch, unpacked Load ကိုရွေးချယ်ပါနှင့် folder ကို pick.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "add-on ကိုဖိုင်ကို Save လုပ်ပြီး Firefox window ပေါ်သို့ဆွဲချပါ။ Firefox တွင်လက်မှတ်ရေးထိုးထားသည့် add-ons များကို install လုပ်ပါ၊ သင်၏မိတ္တူကိုလက်မှတ်ရေးထိုးရန် README ကိုကြည့်ပါ။";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm command ကိုထည့်သွင်းပါ၊ ဥပမာအားဖြင့်: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video sites များကို အကောင်းဆုံး အရည်အသွေးဖြင့် သိမ်းဆည်းထားပြီး ရုပ်ပုံနှင့် အသံများ ပေါင်းစပ်ထားသည်။";

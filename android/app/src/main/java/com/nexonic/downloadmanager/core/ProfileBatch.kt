@@ -221,7 +221,6 @@ object InstagramPage {
     }
 
     fun note(posts: Int) = "Instagram shows visitors who are not signed in only the latest $posts posts of a profile; Nexonic took the videos among them."
-    const val NOTHING = "Instagram did not show any posts of this profile to a visitor who is not signed in (it may be private or not exist)."
     fun noVideos(posts: Int) = "None of the latest $posts posts Instagram shows visitors of this profile is a video."
 }
 
@@ -229,11 +228,11 @@ object InstagramPage {
  * Instagram and Facebook profiles in Profile Batch. Their profile pages show visitors who are not signed in only the
  * latest posts; the app takes what its hidden web view shows (on computers, the browser extension finds every video).
  */
-data class SocialSite(val name: String, val loginUrl: String, val domain: String, val sessionCookie: String, val script: String)
+data class SocialSite(val name: String, val domain: String, val script: String)
 
 object SocialPages {
-    val instagram = SocialSite("Instagram", "https://www.instagram.com/accounts/login/", "instagram.com", "sessionid", InstagramPage.SCRIPT)
-    val facebook = SocialSite("Facebook", "https://www.facebook.com/login/", "facebook.com", "c_user", "")
+    val instagram = SocialSite("Instagram", "instagram.com", InstagramPage.SCRIPT)
+    val facebook = SocialSite("Facebook", "facebook.com", "")
     private val fbProfile = Regex("""^https?://(?:www\.|m\.|web\.)?facebook\.com/(?:profile\.php\?id=(\d+)|(?!(?:watch|reel|videos|groups|events|share|story\.php|photo|permalink\.php|login|marketplace|gaming|people|pages)\b)([A-Za-z0-9.\-]{2,80}))""", RegexOption.IGNORE_CASE)
 
     /** The site, the profile's name and the pages that list its videos; null for other links. */

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Kuendelea na kupakua zilizochaguliwa";
 "Save" = "Futa";
 "Save Extension Folder…" = "Hifadhi Upanuzi Folder…";
-"Save Firefox Add-on…" = "Kuokoa Firefox kuongeza-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Futa";
 "Save to (empty = the usual folder)" = "Kuokoa kwa (bomu = folder kawaida)";
 "Saved to" = "Imehifadhiwa kwa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Wakati nakala kiungo kwamba mwisho katika moja ya aina hizi, dirisha Kuongeza inafungua na hiyo.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Inatarajiwa checksums ni kudhibitiwa moja kwa moja wakati download kumalizika. Queues pia unaweza kuondoka programu, kulala au kufunga Mac wakati wao ni kufanyika (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Kuokoa folda upanuzi, kufungua ukurasa upanuzi wa kivinjari, kubadili katika hali ya Developer, kuchagua Load unpacked na kuchagua folda.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Kuokoa faili add-on na kuvuta juu ya Firefox dirisha. Firefox inaweka add-ons kwamba ni kusainiwa; angalia README kwa kusaini nakala yako.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Kufunga ndm amri, basi kwa mfano: ndm https://example.com/file.zip --queue usiku";
 "Finding the qualities on offer…" = "Kupata sifa juu ya kutoa…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video tovuti ni kuokolewa katika ubora bora inapatikana, na picha na sauti alijiunga.";

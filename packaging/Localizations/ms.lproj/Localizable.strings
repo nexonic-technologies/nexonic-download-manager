@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Sambung semula muat turun yang dipilih";
 "Save" = "Simpan";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Simpan ke";
 "Save to (empty = the usual folder)" = "Simpan ke (kosong = folder biasa)";
 "Saved to" = "Simpan ke";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Apabila anda menyalin pautan yang berakhir dalam salah satu jenis ini, tetingkap Tambah dibuka dengannya.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Jumlah semak yang dijangkakan disemak secara automatik apabila muat turun selesai. Baris gilir juga boleh keluar aplikasi, tidur atau matikan Mac apabila mereka selesai (Penjadualan).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Simpan folder sambungan, buka halaman sambungan pelayar, togol mod pemaju, pilih Muat tak dipak dan pilih folder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Simpan fail tambahan dan seret ke tetingkap Firefox. Firefox memasang tambahan yang ditandatangani; lihat README untuk menandatangani salinan anda.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Pasang arahan ndm, kemudian contohnya: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Laman web video disimpan dalam kualiti terbaik yang ada, dengan gambar dan bunyi digabungkan.";

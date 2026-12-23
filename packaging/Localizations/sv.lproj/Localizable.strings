@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Återuppta de valda hämtningarna";
 "Save" = "Spara";
 "Save Extension Folder…" = "Spara tilläggsmapp…";
-"Save Firefox Add-on…" = "Spara Firefox-tillägg…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Spara till önskelistan";
 "Save to (empty = the usual folder)" = "Spara till (tomt = den vanliga mappen)";
 "Saved to" = "Sparad till";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "När du kopierar en länk som slutar i en av dessa typer öppnas fönstret Lägg till med den.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Förväntade kontrollsummor kontrolleras automatiskt när en nedladdning är klar.Köer kan också avsluta programmet, sova eller stänga av Mac när de är klara (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Spara tilläggsmappen, öppna webbläsarens tilläggssida, växla till utvecklarläge, välj Ladda upppackat och välj mappen.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Spara tilläggsfilen och dra den till ett Firefox-fönster. Firefox installerar tillägg som är signerade. Se README för att signera din kopia.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installera kommandot ndm, sedan till exempel: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Att hitta de kvaliteter som erbjuds…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video webbplatser sparas i bästa kvalitet som finns, med bild och ljud tillsammans.";

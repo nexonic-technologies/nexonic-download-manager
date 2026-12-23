@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "បន្ត​ការ​ទាញយក​ដែល​បាន​ជ្រើស";
 "Save" = "រក្សាទុក";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "រក្សាទុក​ទៅ";
 "Save to (empty = the usual folder)" = "រក្សាទុក​ទៅ (ទទេ = ថត​ធម្មតា)";
 "Saved to" = "បាន​រក្សាទុក​ទៅ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ពេល​អ្នក​ចម្លង​តំណ​ដែល​បញ្ចប់​ក្នុង​ប្រភេទ​មួយ​ក្នុង​ចំណោម​ប្រភេទ​ទាំងនេះ បង្អួច បន្ថែម នឹង​បើក​ជាមួយ​វា & # 160; ។";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "checksums ដែល​រំពឹង​ទុក​ត្រូវ​បាន​ពិនិត្យ​ដោយ​ស្វ័យ​ប្រវត្តិ​នៅពេល​ដែល​ការ​ទាញយក​បញ្ចប់ & # 160; ។ ជួរ​ក៏​អាច​ចេញ​ពី​កម្មវិធី ដេក ឬ​បិទ​ម៉ាក​ពេល​ពួក​វា​បាន​បញ្ចប់ (កម្មវិធី​កំណត់​ពេល) & # 160; ។";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "រក្សាទុក​ថត​ផ្នែក​បន្ថែម បើក​ទំព័រ​ផ្នែក​បន្ថែម​របស់​កម្មវិធី​រុករក ប្ដូរ​ទៅ​របៀប​អ្នក​អភិវឌ្ឍន៍ ជ្រើស ផ្ទុក​មិន​បាន​បង្ហាប់ និង​ជ្រើស​ថត & # 160; ។";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "រក្សាទុក​ឯកសារ​កម្មវិធី​បន្ថែម ហើយ​អូស​វា​ទៅ​បង្អួច Firefox & # 160; ។ Firefox ដំឡើង​កម្មវិធី​បន្ថែម​ដែល​បាន​ចុះហត្ថលេខា សូម​មើល README សម្រាប់​ចុះហត្ថលេខា​ច្បាប់​ចម្លង​របស់​អ្នក & # 160; ។";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ដំឡើង​ពាក្យ​បញ្ជា ndm បន្ទាប់​មក​ឧទាហរណ៍ & # 160; ៖ ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "តំបន់​បណ្ដាញ​វីដេអូ​ត្រូវ​បាន​រក្សា​ទុក​ក្នុង​គុណភាព​ល្អ​បំផុត​ដែល​អាច​ប្រើ​បាន ជាមួយ​រូបភាព និង​សំឡេង​ដែល​បាន​រួម​បញ្ចូល & # 160; ។";

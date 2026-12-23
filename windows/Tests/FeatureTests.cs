@@ -142,8 +142,8 @@ public class HLSTests
     {
         var text = "#EXTM3U\r\n#EXT-X-TARGETDURATION:6\r\n#EXT-X-MAP:URI=\"init.mp4\"\r\n#EXTINF:6.0,\r\nseg1.m4s\r\n#EXTINF:6.0,\r\nhttps://cdn.e.com/seg2.m4s\r\n#EXT-X-ENDLIST\r\n";
         var m = HLS.Parse(text, new Uri("https://e.com/v/hd/index.m3u8")).Media!;
-        Assert.Equal(new[] { "https://e.com/v/hd/seg1.m4s", "https://cdn.e.com/seg2.m4s" }, m.Segments.Select(u => u.AbsoluteUri));
-        Assert.Equal("https://e.com/v/hd/init.mp4", m.InitSegment!.AbsoluteUri);
+        Assert.Equal(new[] { "https://e.com/v/hd/seg1.m4s", "https://cdn.e.com/seg2.m4s" }, m.Segments.Select(p => p.Url.AbsoluteUri));
+        Assert.Equal("https://e.com/v/hd/init.mp4", m.InitSegment!.Url.AbsoluteUri);
         Assert.True(m.IsFragmentedMp4);
         Assert.Equal("NONE", m.Encryption);
     }

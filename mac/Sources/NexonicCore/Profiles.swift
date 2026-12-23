@@ -215,12 +215,3 @@ public enum Backup {
         return (file.downloads ?? []).filter { !ids.contains($0.id) && !keys.contains("\($0.url.absoluteString)\n\($0.fileName)") }
     }
 }
-
-/// Speed limits offered in the menu bar's quick menu.
-public enum SpeedLimits {
-    public static let presets = [0, 128, 256, 512, 1024, 2048, 5120, 10240]
-
-    public static func title(_ kb: Int) -> String {
-        kb <= 0 ? "No Limit" : kb >= 1024 && kb % 1024 == 0 ? "\(kb / 1024) MB/s" : "\(kb) KB/s"
-    }
-}

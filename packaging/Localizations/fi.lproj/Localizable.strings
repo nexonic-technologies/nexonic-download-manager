@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Jatka valittuja latauksia";
 "Save" = "Tallenna";
 "Save Extension Folder…" = "Tallenna laajennuskansio…";
-"Save Firefox Add-on…" = "Tallenna Firefox-lisäosa…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Tallenna kohteeseen";
 "Save to (empty = the usual folder)" = "Tallenna (tyhjä = tavallinen kansio)";
 "Saved to" = "Tallennettu kohteeseen";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kun kopioit linkin, joka päättyy johonkin näistä tyypeistä, Lisää-ikkuna avautuu sen kanssa.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Odotetut tarkistussummat tarkistetaan automaattisesti, kun lataus on valmis.Jonot voivat myös lopettaa ohjelman, nukkua tai sammuttaa Macin, kun ne ovat valmiita (aikatauluttaja).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Tallenna laajennuskansio, avaa selaimen laajennukset-sivu, valitse Kehittäjätila, valitse Lataa purkamattomana ja valitse kansio.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Tallenna lisäosatiedosto ja vedä se Firefox-ikkunaan. Firefox asentaa allekirjoitetut lisäosat. Katso README-tiedostosta ohjeet kopion allekirjoittamiseen.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Asenna ndm-komento, sitten esimerkiksi: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Tarjolla olevien ominaisuuksien löytäminen…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Videosivustot tallennetaan parhaalla mahdollisella laadulla, jossa kuva ja ääni yhdistyvät.";

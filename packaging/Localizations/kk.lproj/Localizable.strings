@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Таңдалған жүктеп алуды жалғастыру";
 "Save" = "Сақтау";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Firefox плагинін сақтау…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Мынаған сақтау";
 "Save to (empty = the usual folder)" = "Мынаған сақтау (бос = әдетті қапшық)";
 "Saved to" = "Мынаған сақталды";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Осы түрлердің бірімен аяқталатын сілтемені көшіргенде, қосу терезесі осымен бірге ашылады.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Жүктеп алу аяқталғанда күтілетін тексеру сомасы автоматты түрде тексеріледі. Кезек орындалғанда қолданбадан шығып, ұйқыға кетуі немесе Mac- ты сөндіруі мүмкін (Тапсырма жоспарлағыш).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Қосымша қапшығын сақтап, шолғыштың кеңейтулер бетін ашып, Жасаушы режіміне ауысып, Тарқатып жүктеу дегенді таңдап, қапшықты таңдаңыз.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Қосымша файлды сақтап, оны Firefox терезесіне сүйреп апарыңыз. Firefox қолтаңбаланған қосылымдарды орнатады; көшірмені қолтаңбалау үшін README дегенді қараңыз.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm командасын орнатыңыз, содан кейін, мысалы: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Видео сайттары қол жетімді ең жақсы сапамен, бейне мен дыбыс қосылған күйінде сақталады.";

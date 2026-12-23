@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "קלײַב אַלץ אױסselect-action";
 "Save" = "היט אױף";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "היט אױף";
 "Save to (empty = the usual folder)" = "היט אױף (לײדיק = דער געװײנטלעכער פּאַפּקע)";
 "Saved to" = "געװײנטלעכער פֿאָרמאַט";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "װען דו קאָפּירסט אַ פֿאַרבײנונג װאָס ענדיקט זיך אין אײן פֿון די סאָרטן, װעט דער הײך־פֿענצטער זיך עפֿענען מיט אים";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "דערװערטע צײכן־סכומים ווערן אויטאָמאַטיש געװײנטלעכט װען אַ אַרײַנשטעלן ענדיקט זיך. שורות קענען אויך ענדיקן דעם פּראָגראַם, װײַזן אױף אױס אָדער װײַזן אױס דעם Mac װען זיי זײַנען געװען געענדיקט (צײכן־פֿאַרזיכערער)";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "היט אױף דעם פֿאַרגרעסער־פּאַפּקע, עפֿענען די בלעטערער־פֿאַרגרעסער־װײַז, װײַז צו דער אַנטוויקלער־מאָדע, קלײַב אױס אַרײַנשטעלן אָפּגעפּאַקטע און קלײַב אױס דעם פּאַפּקע";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "היט אױף די צוצוגײן־טעקע און סעלעקציע אױף אַ Firefox פֿענצטער. Firefox אינסטאַלירט צוצוגײן־טעקעס װאָס זײַנען אונטערגעשריבן; זע די README צו אונטערשרײַבן די קאָפּיע";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "אינסטאַלירן דעם ndm־קײד, און דערנאָך פֿאַר װײַזונג: ndm https://example.com/file.zip --queue נאַכט";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ווידעאָ־סײַטן זײַנען אױסגעלײגט אין דער בעסטער קװאַליטעט, מיט בילד און טוויסט צוגעגעבן.";

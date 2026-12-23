@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "নির্বাচিত ডাউনলোড পুনরায় আরম্ভ করুন";
 "Save" = "সংরক্ষণ";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Firefox অ্যাড-অন সংরক্ষণ করুন…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "যেখানে সংরক্ষণ করা হবে";
 "Save to (empty = the usual folder)" = "এখানে সংরক্ষণ করো (খালি = সাধারণ ফোল্ডার)";
 "Saved to" = "এখানে সংরক্ষণ করা হয়েছে";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "যখন আপনি একটি লিঙ্ক কপি করবেন যা এই ধরনের একটিতে শেষ হয়, যোগ করো উইন্ডো এটির সাথে খোলা হবে ।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ডাউনলোড সম্পন্ন হলে প্রত্যাশিত চেকসাম স্বয়ংক্রিয়ভাবে পরীক্ষা করা হবে। শেষ হওয়ার পর লাইন অ্যাপলিকেশন থেকে প্রস্থান করতে পারে, নিদ্রায় যেতে পারে অথবা Mac বন্ধ করতে পারে (স্কীমা)।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "এক্সটেনশন ফোল্ডারটি সংরক্ষণ করুন, ব্রাউজার এক্সটেনশন পাতাটি খুলুন, ডেভেলপার মোড সক্রিয় করুন, প্যাকেজমুক্ত লোড নির্বাচন করুন এবং ফোল্ডার নির্বাচন করুন।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "এক্সটেনশন ফাইলটি সংরক্ষণ করুন এবং এটিকে একটি Firefox উইন্ডোতে টেনে আনুন। Firefox স্বাক্ষরিত এক্সটেনশন ইনস্টল করে; আপনার অনুলিপি স্বাক্ষর করার জন্য README দেখুন।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm কমান্ড ইনস্টল করুন, তারপর উদাহরণস্বরূপ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "প্রস্তাবিত গুণাবলী খুঁজে বের করা…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ভিডিও সাইটগুলো সর্বোচ্চ গুণগতমানে সংরক্ষণ করা হয়, ছবি এবং শব্দ একত্রিত করা হয়।";

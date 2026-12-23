@@ -80,6 +80,8 @@ struct MediaInfo {
     var videoCodec: String?
     var audioCodec: String?
     var width = 0, height = 0
+    /// Pictures per second, as ffmpeg writes it for a filter ("25", "30000/1001").
+    var frameRate: String?
     var hasVideo: Bool { videoCodec != nil }
     var hasAudio: Bool { audioCodec != nil }
 }
@@ -288,6 +290,12 @@ enum Converter {
                 info.width = Int(wh[0]) ?? 0; info.height = Int(wh[1]) ?? 0
             }
         }
+        if let r = text.range(of: #"Stream #\S+.*?: Video: [^\n]*?, \d+(\.\d+)? fps"#, options: .regularExpression),
+           let fps = Double(text[r].dropLast(4).split(separator: " ").last ?? ""), (1...240).contains(fps) {
+            // 23.98, 29.97 and 59.94 are 24, 30 and 60 pictures in 1.001 seconds.
+            let whole = fps.rounded(.up)
+            info.frameRate = fps != whole && abs(fps - whole / 1.001) < 0.01 ? "\(Int(whole) * 1000)/1001" : num(fps)
+        }
         if let r = text.range(of: #"Stream #\S+.*?: Audio: [A-Za-z0-9_]+"#, options: .regularExpression),
            let c = text[r].range(of: #"Audio: [A-Za-z0-9_]+"#, options: .regularExpression) { info.audioCodec = String(text[r][c].dropFirst(7)) }
         return info
@@ -318,7 +326,8 @@ enum Converter {
 
     static func canCopyVideo(_ f: String, _ i: MediaInfo) -> Bool {
         switch f {
-        case "mp4", "mov": return ["h264", "hevc", "mpeg4", "av1"].contains(i.videoCodec ?? "")
+        case "mp4": return ["h264", "hevc", "mpeg4", "av1"].contains(i.videoCodec ?? "")
+        case "mov": return ["h264", "hevc", "mpeg4"].contains(i.videoCodec ?? "")  // QuickTime files hold no AV1
         case "mkv": return true
         case "webm": return ["vp8", "vp9", "av1"].contains(i.videoCodec ?? "")
         default: return false
@@ -326,8 +335,9 @@ enum Converter {
     }
     static func canCopyAudio(_ f: String, _ i: MediaInfo) -> Bool {
         switch f {
-        case "mp4", "mov", "m4a": return ["aac", "mp3", "alac", "opus", "ac3", "eac3"].contains(i.audioCodec ?? "")
-        case "mkv": return true
+        case "mp4", "m4a": return ["aac", "mp3", "alac", "opus", "ac3", "eac3"].contains(i.audioCodec ?? "")
+        case "mov": return ["aac", "mp3", "alac", "ac3", "eac3"].contains(i.audioCodec ?? "")  // …and no Opus
+        case "mkv": return !["adpcm_ima_qt", "adpcm_swf", "nellymoser", "amr_nb", "amr_wb", "pcm_dvd"].contains(i.audioCodec ?? "")  // no place for these
         case "webm": return ["opus", "vorbis"].contains(i.audioCodec ?? "")
         default: return false
         }
@@ -549,9 +559,20 @@ enum Converter {
         }
 
         let trimmed = o.start != nil || o.end != nil
-        if let s = o.start { a += ["-ss", num(s)] }
+        // Recordings (.ts, .mpg) have no index, so ffmpeg may land between two full pictures and lose the first seconds: it
+        // starts a little earlier there, and what comes before the part is cut away again.
+        let noIndex = ["ts", "m2ts", "mts", "mpg", "mpeg", "vob"].contains((first as NSString).pathExtension.lowercased())
+        let ahead = noIndex && !soundFormats.contains(format) ? Swift.min(o.start ?? 0, 12) : 0
+        // Changing the times makes ffmpeg forget the frame rate, and the MPEG-4 encoder can't work with a recording's fine clock.
+        let steady = noIndex ? info.frameRate.map { ",fps=\($0)" } ?? "" : ""
+        let part = "trim=start=\(num(ahead))" + (o.end.map { ":end=\(num($0 - (o.start ?? 0) + ahead))" } ?? "")
+        let skipPicture = ahead > 0 ? ["\(part),setpts=PTS-\(num(ahead))/TB\(steady)"] : []
+        let skipSound = ahead > 0 ? ["a\(part),asetpts=PTS-\(num(ahead))/TB"] : []
+        if let s = o.start, s > ahead { a += ["-ss", num(s - ahead)] }
         if let e = o.end { a += ["-to", num(e)] }
         if format == "m4r" && o.end == nil { a += ["-t", "40"] }
+        // Old formats (MPEG, some AVI) leave times out that MKV and MP4 need when the video is copied as it is.
+        if muxable.contains(format) { a += ["-fflags", "+genpts"] }
         a += ["-i", fileArg(first)]
         let shrinking = action == .compress && o.targetSizeMB == nil
         // Making smaller: light keeps the "balanced" quality, medium and strong use the "small" one (strong also at a lower size).
@@ -562,11 +583,11 @@ enum Converter {
         if format == "m4r", let l = length, l > 40 { length = 40 }
 
         if action == .frames {
-            let f = ["fps=1/\(num(Swift.max(0.04, o.frameEvery)))"] + pictureFilters(o)
+            let f = skipPicture + ["fps=1/\(num(Swift.max(0.04, o.frameEvery)))"] + pictureFilters(o)
             return a + ["-vf", f.joined(separator: ","), "-c:v", "mjpeg", "-q:v", rate(o.quality, "2", "3", "6"), "-pix_fmt", "yuvj420p", "-f", "image2", fileArg(output)]
         }
         if format == "gif" {
-            var f = ["fps=\(o.frameRate.map { Swift.min(30, $0) } ?? 12)"] + pictureFilters(o, 480)
+            var f = skipPicture + ["fps=\(o.frameRate.map { Swift.min(30, $0) } ?? 12)"] + pictureFilters(o, 480)
             if abs(o.speed - 1) > 0.001 { f.append("setpts=PTS/\(num(min(4, max(0.25, o.speed))))") }
             f.append("split[pa][pb];[pa]palettegen[pp];[pb][pp]paletteuse")
             return a + ["-an", "-vf", f.joined(separator: ","), "-loop", "0", "-f", "gif", fileArg(output)]
@@ -587,15 +608,23 @@ enum Converter {
 
         let defaultMax: Int? = shrinking ? shrinkVideoWidth(o) : format == "3gp" ? 640 : nil
         let size = finalSize(o, info, defaultMax)
-        let picture = pictureFilters(o, defaultMax)
-        let timing = timeFilters(o, length)
-        let sounds = o.mute ? [] : soundFilters(o, length)
+        let picture = skipPicture + pictureFilters(o, defaultMax)
+        var timing = timeFilters(o, length)
+        if abs(o.speed - 1) > 0.001, (o.frameRate ?? 0) <= 0 { timing[0] += steady }
+        let sounds = o.mute ? [] : skipSound + soundFilters(o, length)
         let softSubs = o.subtitles != nil && !o.burnSubtitles && ["mp4", "mov", "mkv", "webm"].contains(format)
         var next = 1
         var logoInput: Int?, subsPictures: Int?, subsInput: Int?
         if let logo = overlays.logo { a += ["-i", fileArg(logo)]; logoInput = next; next += 1 }
         if let list = overlays.subtitleList { a += ["-f", "concat", "-i", list]; subsPictures = next; next += 1 }
-        if softSubs, let s = o.subtitles { a += ["-i", fileArg(s)]; subsInput = next; next += 1 }
+        if softSubs, let s = o.subtitles {
+            // The subtitles keep to the picture when only a part is kept.
+            if let from = o.start { a += ["-ss", num(from)] }
+            if let to = o.end { a += ["-to", num(to)] }
+            a += ["-i", fileArg(s)]
+            subsInput = next
+            next += 1
+        }
 
         let unchanged = picture.isEmpty && timing.isEmpty && sounds.isEmpty && logoInput == nil && subsPictures == nil && o.targetSizeMB == nil && o.channels == nil
         let canCopy = (!info.hasVideo || canCopyVideo(format, info)) && (!info.hasAudio || canCopyAudio(format, info))
@@ -651,7 +680,7 @@ enum Converter {
 
     static func subtitleCodec(_ format: String, _ soft: Bool) -> [String] {
         guard soft else { return [] }
-        switch format { case "mp4", "mov": return ["-c:s", "mov_text"]; case "webm": return ["-c:s", "webvtt"]; default: return ["-c:s", "srt"] }
+        switch format { case "mp4", "mov": return ["-c:s", "mov_text"]; case "webm": return ["-c:s", "webvtt"]; default: return ["-c:s", "subrip"] }
     }
 
     static func container(_ format: String) -> [String] {
@@ -780,6 +809,16 @@ enum Converter {
         }
     }
 
+    /// A file's own format, or the closest one the Converter can write (a part of a .ts or .mpg is saved as MP4).
+    static func ownFormat(_ input: String) -> String {
+        let ext = (input as NSString).pathExtension.lowercased()
+        switch kind(input) {
+        case .video: return muxable.contains(ext) ? ext : ext == "asf" ? "wmv" : "mp4"
+        case .audio: return soundFormats.contains(ext) ? ext : ext == "aif" ? "aiff" : ext == "oga" ? "ogg" : "m4a"
+        default: return ext
+        }
+    }
+
     static func resultFormat(_ action: ConvertAction, _ input: String, _ o: ConvertOptions) throws -> (format: String, suffix: String?) {
         let ext = (input as NSString).pathExtension.lowercased()
         switch action {
@@ -793,7 +832,7 @@ enum Converter {
             case .document: throw ConvertError("Only Word, Excel and PowerPoint files (DOCX, XLSX, PPTX) and OpenDocument files can be made smaller. Save older files in the new format first.")
             default: throw ConvertError("Only videos, sounds, pictures, PDFs and Office files can be made smaller")
             }
-        case .trim: return (o.format.isEmpty ? ext : fileExtension(o.format), "(part)")
+        case .trim: return (o.format.isEmpty ? ownFormat(input) : fileExtension(o.format), "(part)")
         case .join: return (o.format.isEmpty ? (kind(input) == .audio ? "mp3" : "mp4") : fileExtension(o.format), "(joined)")
         case .addSound: return (o.format.isEmpty ? (muxable.contains(ext) ? ext : "mp4") : fileExtension(o.format), "(new sound)")
         case .pdfMerge: return ("pdf", "(merged)")
@@ -808,7 +847,7 @@ enum Converter {
         case .convert: return (fileExtension(o.format), nil)
         case .pdfDelete, .pdfInsert: return ("pdf", "(edited)")
         case .combine: return (o.format.lowercased() == "docx" ? "docx" : "pdf", "(combined)")
-        case .cut: return (o.format.isEmpty ? ext : fileExtension(o.format), "(edited)")
+        case .cut: return (o.format.isEmpty ? ownFormat(input) : fileExtension(o.format), "(edited)")
         case .splitMedia: return ("", "parts")
         }
     }

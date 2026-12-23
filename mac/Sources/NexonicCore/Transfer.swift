@@ -1,6 +1,16 @@
 import CFNetwork
 import Foundation
 
+/// A switch read and set from any thread.
+final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var on: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return value }
+        set { lock.lock(); value = newValue; lock.unlock() }
+    }
+}
+
 /// One download: probes the server, splits the file into byte ranges and downloads them in parallel straight into one
 /// file next to where it will be saved ("name.nxpart"), splits the largest remaining range whenever a connection frees
 /// up and retries failed ranges. When everything has arrived the file is only renamed, so even huge downloads finish at
@@ -21,6 +31,8 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     private var running: [Int: Running] = [:]  // by task identifier
     private var attempts: [Int: Int] = [:]  // by segment id
     private var stopping = false
+    /// Set by pause and discard before their turn on the queue, so a speed limit's wait there ends at once.
+    private let halted = Flag()
     private var probeTask: Int?
     /// The direct link from the debrid service (asked for again on every start); the site's cookies are not sent to it.
     private var debridURL: URL?
@@ -89,10 +101,12 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
     // MARK: control
 
     public func start() {
+        halted.on = false
         queue.async { self.begin() }
     }
 
     public func pause() {
+        halted.on = true
         queue.async {
             guard self.record.status.isActive || self.record.status == .queued else { return }
             self.stopping = true
@@ -105,6 +119,7 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
 
     /// Stops and removes part files. The finished file (if any) is kept.
     public func discard() {
+        halted.on = true
         queue.async {
             self.stopping = true
             self.cancelAll()
@@ -460,9 +475,9 @@ public final class Transfer: NSObject, URLSessionDataDelegate, @unchecked Sendab
         if record.segments[i].isComplete {
             dataTask.cancel()  // the range may have been shortened by a split
         } else {
-            let wait = max(limiter.consume(chunk.count), ownLimiter.consume(chunk.count))
-            // Holding this (serial) delegate queue makes the connection stop reading, which is what limits the speed.
-            if wait > 0 { Thread.sleep(forTimeInterval: wait) }
+            // Holding this (serial) delegate queue makes the connection stop reading, which is what limits the speed. Never
+            // for longer than half the time a silent connection is given, or the others would be started again.
+            SpeedLimiter.hold(chunk.count, limiter, ownLimiter, longest: max(5, Double(options.readTimeoutSeconds) / 2)) { !halted.on }
         }
         notify()
     }

@@ -21,7 +21,7 @@ public static class ProblemReport
         }
         var version = typeof(ProblemReport).Assembly.GetName().Version?.ToString(3) ?? "?";
         var kind = r.Torrent != null ? "torrent" : r.SiteVideo == true ? "site video" : r.IsStream == true ? "stream" : r.Gallery == true ? "gallery" : "file";
-        var validator = string.IsNullOrEmpty(r.Validator) ? "none" : r.Validator.StartsWith('"') || r.Validator.StartsWith("W/") ? "ETag" : "Last-Modified";
+        var validator = string.IsNullOrEmpty(r.Validator) ? "none" : r.Validator.StartsWith('"') || r.Validator.StartsWith("W/", StringComparison.Ordinal) ? "ETag" : "Last-Modified";
         var lines = new List<string>
         {
             $"Nexonic Download Manager {version} on {RuntimeInformation.OSDescription.Trim()} ({RuntimeInformation.OSArchitecture})",

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Atosaigh na híosluchtú roghnaithe";
 "Save" = "& Sábháil";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Sábháil Breiseán Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Sábháil go";
 "Save to (empty = the usual folder)" = "Sábháil go (folamh = an gnáthfhillteán)";
 "Saved to" = "Sábháilte i";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Nuair a chóipeálann tú nasc a chríochnaíonn i gceann de na cineálacha seo, osclaíonn an fhuinneog Cuir leis é.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Seiceáiltear seiceálaithe a bhfuiltear ag súil leo go huathoibríoch nuair a chríochnaíonn íoslódáil. Is féidir le scuaine an feidhmchlár a scor, codladh nó an Mac a mhúchadh nuair a bhíonn siad críochnaithe (Sceidealóir).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Sábháil an fillteán síneadh, oscail leathanach síntí an bhrabhsálaí, cas ar an mód Forbróra, roghnaigh Luchtaigh díphacáilte agus roghnaigh an fillteán.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Sábháil an comhad breiseáin agus tarraing é ar fhuinneog Firefox. Suiteálann Firefox breiseáin atá sínithe; féach ar an README chun do chóip a shíniú.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Suiteáil an t-ordú ndm, ansin mar shampla: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Na cáilíochtaí atá ar fáil a aimsiú…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Sábháltar láithreáin físe ar an gcaighdeán is fearr atá ar fáil, le pictiúr agus fuaim le chéile.";

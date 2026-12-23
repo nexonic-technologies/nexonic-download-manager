@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "E hoʻouka hou i nā faila i koho ʻia";
 "Save" = "Hoʻouka";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Hoʻouka i ka hoʻohui Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Hoʻouka i ka";
 "Save to (empty = the usual folder)" = "Hoʻouna i ka leka uila i kēia leka uila";
 "Saved to" = "Hoʻouka i ka";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Inā kope ʻoe i kahi loulou e pau ana i kekahi o kēia mau ʻano, e wehe ʻia ka ʻaoʻao Hoʻohui me ia.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Hoʻāʻo ʻia nā checksums i manaʻo ʻia i ka wā e pau ai ka hoʻouka ʻana. Hiki iā Queues ke haʻalele i ka noi, hoʻomaha, a i ʻole hoʻopau i ka Mac i ka wā i hana ʻia ai lākou (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Hoʻouna i ka papa kuhikuhi hoʻohui, e wehe i ka ʻaoʻao hoʻohui o ka mea huli, e hoʻololi i ka mode Developer, e koho i ka Load unpacked a koho i ka papa kuhikuhi.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Hoʻouna i ka faila hoʻohui a kāwili iā ia i loko o kahi window Firefox. Hoʻonohonoho ʻo Firefox i nā hoʻohui i hoʻopaʻa inoa ʻia; e ʻike i ka README no ka hoʻopaʻa inoa ʻana i kāu kope.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Hoʻokomo i ka'ōlelo aʻoaʻo ndm, a laila no ka laʻana: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "E ʻimi i nā ʻano i hāʻawi ʻia…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Hoʻouna ʻia nā pūnaewele wikiō i ka maikaʻi maikaʻi loa, me ka kiʻi a me ka leo i hui pū ʻia.";

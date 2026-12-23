@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Valitud allalaadimiste jätkamine";
 "Save" = "Salvesta";
 "Save Extension Folder…" = "Salvesta laienduse kaust…";
-"Save Firefox Add-on…" = "Salvesta Firefox lisandmoodul…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Salvesta";
 "Save to (empty = the usual folder)" = "Salvesta (tühi = tavaline kaust)";
 "Saved to" = "Salvestatud sihtkohta";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kui kopeerite lingi, mis lõpeb ühte neist tüüpidest, avaneb koos sellega aken Lisa.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Oodatud kontrollsummad kontrollitakse automaatselt, kui allalaadimine on lõppenud.Järjed võivad ka rakendusest väljuda, magada või Maci välja lülitada, kui need on lõppenud (plaanur).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Salvestage laienduse kaust, avage brauseri laienduste leht, lülitage sisse arendaja režiim, valige Laadi lahtipakitud ja valige kaust.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Salvestage lisandmooduli fail ja lohistage see Firefox aknasse. Firefox installeerib allkirjastatud lisandmoodulid. Vaadake oma koopia allkirjastamiseks README-d.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Paigalda ndm käsk, siis näiteks: ndm https://example.com/file.zip --queue Öö";
 "Finding the qualities on offer…" = "Pakutavate omaduste leidmine…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video saidid salvestatakse parima võimaliku kvaliteediga, pilt ja heli ühendatud.";

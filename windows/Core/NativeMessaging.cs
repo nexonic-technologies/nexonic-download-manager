@@ -9,6 +9,8 @@ public static class NativeMessaging
     public const string HostName = "com.nexonic.downloadmanager";
     public static readonly string[] AllowedExtensionIds = { "lbmdjnbmkidgmabcjdkhfldclkifidmi" };
     public const string FirefoxAddonId = "{dec29d70-4c6f-43f7-aacd-af2ae04cd4c2}";
+    /// <summary>Where Firefox installs the add-on from (signed by Mozilla, kept up to date by Firefox itself).</summary>
+    public const string FirefoxAddonPage = "https://addons.mozilla.org/firefox/addon/nexonic-download-manager/";
     const int MaxMessage = 1 << 20;
 
     public static JsonObject? Read(Stream input)

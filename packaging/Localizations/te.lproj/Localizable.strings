@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ఎంపికచేసిన డౌన్‌లోడ్‌లను పునఃప్రారంభించుము";
 "Save" = "దాచు";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "దీనికి దాచు";
 "Save to (empty = the usual folder)" = "ఇక్కడ దాచు (ఖాళీ = సాధారణ ఫోల్డర్)";
 "Saved to" = "ఇక్కడ దాచబడింది";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ఈ రకములలో ఒకటితో ముగిసే లింకును మీరు నకలుచేసినప్పుడు, జతచేయు విండో దానితో తెరువబడుతుంది.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ఒక డౌన్ లోడ్ పూర్తయినప్పుడు ఊహించిన చెక్‌సమ్స్ స్వయంచాలకంగా పరిశీలించబడతాయి. క్యూలు కూడా అనువర్తనమును నిష్క్రమించవచ్చు, నిద్రించవచ్చు లేదా వాటిని పూర్తిచేసినప్పుడు Macను మూసివేయవచ్చు (షెడ్యూలర్).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "పొడిగింపు ఫోల్డరును దాయుము, బ్రౌజర్ యొక్క పొడిగింపులు పేజీని తెరువుము, డెవలపర్ స్థితిని మార్చుము, అన్‌ప్యాక్‍డ్ లోడ్ చేయుము ఎంచుకొనుము మరియు ఫోల్డరును ఎంచుకొనుము.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "అడ్డుఆన్ ఫైలును దాచి Firefox విండోపైకి లాగుము. Firefox సంతకం చేయబడిన అడ్డుఆన్లను సంస్థాపించును; మీ నకలును సంతకం చేయుటకు README చూడండి.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm ఆదేశమును స్థాపించుము, ఉదాహరణకు: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "వీడియో సైట్లు అందుబాటులో ఉన్న ఉత్తమ నాణ్యతలో నిల్వ చేయబడతాయి, చిత్రాలు మరియు శబ్దం జతచేయబడతాయి.";

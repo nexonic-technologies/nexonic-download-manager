@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Продолжи со избраните симнувања";
 "Save" = "Зачувај";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Зачувај во";
 "Save to (empty = the usual folder)" = "Зачувај во (празно = вообичаената папка)";
 "Saved to" = "Зачувано во";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Кога копирате врска која завршува со еден од овие типови, прозорецот Додај се отвора со неа.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Очекуваните контролни суми се проверуваат автоматски кога ќе заврши симнувањето. Редиците исто така можат да излезат од апликацијата, да спијат или да го исклучат Mac- утот кога ќе завршат (распоредувач).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Зачувување на папката со проширувања, отворање на страницата за проширувања на прелистувачот, вклучување на режимот за развивачи, избирање Вчитај распакувано и избирање на папката.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Зачувај ја датотеката со додатоци и повлечи ја во Firefox прозорец. Firefox инсталира додатоци кои се потпишани; видете го README за потпишување на вашата копија.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Инсталирајте ја командата ndm, а потоа на пример: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Видео сајтови се зачувани во најдобриот квалитет достапен, со слика и звук заедно.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "منتخب ڈاؤن لوڈز جاری کریں";
 "Save" = "محفوظ کریں";
 "Save Extension Folder…" = "ایکسٹینشن فولڈر محفوظ کریں…";
-"Save Firefox Add-on…" = "Firefox ایڈ آن محفوظ کریں…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "یہاں محفوظ کریں";
 "Save to (empty = the usual folder)" = "یہاں محفوظ کریں (خالی = معمول کا فولڈر)";
 "Saved to" = "یہاں محفوظ ہوا";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "جب آپ ان میں سے کسی قسم پر ختم ہونے والا لنک کاپی کرتے ہیں تو شامل کریں ونڈو اس کے ساتھ کھلتی ہے۔";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ڈاؤن لوڈ مکمل ہونے پر متوقع چیک سم خودبخود چیک ہوتے ہیں۔ قطاریں مکمل ہونے پر ایپ بند، Mac کو سلیپ یا بند بھی کر سکتی ہیں (شیڈولر)۔";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ایکسٹینشن فولڈر محفوظ کریں، براؤزر کا ایکسٹینشنز صفحہ کھولیں، ڈویلپر موڈ آن کریں، Load unpacked منتخب کریں اور فولڈر چنیں۔";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ایڈ آن فائل محفوظ کریں اور اسے Firefox ونڈو پر گھسیٹیں۔ Firefox دستخط شدہ ایڈ آنز انسٹال کرتا ہے؛ اپنی کاپی پر دستخط کے لیے README دیکھیں۔";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "ایڈ آن کا صفحہ کھولیں اور Add to Firefox پر کلک کریں۔ Firefox اسے خود تازہ رکھتا ہے۔";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm کمانڈ انسٹال کریں، پھر مثلاً: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "دستیاب کوالٹیز تلاش ہو رہی ہیں…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ویڈیو سائٹس بہترین دستیاب کوالٹی میں، تصویر اور آواز ساتھ، محفوظ ہوتی ہیں۔";

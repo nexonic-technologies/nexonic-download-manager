@@ -18,7 +18,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ffmpeg-cache/mac
-          key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - name: Native torrent build tools
         run: brew list ninja pkgconf nasm >/dev/null 2>&1 || brew install ninja pkgconf nasm
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -44,6 +44,7 @@ jobs:
           test -f "$A/Resources/Extension/manifest.json"
           "$A/MacOS/nexonic-host" help | grep -q "ndm batch"
           "$A/MacOS/ffmpeg" -hide_banner -muxers | grep -q " mp4 "
+          python3 scripts/check-ffmpeg-picture.py "$A/MacOS/ffmpeg"
           "$A/MacOS/qjs" -e 'console.log("qjs ok")'
           for f in MacOS/NexonicDownloadManager MacOS/nexonic-host MacOS/ffmpeg; do
             archs="$(lipo -archs "$A/$f")"; echo "$f: $archs"
@@ -123,7 +124,7 @@ jobs:
         id: cache
         with:
           path: .ffmpeg-cache/windows
-          key: ffmpeg-windows-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-windows-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 nasm cmake meson && bash scripts/build-ffmpeg.sh windows .ffmpeg-cache/windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -210,7 +211,7 @@ jobs:
         id: ffmpeg
         with:
           path: .ffmpeg-cache/linux-${{ matrix.arch }}
-          key: ffmpeg-linux-${{ matrix.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-linux-${{ matrix.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: bash scripts/build-ffmpeg.sh linux .ffmpeg-cache/linux-${{ matrix.arch }}
       - name: Video engine
@@ -319,6 +320,8 @@ jobs:
           }
           $m = & build\win\ffmpeg.exe -hide_banner -muxers 2>&1 | Out-String
           if ($m -notmatch " mp4 ") { throw "ffmpeg has no mp4 muxer" }
+          python scripts/check-ffmpeg-picture.py build\win\ffmpeg.exe
+          if ($LASTEXITCODE -ne 0) { throw "resized pictures are wrong" }
           $v = (Get-Content VERSION).Trim()
           if (-not (Test-Path "build\NexonicDownloadManager-Setup-$v.exe")) { throw "the installer was not built" }
       - name: Add the Windows files to the release
@@ -471,6 +474,8 @@ jobs:
           }
           $m = & build\win\ffmpeg.exe -hide_banner -muxers 2>&1 | Out-String
           if ($m -notmatch " mp4 ") { throw "ffmpeg has no mp4 muxer" }
+          python scripts/check-ffmpeg-picture.py build\win\ffmpeg.exe
+          if ($LASTEXITCODE -ne 0) { throw "resized pictures are wrong" }
           $v = (Get-Content VERSION).Trim()
           if (-not (Test-Path "build\NexonicDownloadManager-Setup-$v-arm64.exe")) { throw "the installer was not built" }
       - name: Add the Windows files to the release

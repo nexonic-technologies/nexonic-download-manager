@@ -5,6 +5,8 @@ public enum NativeMessaging {
     public static let hostName = "com.nexonic.downloadmanager"
     /// Extension IDs allowed to talk to the helper. Add the store ID here once the extension is listed.
     public static let allowedExtensionIDs = ["lbmdjnbmkidgmabcjdkhfldclkifidmi"]
+    /// Where Firefox installs the add-on from (signed by Mozilla, kept up to date by Firefox itself).
+    public static let firefoxAddonPage = URL(string: "https://addons.mozilla.org/firefox/addon/nexonic-download-manager/")!
     /// The Firefox add-on's ID.
     public static let firefoxAddonID = "{dec29d70-4c6f-43f7-aacd-af2ae04cd4c2}"
     public static let maxMessage = 1 << 20

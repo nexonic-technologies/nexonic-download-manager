@@ -13,13 +13,13 @@ SRC = ROOT / "extension"
 OUT = ROOT / "build"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 FIREFOX_ID = "{dec29d70-4c6f-43f7-aacd-af2ae04cd4c2}"
-SKIP = {"background.test.js", "helpers.test.js", "helpers.fuzz.test.js", "store.test.js", "firefox-build.test.js", "package.json", "package-lock.json", "node_modules"}
+SKIP = {"package.json", "package-lock.json", "node_modules"}  # and the tests
 
 
 def copy(dest: Path):
     if dest.exists():
         shutil.rmtree(dest)
-    shutil.copytree(SRC, dest, ignore=lambda d, names: [n for n in names if n in SKIP])
+    shutil.copytree(SRC, dest, ignore=lambda d, names: [n for n in names if n in SKIP or n.endswith(".test.js")])
     (dest / "background.js").write_text(for_version((SRC / "background.js").read_text(encoding="utf-8")), encoding="utf-8")
 
 

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Retomar os downloads selecionados";
 "Save" = "Salvar";
 "Save Extension Folder…" = "Salvar pasta da extensão…";
-"Save Firefox Add-on…" = "Salvar complemento do Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Salvar em";
 "Save to (empty = the usual folder)" = "Salvar em (vazio = pasta padrão)";
 "Saved to" = "Salvo em";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Quando você copia um link que termina em um destes tipos, a janela Adicionar abre com ele.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "As somas de verificação esperadas são conferidas automaticamente quando um download termina. As filas também podem fechar o app, suspender ou desligar o Mac quando terminam (Agendador).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Salve a pasta da extensão, abra a página de extensões do navegador, ligue o modo de desenvolvedor, escolha Carregar sem compactação e selecione a pasta.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Salve o arquivo do complemento e arraste-o para uma janela do Firefox. O Firefox instala complementos assinados; veja o README para assinar a sua cópia.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Abra a página do complemento e clique em Add to Firefox. O Firefox mantém-no atualizado sozinho.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instale o comando ndm e depois, por exemplo: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Buscando as qualidades disponíveis…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Sites de vídeo são salvos na melhor qualidade disponível, com imagem e som juntos.";

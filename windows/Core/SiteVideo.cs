@@ -21,7 +21,7 @@ public static class SiteVideo
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return false;
         var host = u.Host.ToLowerInvariant();
-        return Hosts.Any(h => host == h || host.EndsWith("." + h));
+        return Hosts.Any(h => host == h || host.EndsWith("." + h, StringComparison.Ordinal));
     }
 
     public sealed record Progress(long Downloaded, long? Total, double? Speed, string? Part = null, string? Label = null);
@@ -76,10 +76,10 @@ public static class SiteVideo
     /// <summary>What yt-dlp is doing after the pieces are downloaded ("[Merger] Merging formats into …").</summary>
     public static string? Step(string line)
     {
-        if (line.StartsWith("[Merger]")) return "Joining picture and sound…";
-        if (line.StartsWith("[ExtractAudio]")) return "Converting the sound…";
-        if (line.StartsWith("[Fixup") || line.StartsWith("[VideoConvertor]") || line.StartsWith("[VideoRemuxer]")) return "Finishing the file…";
-        if (line.StartsWith("[EmbedSubtitle]")) return "Adding subtitles…";
+        if (line.StartsWith("[Merger]", StringComparison.Ordinal)) return "Joining picture and sound…";
+        if (line.StartsWith("[ExtractAudio]", StringComparison.Ordinal)) return "Converting the sound…";
+        if (line.StartsWith("[Fixup", StringComparison.Ordinal) || line.StartsWith("[VideoConvertor]", StringComparison.Ordinal) || line.StartsWith("[VideoRemuxer]", StringComparison.Ordinal)) return "Finishing the file…";
+        if (line.StartsWith("[EmbedSubtitle]", StringComparison.Ordinal)) return "Adding subtitles…";
         return null;
     }
 
@@ -142,14 +142,14 @@ public static class SiteVideo
         return a;
     }
 
-    /// <summary>
-    /// Which picture and sound to fetch. Highest resolution and frame rate first (no higher than maxHeight when one was
-    /// chosen); at equal quality prefer formats every player opens.
-    /// </summary>
     /// <summary>MaxHeight value for "Original": the best picture and sound the site has, in their own formats (no preference
     /// for formats every player opens), kept in an MKV when they can't share an MP4.</summary>
     public const int OriginalQuality = -1;
 
+    /// <summary>
+    /// Which picture and sound to fetch. Highest resolution and frame rate first (no higher than maxHeight when one was
+    /// chosen); at equal quality prefer formats every player opens.
+    /// </summary>
     public static string[] Format(bool audioOnly, int? maxHeight)
     {
         if (audioOnly) return new[] { "-f", "ba[ext=m4a]/ba/b" };
@@ -167,7 +167,7 @@ public static class SiteVideo
     {
         var host = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "";
         string[] captioned = { "instagram.com", "facebook.com", "fb.watch", "x.com", "twitter.com", "snapchat.com", "threads.net", "threads.com" };
-        return captioned.Any(d => host == d || host.EndsWith("." + d))
+        return captioned.Any(d => host == d || host.EndsWith("." + d, StringComparison.Ordinal))
             ? new[] { "--parse-metadata", "%(description,title)s:(?s)(?P<title>.+)", "-o", "%(title).120B [%(id)s].%(ext)s" }
             : new[] { "-o", "%(title).150B.%(ext)s" };
     }
@@ -211,7 +211,7 @@ public static class SiteVideo
                 if (v == "none")  // sound only (storyboard pictures have neither and are skipped)
                 {
                     if (!hasSound) continue;
-                    var r = (a!.StartsWith("mp4a") ? 1e6 : 0) + (Num(f, "abr") ?? Num(f, "tbr") ?? 0);
+                    var r = (a!.StartsWith("mp4a", StringComparison.Ordinal) ? 1e6 : 0) + (Num(f, "abr") ?? Num(f, "tbr") ?? 0);
                     if (r > soundRank) { soundRank = r; soundSize = Size(f); }
                     continue;
                 }
@@ -221,7 +221,7 @@ public static class SiteVideo
                 // The format the download picks at this height, in the same order as Format: frame rate, HDR, widely
                 // playable (H.264), then the highest bitrate.
                 var hdr = (Str(f, "dynamic_range") ?? "SDR") != "SDR" ? 1.0 : 0;
-                var rank = Math.Round(Num(f, "fps") ?? 0) * 1e9 + hdr * 1e8 + ((v ?? "").StartsWith("avc") ? 1e7 : 0) + Math.Min(Num(f, "tbr") ?? 0, 9e6);
+                var rank = Math.Round(Num(f, "fps") ?? 0) * 1e9 + hdr * 1e8 + ((v ?? "").StartsWith("avc", StringComparison.Ordinal) ? 1e7 : 0) + Math.Min(Num(f, "tbr") ?? 0, 9e6);
                 if (best.TryGetValue(side, out var b) && b.Rank >= rank) continue;
                 best[side] = (rank, Size(f), hasSound);
             }
@@ -344,10 +344,10 @@ public static class SiteVideo
     /// <summary>Kept inside the saved file (needs ffmpeg): title, artist, date and description, and the video's chapters.</summary>
     public static readonly string[] MediaDetails = { "--embed-metadata", "--embed-chapters" };
 
-    /// <summary>The command for one video. folder gets the finished file, temp the partial one (so it can resume).</summary>
     /// <summary>Options → Extras: the video's picture beside it, sponsor segments cut (set by the app).</summary>
     public static List<string> ExtraArguments { get; set; } = new();
 
+    /// <summary>The command for one video. folder gets the finished file, temp the partial one (so it can resume).</summary>
     public static List<string> Arguments(string url, string folder, string temp, string? ffmpeg, string? quickJs, bool audioOnly,
         string? referrer, string? cookies, string? userAgent, string? username, string? password, int speedLimitKBps, string? infoJson = null,
         int? maxHeight = null)
@@ -723,6 +723,7 @@ public sealed class SiteVideoTransfer : IDownloader
 
     public void Pause()
     {
+        if (Record.Status == DownloadStatus.Finished) return;  // paused at the moment it finished: it stays finished
         stopping = true;
         Record.Status = DownloadStatus.Paused;
         try { process?.Kill(true); } catch { }
@@ -777,11 +778,11 @@ public sealed class SiteVideoTransfer : IDownloader
             return;
         }
         foreach (var arg in args) psi.ArgumentList.Add(arg);
-        try { RunProcess(psi, folder); }
+        try { RunProcess(psi); }
         finally { if (configFile != null) try { File.Delete(configFile); } catch { } }
     }
 
-    void RunProcess(ProcessStartInfo psi, string folder)
+    void RunProcess(ProcessStartInfo psi)
     {
         try
         {

@@ -48,10 +48,8 @@ public class FinishingTests
     }
 
     [Fact]
-    public void VideoTools()
+    public void SponsorSegments()
     {
-        Assert.Equal("m4a", MediaTools.AudioExtension("aac"));
-        Assert.Contains("copy", MediaTools.RemuxArguments("in.mkv", "out.mp4"));
         Assert.Equal(new[] { "--sponsorblock-remove", "sponsor" }, new FinishOptions { SkipSponsors = true }.VideoArguments());
     }
 }

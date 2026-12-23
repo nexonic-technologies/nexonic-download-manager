@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ສືບຕໍ່​ການ​ດາວໂຫລດ​ທີ່​ໄດ້​ເລືອກ";
 "Save" = "ບັນທຶກ";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ບັນທຶກ​ເປັນ";
 "Save to (empty = the usual folder)" = "ບັນທຶກ​ໄປ​ຍັງ (ວ່າງ = ថត​ປົກກະຕິ)";
 "Saved to" = "ບັນທຶກ​ໄວ້​ໃນ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ເມື່ອ​ທ່ານ​ຄັດ​ລອກ​ການ​ເຊື່ອມຕໍ່​ທີ່​ຈົບ​ດ້ວຍ​ປະເພດ​ດັ່ງ​ນີ້, បង្អួច ເພີ່ມ ຈະ​ຖືກ​ເປີດ​ດ້ວຍ​ມັນ.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "checksums ທີ່ຄາດຫວັງຈະຖືກກວດສອບໂດຍອັດຕະໂນມັດເມື່ອການດາວໂຫລດສໍາເລັດ. ຖັງສາມາດອອກຈາກ​ແອັບພລິເຄຊັນ, ນອນ ຫຼື ປິດ​ການໃຊ້ງານ Mac ເມື່ອ​ພວກມັນ​ໄດ້​ເຮັດ​ແລ້ວ (ຕົວກຳນົດເວລາ).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ບັນທຶກ​ໂຟນເດີ​ສ່ວນ​ເພີ່ມ, ເປີດ​ໜ້າ​ສ່ວນ​ເພີ່ມ​ຂອງ​ຕົວ​ທ່ອງ​ເວັບ, ປ່ຽນ​ເປັນ​ໂມດູນ​ຜູ້​ພັດທະນາ, ເລືອກ ផ្ទុກ​ແບບ​ບໍ່​ແຊກແຊງ ແລະ ເລືອກ​ໂຟນເດີ.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ບັນທຶກ​ໄຟລ໌​ທີ່​ເພີ່ມ​ເຂົ້າ​ແລ້ວ​ໂອນ​ມັນ​ໄປ​ສູ່​បង្អួច Firefox. Firefox ຈະ​ຕິດຕັ້ງ​ໄຟລ໌​ທີ່​ເພີ່ມ​ເຂົ້າ​ທີ່​ໄດ້​ລົງ​ນາມ​ແລ້ວ; ເບິ່ງ README ເພື່ອ​ລົງ​ນາມ​ສະ​ບັບ​ຂອງທ່ານ.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ຕິດຕັ້ງຄໍາສັ່ງ ndm, ຕົວຢ່າງ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ເວບໄຊທ໌ວີດີໂອແມ່ນຖືກບັນທຶກໄວ້ໃນຄຸນນະພາບທີ່ດີທີ່ສຸດທີ່ມີຢູ່, ດ້ວຍຮູບພາບແລະສຽງລວມເຂົ້າກັນ.";

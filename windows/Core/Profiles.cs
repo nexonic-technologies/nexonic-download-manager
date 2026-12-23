@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Collections.Concurrent;
@@ -107,7 +106,7 @@ public static class HostProfiles
         var h = (host ?? "").Trim().ToLowerInvariant();
         if (h.Contains("://") && Uri.TryCreate(h, UriKind.Absolute, out var u)) h = u.Host;
         h = h.Split('/')[0];
-        if (h.StartsWith("*.")) h = h[2..];
+        if (h.StartsWith("*.", StringComparison.Ordinal)) h = h[2..];
         var colon = h.LastIndexOf(':');
         if (colon > 0 && !h.Contains(']') && int.TryParse(h[(colon + 1)..], out _)) h = h[..colon];
         return h.Trim('.');

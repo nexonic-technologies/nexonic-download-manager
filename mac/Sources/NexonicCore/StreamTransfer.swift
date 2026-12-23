@@ -48,7 +48,10 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
     public func start() { task = Task { await run() } }
 
     public func pause() {
-        change { $0.status = .paused }
+        // Paused at the moment it finished: the file is already saved, so it stays finished.
+        var finished = false
+        change { if $0.status == .finished { finished = true } else { $0.status = .paused } }
+        if finished { return }
         task?.cancel()
         notify(force: true)
     }
@@ -91,19 +94,28 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
         return req
     }
 
-    private func fetch(_ url: URL) async throws -> Data {
+    private func fetch(_ piece: HLS.Piece) async throws -> Data {
+        var req = request(piece.url)
+        if let length = piece.length { req.setValue("bytes=\(piece.offset)-\(piece.offset + length - 1)", forHTTPHeaderField: "Range") }
         var attempt = 0
         while true {
             try Task.checkCancellation()
             if let down = Adapters.problem() { throw down }
             do {
-                let (data, response) = try await session.data(for: request(url))
+                let (received, response) = try await session.data(for: req)
+                var data = received
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if [401, 403, 404, 410].contains(code), attempt >= 1 {
                     throw HTTPError(code: code)
                 }
                 guard (200..<300).contains(code) else { throw HTTPError(code: code) }
                 guard !data.isEmpty else { throw URLError(.zeroByteResource) }  // retried like any other failure
+                if let length = piece.length {
+                    // A server that ignores ranges sends the whole file: only this piece's bytes are kept.
+                    if code == 200 { data = Data(data.dropFirst(Int(piece.offset))) }
+                    guard data.count >= length else { throw URLError(.networkConnectionLost) }  // it arrived only in part
+                    if data.count > length { data = Data(data.prefix(Int(length))) }
+                }
                 return data
             } catch is CancellationError {
                 throw CancellationError()
@@ -128,21 +140,24 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
         let media: HLS.Media
     }
 
+    private func playlist(_ url: URL) async throws -> HLS.Playlist {
+        let data = try await fetch(HLS.Piece(url: url))
+        guard data.count <= 32 << 20 else { throw HLS.Failure.notAPlaylist }
+        return try HLS.parse(String(decoding: data, as: UTF8.self), base: url)
+    }
+
     private func tracks() async throws -> [Track] {
-        let start = record.url
-        let text = String(decoding: try await fetch(start), as: UTF8.self)
-        switch try HLS.parse(text, base: start) {
+        switch try await playlist(record.url) {
         case .media(let m):
             return [Track(name: "video", media: m)]
         case .master(let variants, let audio):
             guard let best = HLS.best(variants) else { throw HLS.Failure.empty }
             var out: [Track] = []
-            guard case .media(let video) = try HLS.parse(String(decoding: try await fetch(best.url), as: UTF8.self), base: best.url) else {
+            guard case .media(let video) = try await playlist(best.url) else {
                 throw HLS.Failure.notAPlaylist
             }
             out.append(Track(name: "video", media: video))
-            if let g = best.audioGroup, let a = audio[g],
-               case .media(let sound) = try HLS.parse(String(decoding: try await fetch(a), as: UTF8.self), base: a) {
+            if let g = best.audioGroup, let a = audio[g], case .media(let sound) = try await playlist(a) {
                 out.append(Track(name: "audio", media: sound))
             }
             return out
@@ -176,7 +191,7 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
 
     private func piece(_ track: String, _ i: Int) -> URL { partsFolder.appendingPathComponent("\(track)-\(i).seg") }
 
-    private func download(_ pieces: [URL], track: String) async throws {
+    private func download(_ pieces: [HLS.Piece], track: String) async throws {
         let width = connections
         try await withThrowingTaskGroup(of: Void.self) { group in
             var next = 0
@@ -195,18 +210,17 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
         }
     }
 
-    private func get(_ url: URL, to file: URL) async throws {
+    private func get(_ piece: HLS.Piece, to file: URL) async throws {
         if let size = try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64 {
             count(size)  // already downloaded before a pause
             return
         }
-        let data = try await fetch(url)
+        let data = try await fetch(piece)
         let tmp = file.appendingPathExtension("tmp")
         try data.write(to: tmp)
         try FileManager.default.moveItem(at: tmp, to: file)
         count(Int64(data.count))
-        let wait = max(limiter.consume(data.count), ownLimiter.consume(data.count))
-        if wait > 0 { try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+        try await SpeedLimiter.pace(data.count, limiter, ownLimiter)
     }
 
     private func count(_ bytes: Int64) {
@@ -233,7 +247,7 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
         let base = (r.fileName as NSString).deletingPathExtension
         func ext(_ t: Track) -> String {
             if t.media.isFragmentedMP4 { return t.name == "audio" ? "m4a" : "mp4" }
-            let e = t.media.segments.first?.pathExtension.lowercased() ?? ""
+            let e = t.media.segments.first?.url.pathExtension.lowercased() ?? ""
             return t.name == "audio" && e == "aac" ? "aac" : "ts"
         }
         var saved: URL
@@ -263,7 +277,7 @@ public final class StreamTransfer: Downloader, @unchecked Sendable {
 }
 
 /// Removes cookies and the login from a redirect that leaves the original server (or steps down to plain http).
-final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     let origin: URL
     init(origin: URL) { self.origin = origin }
 
@@ -275,5 +289,19 @@ final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable
             next.setValue(nil, forHTTPHeaderField: "Authorization")
         }
         completionHandler(next)
+    }
+}
+
+/// The same, and it stops at a redirect to a site known to spread malware.
+final class SafeRedirects: RedirectGuard, @unchecked Sendable {
+    let dangerous = Flag()
+
+    override func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                             newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        if let url = request.url, DangerousSites.contains(url) {
+            dangerous.on = true
+            return completionHandler(nil)
+        }
+        super.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request, completionHandler: completionHandler)
     }
 }

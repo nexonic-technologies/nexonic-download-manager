@@ -36,7 +36,7 @@ public static class CommandLineTool
     {
         if (args.Length == 0) return false;
         var first = args[0].ToLowerInvariant();
-        return first.StartsWith("http://") || first.StartsWith("https://") || first is "batch" or "help" or "add" or "list" or "--help" or "-h" or "/?"
+        return first.StartsWith("http://", StringComparison.Ordinal) || first.StartsWith("https://", StringComparison.Ordinal) || first is "batch" or "help" or "add" or "list" or "--help" or "-h" or "/?"
             or "/d" or "/p" or "/f" or "/a" or "/n" or "/q" or "/h" or "/s";
     }
 
@@ -77,7 +77,7 @@ public static class CommandLineTool
                 i += 2;
                 continue;
             }
-            if (a.StartsWith("--"))
+            if (a.StartsWith("--", StringComparison.Ordinal))
             {
                 if (a == "--later") { t = t with { Start = false }; i++; continue; }
                 if (a == "--audio") { t = t with { AudioOnly = true }; i++; continue; }

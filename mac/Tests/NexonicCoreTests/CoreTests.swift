@@ -75,6 +75,19 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(SpeedLimiter().consume(1 << 30), 0)
     }
 
+    func testAChangedLimitEndsTheWait() async throws {
+        let shared = SpeedLimiter(bytesPerSecond: 1000), own = SpeedLimiter()
+        XCTAssertEqual(SpeedLimiter(bytesPerSecond: 1000).consume(100_000), 99, accuracy: 0.5)
+        let start = Date()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { shared.setLimit(bytesPerSecond: 0) }
+        try await SpeedLimiter.pace(100_000, shared, own)  // 99 seconds at this limit
+        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        shared.setLimit(bytesPerSecond: 1000)
+        SpeedLimiter.hold(100_000, shared, own, longest: 0.5) { true }
+        SpeedLimiter.hold(100_000, shared, own, longest: 60) { false }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 10)
+    }
+
     func testNativeMessageRoundTrip() throws {
         let data = try NativeMessaging.encode(["type": "ping"])
         XCTAssertEqual(data.prefix(4), Data([15, 0, 0, 0]))

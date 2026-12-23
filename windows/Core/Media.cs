@@ -21,17 +21,17 @@ public static class Playlists
         var host = u.Host.ToLowerInvariant();
         var path = u.AbsolutePath.TrimEnd('/');
         var query = u.Query;
-        bool On(string h) => host == h || host.EndsWith("." + h);
+        bool On(string h) => host == h || host.EndsWith("." + h, StringComparison.Ordinal);
         if (On("youtube.com"))
         {
             if (path == "/playlist" && query.Contains("list=")) return true;
             if (path == "/watch") return false;  // one video, even when it is part of a list
-            return path.StartsWith("/@") || path.StartsWith("/channel/") || path.StartsWith("/c/") || path.StartsWith("/user/");
+            return path.StartsWith("/@", StringComparison.Ordinal) || path.StartsWith("/channel/", StringComparison.Ordinal) || path.StartsWith("/c/", StringComparison.Ordinal) || path.StartsWith("/user/", StringComparison.Ordinal);
         }
-        if (On("vimeo.com")) return path.StartsWith("/showcase/") || path.StartsWith("/channels/") || path.Contains("/albums/");
+        if (On("vimeo.com")) return path.StartsWith("/showcase/", StringComparison.Ordinal) || path.StartsWith("/channels/", StringComparison.Ordinal) || path.Contains("/albums/");
         if (On("soundcloud.com")) return path.Contains("/sets/");
-        if (On("bandcamp.com")) return path.StartsWith("/album/");
-        if (On("dailymotion.com")) return path.StartsWith("/playlist/");
+        if (On("bandcamp.com")) return path.StartsWith("/album/", StringComparison.Ordinal);
+        if (On("dailymotion.com")) return path.StartsWith("/playlist/", StringComparison.Ordinal);
         return false;
     }
 
@@ -42,9 +42,9 @@ public static class Playlists
         if (!Uri.TryCreate(t, UriKind.Absolute, out var u)) return t;
         var host = u.Host.ToLowerInvariant();
         var path = u.AbsolutePath.TrimEnd('/');
-        var isYouTube = host == "youtube.com" || host.EndsWith(".youtube.com");
+        var isYouTube = host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.Ordinal);
         var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        var channelHome = parts.Length == 1 && parts[0].StartsWith("@") || parts.Length == 2 && parts[0] is "channel" or "c" or "user";
+        var channelHome = parts.Length == 1 && parts[0].StartsWith("@", StringComparison.Ordinal) || parts.Length == 2 && parts[0] is "channel" or "c" or "user";
         return isYouTube && channelHome ? $"{u.Scheme}://{u.Host}{path}/videos" : t;
     }
 
@@ -76,9 +76,9 @@ public static class Playlists
                     if (e.ValueKind != JsonValueKind.Object) continue;
                     var url = Str(e, "url") ?? Str(e, "webpage_url");
                     var id = Str(e, "id");
-                    if ((url == null || !url.StartsWith("http")) && id != null && (Str(e, "ie_key") ?? "").StartsWith("Youtube"))
+                    if ((url == null || !url.StartsWith("http", StringComparison.Ordinal)) && id != null && (Str(e, "ie_key") ?? "").StartsWith("Youtube", StringComparison.Ordinal))
                         url = "https://www.youtube.com/watch?v=" + id;
-                    if (url == null || !url.StartsWith("http") || !seen.Add(url)) continue;
+                    if (url == null || !url.StartsWith("http", StringComparison.Ordinal) || !seen.Add(url)) continue;
                     double? duration = e.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetDouble() : null;
                     list.Add(new Entry(url, Str(e, "title") ?? url, duration));
                 }

@@ -10,7 +10,7 @@ APP="$OUT/app"
 V="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 fail() { echo "FAILED: $*" >&2; exit 1; }
 
-for f in NexonicDownloadManager nexonic-host ffmpeg ffprobe qjs Extension/manifest.json "Firefox Add-on.xpi" \
+for f in NexonicDownloadManager nexonic-host ffmpeg ffprobe qjs Extension/manifest.json \
          nexonic-download-manager.png THIRD-PARTY-NOTICES.txt LICENSE.txt; do
   [ -e "$APP/$f" ] || fail "missing from the app folder: $f"
 done
@@ -18,6 +18,7 @@ done
 "$APP/nexonic-host" help | grep -q "ndm batch" || fail "ndm help"
 python3 "$ROOT/scripts/host-ping.py" "$APP/nexonic-host"
 "$APP/ffmpeg" -hide_banner -muxers 2>&1 | grep -q " mp4 " || fail "ffmpeg has no mp4 muxer"
+python3 "$ROOT/scripts/check-ffmpeg-picture.py" "$APP/ffmpeg"
 ENGINE="$ROOT/.tools-cache/linux-$ARCH/yt-dlp"  # the official engine the app downloads on first use
 [ ! -e "$APP/nexonic-video-engine" ] || fail "the video engine is shipped again (the app downloads it on first use)"
 "$ENGINE" --version

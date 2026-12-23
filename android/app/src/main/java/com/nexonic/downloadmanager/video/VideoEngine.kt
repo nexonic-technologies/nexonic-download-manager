@@ -15,7 +15,7 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the video engine found on a page. */
-data class VideoPage(val title: String?, val choices: List<VideoChoice>, val durationSeconds: Int)
+data class VideoPage(val title: String?, val choices: List<VideoChoice>)
 
 class VideoException(message: String) : Exception(message)
 
@@ -139,7 +139,7 @@ object VideoEngine {
                 size = f.fileSize.takeIf { it > 0 } ?: f.fileSizeApproximate.takeIf { it > 0 },
             )
         }
-        return VideoPage(info.title, VideoPages.choices(formats), info.duration)
+        return VideoPage(info.title, VideoPages.choices(formats))
     }
 
     /**
@@ -197,43 +197,6 @@ object VideoEngine {
         return dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") && it.length() > 0 }
             ?.maxByOrNull { it.length() }
             ?: throw VideoException("The video could not be saved.")
-    }
-
-    /**
-     * Lists the videos of a playlist or channel without downloading them (up to [Playlists.MAX_ENTRIES], two minutes at
-     * most). Throws [VideoException] with a readable message.
-     */
-    fun readPlaylist(url: String): Playlists.Result {
-        ensure()
-        val target = Playlists.normalize(url)
-        val req = YoutubeDLRequest(target).apply {
-            com.nexonic.downloadmanager.data.Vpn.sourceAddress()?.let { addOption("--source-address", it) }
-            addOption("--flat-playlist")
-            addOption("-J")
-            addOption("--playlist-end", Playlists.MAX_ENTRIES.toString())
-            addOption("--socket-timeout", "30")
-        }
-        val cookies = cookiesFile(target)
-        cookies?.let { req.addOption("--cookies", it.absolutePath) }
-        val pid = "playlist-" + System.nanoTime()
-        val timer = Thread({
-            try { Thread.sleep(120_000); cancel(pid) } catch (e: InterruptedException) { }
-        }, "nexonic-playlist-timer").apply { isDaemon = true; start() }
-        val out = try {
-            YoutubeDL.getInstance().execute(req, pid).out
-        } catch (e: Exception) {
-            Log.w(TAG, "playlist read failed", e)
-            throw VideoException(VideoPages.friendlyError(e.message))
-        } catch (e: Throwable) {
-            Log.e(TAG, "playlist read failed", e)
-            throw VideoException(VideoPages.engineError(e.javaClass.simpleName, e.message))
-        } finally {
-            timer.interrupt()
-            cookies?.delete()
-        }
-        val r = Playlists.parse(out) ?: throw VideoException("The list of videos could not be read.")
-        if (r.entries.isEmpty()) throw VideoException("No videos were found at this link.")
-        return r
     }
 
     /**

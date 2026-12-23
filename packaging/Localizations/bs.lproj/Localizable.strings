@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Nastavi s odabranim preuzimanjima";
 "Save" = "Snimi";
 "Save Extension Folder…" = "Snimi direktorij ekstenzija…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Snimi u";
 "Save to (empty = the usual folder)" = "Snimi u (prazno = uobičajeni direktorij)";
 "Saved to" = "Spremljeno u";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kada kopirate link koji završava u jednom od ovih tipova, prozor Dodaj se otvara s njim.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Očekivani kontrolni zbrojevi se automatski provjeravaju kada se preuzimanje završi. Redovi također mogu izaći iz aplikacije, spavati ili isključiti Mac kad su gotovi (Rasplitanje).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Spremite direktorij ekstenzija, otvorite stranicu ekstenzija preglednika, prebacite se na razvojni način, odaberite Učitaj raspakirano i odaberite direktorij.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Spremite datoteku dodatka i povucite je na Firefox prozor. Firefox instalira dodatke koji su potpisani; pogledajte README za potpisivanje vaše kopije.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instalirajte ndm naredbu, zatim naprimjer: ndm https://example.com/file.zip --queue Noć";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video stranice su spremljene u najboljem dostupnom kvalitetu, sa slikom i zvukom spojenim.";

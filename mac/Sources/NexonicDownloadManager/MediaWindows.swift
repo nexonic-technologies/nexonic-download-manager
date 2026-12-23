@@ -22,7 +22,6 @@ enum MediaWindows {
     }
 
     /// Profile Batch is open with this link.
-    @MainActor static func isShowing(_ link: String) -> Bool { playlists[ProfileBatch.key(link)] != nil }
 
     /// Lists a profile's, playlist's or channel's videos (and photos); the chosen ones go into a queue of their own. One
     /// window per profile: opening one that is open brings it to the front.

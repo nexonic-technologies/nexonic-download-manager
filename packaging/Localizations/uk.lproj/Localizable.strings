@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Продовжити вибрані звантаження";
 "Save" = "Зберегти";
 "Save Extension Folder…" = "Зберегти теку додатків…";
-"Save Firefox Add-on…" = "Зберегти додаток Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Зберегти як";
 "Save to (empty = the usual folder)" = "Зберегти у (порожня = звичайна тека)";
 "Saved to" = "Зберегти у";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Якщо ви скопіюєте посилання, яке закінчується на одному з цих типів, вікно Додати буде відкрито з цим типом.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Очікувані контрольні суми перевіряються автоматично після завершення звантаження. Черги також можуть завершувати роботу програми, переходити у режим сну або виключати Mac після завершення роботи (планувальник).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Збережіть теку додатків, відкрийте сторінку додатків переглядача, перемкніться у режим розробника, оберіть пункт Завантажити розпаковані і оберіть теку.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Збережіть файл додатка і перетягніть його у вікно Firefox. Firefox встановлює додатки, які підписано; дивіться README щодо підписання вашої копії.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Встановіть команду ndm, а потім, наприклад: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Сайти з відеофайлами зберігаються у найкращій доступній якості, з об’ єднаним зображенням і звуком.";

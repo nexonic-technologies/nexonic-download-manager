@@ -80,12 +80,9 @@ class DownloadService : Service() {
     companion object {
         const val ACTION_PAUSE_ALL = "com.nexonic.downloadmanager.PAUSE_ALL"
 
+        /** The service stops itself on its next tick when nothing is running. */
         fun start(context: Context) {
             runCatching { ContextCompat.startForegroundService(context, Intent(context, DownloadService::class.java)) }
-        }
-
-        fun stop(context: Context) {
-            // The service stops itself on its next tick when nothing is running.
         }
     }
 }

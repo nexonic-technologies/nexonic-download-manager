@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Пурборкунии файлҳои интихобшуда";
 "Save" = "& Нигоҳ доштан";
 "Save Extension Folder…" = "Нигоҳ доштани ҷузвдони паҳншавӣ…";
-"Save Firefox Add-on…" = "Захиракунии иловаи Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Нигоҳ доштан дар";
 "Save to (empty = the usual folder)" = "Нигоҳ доштан дар (холис = феҳристи муқаррарӣ)";
 "Saved to" = "Нигоҳ доштан дар";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Вақте, ки шумо пайвандеро, ки бо яке аз ин намудҳо анҷом меёбад, нусхабардорӣ мекунед, тирезаи Иловакунӣ бо он кушода мешавад.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ҳангоми ба итмом расидани боркунӣ, натиҷаҳои санҷиши интизоршуда ба таври худкор санҷида мешаванд. Дар навбатҳо инчунин метавонанд аз барнома баромада, ба хоб раванд ё Mac- ро хомӯш кунанд, вақте ки онҳо ба итмом расиданд (Таркибгар).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Захиракунии феҳристи васеъкунӣ, кушодани саҳифаи васеъкуниҳои баррас, ба ҳолати таҳиягар гузаштан, интихоби Боркунии ҷудошуда ва интихоби феҳрист.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Файли иловагиро захира кунед ва онро ба тирезаи Firefox кашола кунед. Firefox иловагиҳои имзошударо насб мекунад; барои имзо кардани нусхаи худ ба README нигаред.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Насбкунии фармони ndm, пас ба мисол: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Сайтҳои видеоӣ дар сифати беҳтарини дастрас, бо тасвир ва садои якҷоя нигоҳ дошта мешаванд.";

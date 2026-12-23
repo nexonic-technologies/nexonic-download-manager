@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "De geselecteerde downloads hervatten";
 "Save" = "Opslaan";
 "Save Extension Folder…" = "Extensiemap opslaan…";
-"Save Firefox Add-on…" = "Opslaan Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Opslaan naar";
 "Save to (empty = the usual folder)" = "Opslaan naar (leeg = de gebruikelijke map)";
 "Saved to" = "Opgeslagen naar";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Wanneer u een koppeling kopieert die eindigt in een van deze typen, wordt het venster Toevoegen geopend.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Verwachte checksums worden automatisch gecontroleerd wanneer een download is voltooid.Wachten kunnen ook de app afsluiten, slapen of de Mac afsluiten wanneer ze klaar zijn (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Sla de extensiemap op, open de extensiepagina van de browser, schakel de ontwikkelaarsmodus in, kies Uitgepakt laden en kies de map.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Sla het add-on bestand op en sleep het naar een Firefox venster.Firefox installeert add-ons die ondertekend zijn; zie de README voor het ondertekenen van uw kopie.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installeer het ndm commando, dan bijvoorbeeld: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Het vinden van de kwaliteiten die worden aangeboden…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video sites worden opgeslagen in de beste kwaliteit beschikbaar, met beeld en geluid samengevoegd.";

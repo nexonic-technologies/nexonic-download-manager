@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Obnovení vybraných stahování";
 "Save" = "Uložit";
 "Save Extension Folder…" = "Uložit složku rozšíření…";
-"Save Firefox Add-on…" = "Uložit Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Uložit do košíku";
 "Save to (empty = the usual folder)" = "Uložit do (prázdné = obvyklá složka)";
 "Saved to" = "Uloženo do";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Když zkopírujete odkaz, který končí jedním z těchto typů, otevře se s ním okno Přidat.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Očekávané kontrolní součty jsou kontrolovány automaticky po dokončení stahování.Fronty mohou také ukončit aplikaci, spát nebo vypnout Mac, když jsou hotové (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Uložte složku rozšíření, otevřete stránku rozšíření prohlížeče, přepněte do režimu Vývojář, zvolte Načíst rozbalené a vyberte složku.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Uložte soubor s doplňkem a přetáhněte jej do okna Firefox. Firefox instaluje doplňky, které jsou podepsané. Pro podepsání vaší kopie si přečtěte README.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Nainstalujte příkaz ndm, pak například: ndm https://example.com/file.zip --queue Noc";
 "Finding the qualities on offer…" = "Hledání kvalit v nabídce…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video stránky jsou uloženy v nejlepší dostupné kvalitě, s obrazem a zvukem spojené.";

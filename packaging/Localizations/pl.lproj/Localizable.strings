@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Wznowienie wybranych pobrań";
 "Save" = "Save";
 "Save Extension Folder…" = "Zapisz folder rozszerzeń…";
-"Save Firefox Add-on…" = "Zapisz Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Zapisz do";
 "Save to (empty = the usual folder)" = "Zapisz do (pusty = zwykły folder)";
 "Saved to" = "Zapisane do";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Po skopiowaniu łącza, które kończy się jednym z tych typów, otwiera się okno Dodaj z nim.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Oczekiwane sumy kontrolne są sprawdzane automatycznie po zakończeniu pobierania.Kolejki mogą również zamknąć aplikację, uśpić lub wyłączyć komputer Mac po ich zakończeniu (Harmonogram).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Zapisz folder rozszerzenia, otwórz stronę rozszerzeń przeglądarki, włącz tryb programisty, wybierz Załaduj rozpakowane i wybierz folder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Zapisz plik dodatku i przeciągnij go do okna Firefox. Firefox instaluje dodatki, które są podpisane. Zobacz README, aby podpisać swoją kopię.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Zainstaluj polecenie ndm, a następnie na przykład: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Znalezienie jakości w ofercie…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Strony wideo są zapisywane w najlepszej dostępnej jakości, z obrazem i dźwiękiem połączonymi.";

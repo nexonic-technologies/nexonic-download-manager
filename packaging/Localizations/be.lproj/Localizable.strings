@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Сцягнуць";
 "Save" = "Захаваць";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Запісаць у";
 "Save to (empty = the usual folder)" = "Запісаць у (пустая = звычайная тэчка)";
 "Saved to" = "Запісана ў";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Калі вы скапіруеце спасылку, якая заканчваецца адным з гэтых тыпаў, адкрываецца акно Дадаць.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Чаканыя кантрольныя сумы правяраюцца аўтаматычна пры заканчэнні сцягвання. Чаргі могуць таксама выходзіць з праграмы, пераходзіць у спячку або выключаць Mac, калі яны скончаныя (планіроўка).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Захаваць тэчку пашырэння, адкрыць старонку пашырэння вандроўніка, пераключыцца ў рэжым распрацоўшчыка, выбраць Загрузіць распакаванае і выбраць тэчку.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Захаваць файл дапаўнення і перацягнуць яго ў акно Firefox. Firefox усталёўвае дапаўненні, якія падпісаныя; прачытайце README для падпісання вашай копіі.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Усталюйце каманду ndm, затым, напрыклад: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Відэа-сайты захоўваюцца ў найлепшай якасці, з выявай і гукам.";

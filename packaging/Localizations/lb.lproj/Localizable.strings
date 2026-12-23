@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "D'ausgewielte Downloads weiderféieren";
 "Save" = "Späicheren";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Firefox-Add-On speichern…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Speicheren ënner";
 "Save to (empty = the usual folder)" = "Speicheren an (lees = de gewöhnlechen Ordner)";
 "Saved to" = "Gespeichert an";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Wann Dir eng Verbindung kopéiert, déi an engem vun dësen Typen endt, da gëtt de Fenster \"Hëllef\" mat där Verbindung opgemaach.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Erwaart Kontrollsummen ginn automatesch iwwerpréift wann en Erofluede fäerdeg ass. Warteschlangen kënnen och d'Applikatioun beenden, an den Hibernatiounsmodus goen oder de Mac ausschalten wann se fäerdeg sinn (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Speichert den Erweiterungs-Ordner, öffnet d'Erweiterungssäit vum Browser, wielt den Entwécklermodus, wielt Entpackt laden a wielt den Ordner.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "D'Add-on-Datei speichern an op en Firefox-Fenster zéien. Firefox installéiert signéiert Add-ons; kuckt d'Readme fir Är Kopie ze signéieren.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installéiert den ndm-Befehl, da beispillsweis: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "D'Videoe sinn an der beschtméiglecher Qualitéit gespäichert, mat Bild an Ton.";

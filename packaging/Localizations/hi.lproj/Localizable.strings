@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "चुने गए डाउनलोड फिर शुरू करें";
 "Save" = "सहेजें";
 "Save Extension Folder…" = "एक्सटेंशन फ़ोल्डर सहेजें…";
-"Save Firefox Add-on…" = "Firefox ऐड-ऑन सहेजें…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "यहाँ सहेजें";
 "Save to (empty = the usual folder)" = "यहाँ सहेजें (खाली = सामान्य फ़ोल्डर)";
 "Saved to" = "यहाँ सहेजा गया";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "जब आप इनमें से किसी प्रकार पर खत्म होने वाला लिंक कॉपी करते हैं, तो जोड़ें विंडो उसके साथ खुलती है।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "डाउनलोड पूरा होने पर अपेक्षित चेकसम अपने आप जाँचे जाते हैं। कतारें पूरी होने पर ऐप बंद, Mac को स्लीप या बंद भी कर सकती हैं (शेड्यूलर)।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "एक्सटेंशन फ़ोल्डर सहेजें, ब्राउज़र का एक्सटेंशन पेज खोलें, डेवलपर मोड चालू करें, Load unpacked चुनें और फ़ोल्डर चुनें।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ऐड-ऑन फ़ाइल सहेजें और उसे Firefox विंडो पर खींचें। Firefox हस्ताक्षरित ऐड-ऑन इंस्टॉल करता है; अपनी कॉपी पर हस्ताक्षर के लिए README देखें।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "ऐड-ऑन का पेज खोलें और Add to Firefox पर क्लिक करें। Firefox इसे अपने आप अपडेट रखता है।";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm कमांड इंस्टॉल करें, फिर उदाहरण के लिए: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "उपलब्ध गुणवत्ताएँ खोजी जा रही हैं…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "वीडियो साइटें उपलब्ध सर्वश्रेष्ठ गुणवत्ता में, चित्र और ध्वनि साथ में, सहेजी जाती हैं।";

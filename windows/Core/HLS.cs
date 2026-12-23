@@ -17,10 +17,13 @@ public static class HLS
         }
     }
 
+    /// <summary>One piece: a file of its own, or (with Length) a part of a file that holds many pieces.</summary>
+    public sealed record Piece(Uri Url, long Offset = 0, long? Length = null);
+
     public sealed class Media
     {
-        public List<Uri> Segments { get; } = new();
-        public Uri? InitSegment { get; set; }
+        public List<Piece> Segments { get; } = new();
+        public Piece? InitSegment { get; set; }
         /// <summary>"NONE" or the encryption method the stream uses (protected streams are not saved).</summary>
         public string Encryption { get; set; } = "NONE";
         public bool IsFragmentedMp4 => InitSegment != null;
@@ -62,16 +65,16 @@ public static class HLS
     public static Playlist Parse(string text, Uri baseUri)
     {
         var lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
-        if (lines.Count == 0 || !lines[0].StartsWith("#EXTM3U")) throw new Failure("This link is not a video playlist");
+        if (lines.Count == 0 || !lines[0].StartsWith("#EXTM3U", StringComparison.Ordinal)) throw new Failure("This link is not a video playlist");
         Uri? Resolve(string s) => Uri.TryCreate(baseUri, s, out var u) ? u : null;
         var p = new Playlist();
-        if (lines.Any(l => l.StartsWith("#EXT-X-STREAM-INF")))
+        if (lines.Any(l => l.StartsWith("#EXT-X-STREAM-INF", StringComparison.Ordinal)))
         {
             Dictionary<string, string>? pending = null;
             foreach (var line in lines)
             {
-                if (line.StartsWith("#EXT-X-STREAM-INF")) pending = Attributes(line);
-                else if (line.StartsWith("#EXT-X-MEDIA"))
+                if (line.StartsWith("#EXT-X-STREAM-INF", StringComparison.Ordinal)) pending = Attributes(line);
+                else if (line.StartsWith("#EXT-X-MEDIA", StringComparison.Ordinal))
                 {
                     var a = Attributes(line);
                     if (a.GetValueOrDefault("TYPE") == "AUDIO" && a.TryGetValue("GROUP-ID", out var g) && a.TryGetValue("URI", out var uri)
@@ -89,19 +92,45 @@ public static class HLS
             return p;
         }
         var m = new Media();
+        (long Length, long? Offset)? range = null;  // the next piece's #EXT-X-BYTERANGE
+        Piece? before = null;
         foreach (var line in lines)
         {
-            if (line.StartsWith("#EXT-X-KEY") || line.StartsWith("#EXT-X-SESSION-KEY"))
+            if (line.StartsWith("#EXT-X-KEY", StringComparison.Ordinal) || line.StartsWith("#EXT-X-SESSION-KEY", StringComparison.Ordinal))
             {
                 var method = Attributes(line).GetValueOrDefault("METHOD") ?? "NONE";
                 if (method != "NONE") m.Encryption = method;
             }
-            else if (line.StartsWith("#EXT-X-MAP")) m.InitSegment = Attributes(line).TryGetValue("URI", out var i) ? Resolve(i) : null;
-            else if (!line.StartsWith('#') && Resolve(line) is { } u) m.Segments.Add(u);
+            else if (line.StartsWith("#EXT-X-MAP", StringComparison.Ordinal))
+            {
+                var a = Attributes(line);
+                var part = Range(a.GetValueOrDefault("BYTERANGE"));
+                m.InitSegment = a.TryGetValue("URI", out var i) && Resolve(i) is { } init ? new Piece(init, part?.Offset ?? 0, part?.Length) : null;
+            }
+            else if (line.StartsWith("#EXT-X-BYTERANGE:", StringComparison.Ordinal)) range = Range(line["#EXT-X-BYTERANGE:".Length..]);
+            else if (!line.StartsWith('#') && Resolve(line) is { } u)
+            {
+                // Without its own start, a part begins where the piece before it (in the same file) ended.
+                var piece = range is { } r
+                    ? new Piece(u, r.Offset ?? (before != null && before.Url == u && before.Length is long l ? before.Offset + l : 0), r.Length)
+                    : new Piece(u);
+                m.Segments.Add(piece);
+                before = piece;
+                range = null;
+            }
         }
         if (m.Segments.Count == 0) throw new Failure("The video playlist is empty");
         p.Media = m;
         return p;
+    }
+
+    /// <summary>"1000@200" (1,000 bytes from byte 200) or "1000" (the next 1,000 bytes).</summary>
+    static (long Length, long? Offset)? Range(string? text)
+    {
+        var p = (text ?? "").Trim().Split('@');
+        if (p.Length > 2 || !long.TryParse(p[0], out var length) || length <= 0 || length > 1L << 40) return null;
+        if (p.Length == 1) return (length, null);
+        return long.TryParse(p[1], out var offset) && offset is >= 0 and < 1L << 50 ? (length, offset) : null;
     }
 
     /// <summary>The best picture: most pixels, then the highest bit rate.</summary>
@@ -138,11 +167,15 @@ public static class FFmpeg
             for (var n = 0; n < inputs.Count; n++) { psi.ArgumentList.Add("-map"); psi.ArgumentList.Add(n.ToString()); }
             foreach (var a in new[] { "-c", "copy", "-movflags", "+faststart", output }) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
+            var output1 = p.StandardOutput.ReadToEndAsync();
             p.StandardError.ReadToEnd();
             p.WaitForExit();
-            return p.ExitCode == 0;
+            output1.Wait(1000);
+            if (p.ExitCode == 0) return true;
         }
-        catch { return false; }
+        catch { }
+        try { File.Delete(output); } catch { }  // no half-made file stays behind
+        return false;
     }
 }
 

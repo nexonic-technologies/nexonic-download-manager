@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Saýlanan faýllary ýükle";
 "Save" = "Gaýd Et";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Gaýd Et";
 "Save to (empty = the usual folder)" = "Gaýd Et (boş = kadaly halta)";
 "Saved to" = "Gaýd Et";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Bir baglanyşygy nusgalanyňda ol şu tiplerden birinde gutarýan bolsa, Ekle äpişgesi onuň bilen açylýar.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Bir ýüklemek tamamlananda garaşylan barlag toplamlary otomatiklikle barlanylýar. Ýüklemek tamamlananda nobatlar programmadan çykyp, ýatmak ýa-da Mac'i ýapmak mümkindir (Taýýarlaýjy).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Eklenti haltany gaýd et, görnüşçiň eklentiler sahypasyny aç, depäpçi moduny çalşyr, Sykmasyz ýükle we haltany saýla.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Eklenç faýly gaýd et we ony Firefox äpişgä süýşür. Firefox imzalanan eklençleri ornaşdyrýar; nusgaňyzy imzalamak üçin README-ni gör.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm buýrugyny ornaşdyr, soňra mysal üçin: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video saýtlary elýeterli iň gowy hilli gaýd edilýär, surat we ses birikdirilip.";

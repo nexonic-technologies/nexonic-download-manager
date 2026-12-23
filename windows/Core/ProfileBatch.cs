@@ -96,7 +96,7 @@ public static class ProfileBatch
     /// <summary>What a site's lister said about the list itself (for example that visitors see only the latest posts).</summary>
     public static string Note(string errors)
     {
-        var notes = errors.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("WARNING:") && l.Contains(EnginePlugins.Marker))
+        var notes = errors.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("WARNING:", StringComparison.Ordinal) && l.Contains(EnginePlugins.Marker))
             .Select(l => l[(l.IndexOf(EnginePlugins.Marker, StringComparison.Ordinal) + EnginePlugins.Marker.Length)..].Trim()).Distinct();
         return string.Join(" ", notes);
     }
@@ -114,7 +114,7 @@ public static class ProfileBatch
             double? N(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
             var id = S("id") ?? "";
             var url = S("webpage_url") ?? S("url") ?? S("original_url");
-            if ((url == null || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) && id.Length > 0 && (S("ie_key") ?? "").StartsWith("Youtube"))
+            if ((url == null || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) && id.Length > 0 && (S("ie_key") ?? "").StartsWith("Youtube", StringComparison.Ordinal))
                 url = "https://www.youtube.com/watch?v=" + id;
             if (url == null || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
             DateTime? date = (N("timestamp") ?? N("release_timestamp")) is double ts && ts is >= 0 and < 253402214400 ? DateTimeOffset.FromUnixTimeSeconds((long)ts).LocalDateTime
@@ -126,7 +126,7 @@ public static class ProfileBatch
             var title = S("title") ?? S("fulltitle") ?? url;
             // Lists show removed and private videos as placeholders; they are counted, never downloaded.
             var available = availability is not ("private" or "premium_only" or "subscriber_only" or "needs_auth")
-                && !title.StartsWith("[Private video]") && !title.StartsWith("[Deleted video]");
+                && !title.StartsWith("[Private video]", StringComparison.Ordinal) && !title.StartsWith("[Deleted video]", StringComparison.Ordinal);
             return (new BatchEntry(url, title, N("duration"), date, kind, available, id),
                 S("playlist_title") ?? S("playlist_uploader") ?? S("channel") ?? S("uploader"));
         }
@@ -155,7 +155,7 @@ public static class ProfileBatch
         var list = new List<BatchEntry>();
         foreach (var l in links ?? [])
         {
-            if (!Uri.TryCreate(l, UriKind.Absolute, out var u) || !u.Scheme.StartsWith("http") || !keys.Add(Key(l))) continue;
+            if (!Uri.TryCreate(l, UriKind.Absolute, out var u) || !u.Scheme.StartsWith("http", StringComparison.Ordinal) || !keys.Add(Key(l))) continue;
             var instagram = GalleryList.IsInstagramHost(u.Host);
             list.Add(new BatchEntry(l, l, Kind: instagram ? "post" : l.Contains("/reel") ? "shorts" : "video", Id: instagram ? PostCode(l) ?? "" : ""));
         }

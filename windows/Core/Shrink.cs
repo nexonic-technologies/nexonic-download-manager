@@ -36,8 +36,6 @@ public static class Shrink
     /// <summary>Longest side of a picture inside a document, in pixels.</summary>
     public static int MaxSide(ShrinkLevel l) => l switch { ShrinkLevel.Light => 2400, ShrinkLevel.Strong => 1200, _ => 1700 };
 
-    /// <summary>JPEG quality, 0-100.</summary>
-    public static int JpegQuality(ShrinkLevel l) => l switch { ShrinkLevel.Light => 80, ShrinkLevel.Strong => 45, _ => 65 };
 
     /// <summary>The same quality on ffmpeg's JPEG scale (2 best … 31 worst).</summary>
     public static int FfmpegQ(ShrinkLevel l) => l switch { ShrinkLevel.Light => 4, ShrinkLevel.Strong => 12, _ => 7 };

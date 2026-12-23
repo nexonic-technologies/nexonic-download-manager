@@ -25,6 +25,9 @@ async function prefs() {
   return p;
 }
 
+/** Whether ads are allowed on a page: on the site itself or a site it belongs to ("example.com" covers "news.example.com"). */
+export const adsAllowed = (allowed, host) => !!host && (allowed || []).some((site) => host === site || host.endsWith(`.${site}`));
+
 /** Applies the switches: which rule sets run, and one "allow everything" rule per allowed site. */
 // Changes run one after another, so two quick switch changes can't interleave their rule updates.
 let applying = Promise.resolve();
@@ -34,6 +37,11 @@ export function applyAdblock() {
 }
 async function applyNow() {
   const p = await prefs();
+  // The browser starts this script again and again; the rules it already has are left alone until something changes.
+  const now = JSON.stringify([chrome.runtime.getManifest().version, regionLists(), p]);
+  const { adblockApplied } = await chrome.storage.session.get("adblockApplied").catch(() => ({}));
+  if (p.adblockMalware) updateDangerous().catch(() => {});
+  if (adblockApplied === now) return;
   const on = [
     ...(p.adblock ? [...LISTS.filter((id) => p.adblockLists[id]), ...regionLists(), ...(p.adblockTracking ? ["tracking"] : [])] : []),
     ...(p.adblockMalware ? ["malware"] : []), // dangerous sites: protection of its own, on even with ads allowed
@@ -42,16 +50,13 @@ async function applyNow() {
   await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: on, disableRulesetIds: all.filter((id) => !on.includes(id)) });
   await applyYouTube(p.adblock && p.adblockYouTube);
   if (!p.adblockMalware) await clearDangerRules();
-  else {
-    const has = (await chrome.declarativeNetRequest.getDynamicRules()).some((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE);
-    updateDangerous({ force: !has }).catch(() => {});
-  }
   const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= ALLOW_BASE).map((r) => r.id);
   const sites = p.adblockAllowed.filter(hostOk).slice(0, 3900);
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: old,
     addRules: sites.map((site, i) => ({ id: ALLOW_BASE + i, priority: 10, action: { type: "allowAllRequests" }, condition: { requestDomains: [site], resourceTypes: ["main_frame", "sub_frame"] } })),
   });
+  await chrome.storage.session.set({ adblockApplied: now }).catch(() => {});
 }
 
 let cosmetic = null;
@@ -100,17 +105,17 @@ export async function clearUserHides(host) {
 export async function selectorsForPage(url) {
   const p = await prefs();
   const host = adblockSite(url);
-  if (!p.adblock || !host || p.adblockAllowed.includes(host)) return [];
+  if (!p.adblock || !host || adsAllowed(p.adblockAllowed, host)) return [];
   const data = await hideData();
   const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
   const out = new Set();
-  for (const id of [...LISTS, ...regionLists()]) {
-    if (LISTS.includes(id) && !p.adblockLists[id]) continue;
-    const d = data[id];
+  const lists = [...LISTS, ...regionLists()].filter((id) => !LISTS.includes(id) || p.adblockLists[id]).map((id) => data[id]);
+  for (const d of lists) {
     for (const s of d.generic) out.add(s);
     for (const n of names) for (const s of d.sites[n] || []) out.add(s);
-    for (const n of [...names, "*"]) for (const s of d.exceptions[n] || []) out.delete(s);
   }
+  // An exception counts for every list, whichever list it comes from.
+  for (const d of lists) for (const n of [...names, "*"]) for (const s of d.exceptions[n] || []) out.delete(s);
   for (const s of await userHides(host)) out.add(s);
   return [...out];
 }
@@ -124,7 +129,8 @@ export async function setSiteAllowed(site, allowed) {
   if (!hostOk(site)) return;
   const p = await prefs();
   const list = new Set(p.adblockAllowed);
-  if (allowed) list.add(site); else list.delete(site);
+  if (allowed) list.add(site);
+  else for (const s of list) if (adsAllowed([s], site)) list.delete(s); // also a site it belongs to, or ads would stay allowed
   await chrome.storage.sync.set({ adblockAllowed: [...list].sort() });
 }
 
@@ -144,8 +150,7 @@ export async function isDangerous(url) {
   let p;
   try { p = await prefs(); } catch (_) { return false; }
   if (!p.adblockMalware) return false;
-  let host = "";
-  host = hostOfUrl(url);
+  const host = hostOfUrl(url);
   if (!host) return false;
   let set;
   try { set = await dangerousHosts(); } catch (_) { return false; } // no list: never stop a download by mistake
@@ -180,7 +185,8 @@ async function applyYouTube(on) {
 // About once a day the extension downloads the project's current dangerous-sites list and a list of active phishing
 // sites (Phishing.Database, MIT), and blocks both with dynamic rules: one rule per 1,000 sites, above any exception.
 // Only the lists are downloaded; nothing about the user is sent. A failed download keeps the rules it has.
-const DANGER_BASE = 700000, DANGER_MAX_RULES = 1000, DAY = 24 * 60 * 60 * 1000;
+// Each list has its own rule numbers, so one failed download never removes the other list's rules.
+const DANGER_BASE = 700000, PHISHING_BASE = 750000, DANGER_MAX_RULES = 1000, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
 const MALWARE_URL = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/extension/rules/malware-hosts.json";
 const PHISHING_URL = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt";
 const DANGER_TYPES = ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest", "ping", "media", "websocket", "other"];
@@ -188,15 +194,20 @@ const DANGER_TYPES = ["main_frame", "sub_frame", "stylesheet", "script", "image"
 async function clearDangerRules() {
   const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE).map((r) => r.id);
   if (old.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old });
+  await chrome.storage.local.remove(["adblockDangerChecked", "adblockDangerTried"]); // switched on again: downloaded at once
 }
 
-/** Downloads the lists (at most once a day unless forced) and replaces the dynamic dangerous-site rules. */
-export async function updateDangerous({ force = false } = {}) {
-  const { adblockDangerChecked = 0 } = await chrome.storage.local.get("adblockDangerChecked");
-  if (!force && Date.now() - adblockDangerChecked < DAY) return;
+/** Downloads the lists once a day (after a failed download: again an hour later) and replaces their rules. */
+export async function updateDangerous() {
   if (updating) return;
   updating = true;
-  try { await updateDangerousNow(); } finally { updating = false; }
+  try {
+    const { adblockDangerChecked = 0, adblockDangerTried = 0 } = await chrome.storage.local.get(["adblockDangerChecked", "adblockDangerTried"]);
+    const now = Date.now();
+    if (now - adblockDangerChecked < DAY || now - adblockDangerTried < HOUR) return;
+    await chrome.storage.local.set({ adblockDangerTried: now });
+    await updateDangerousNow();
+  } finally { updating = false; }
 }
 let updating = false;
 const MAX_LIST_BYTES = 32 * 1024 * 1024;
@@ -217,17 +228,23 @@ async function updateDangerousNow() {
   try {
     phishing = (await get(PHISHING_URL)).split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
   } catch (_) { /* keep */ }
-  if (!malware.length && !phishing.length) return;
   // A list that suddenly names a very common site is treated as broken (it would block the web for everyone).
   const NEVER = new Set(["google.com", "youtube.com", "github.com", "githubusercontent.com", "microsoft.com", "apple.com", "facebook.com", "wikipedia.org", "amazon.com", "cloudflare.com"]);
-  if ([...malware, ...phishing].some((h) => NEVER.has(h))) return;
-  const hosts = [...new Set([...malware, ...phishing])].slice(0, DANGER_MAX_RULES * 1000);
-  const rules = [];
-  for (let i = 0; i < hosts.length; i += 1000) {
-    rules.push({ id: DANGER_BASE + rules.length, priority: 20, action: { type: "block" }, condition: { requestDomains: hosts.slice(i, i + 1000), resourceTypes: DANGER_TYPES } });
-  }
-  const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter((r) => r.id >= DANGER_BASE && r.id < ALLOW_BASE).map((r) => r.id);
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old, addRules: rules });
+  if (malware.some((h) => NEVER.has(h))) malware = [];
+  if (phishing.some((h) => NEVER.has(h))) phishing = [];
+  if (!malware.length && !phishing.length) return;
+  if (!(await prefs()).adblockMalware) return; // switched off while the lists were downloading
+  const have = (await chrome.declarativeNetRequest.getDynamicRules()).map((r) => r.id);
+  const replace = async (list, from, to) => {
+    if (!list.length) return;
+    const hosts = [...new Set(list)].slice(0, DANGER_MAX_RULES * 1000), rules = [];
+    for (let i = 0; i < hosts.length; i += 1000) {
+      rules.push({ id: from + rules.length, priority: 20, action: { type: "block" }, condition: { requestDomains: hosts.slice(i, i + 1000), resourceTypes: DANGER_TYPES } });
+    }
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: have.filter((id) => id >= from && id < to), addRules: rules });
+  };
+  await replace(phishing, PHISHING_BASE, ALLOW_BASE);
+  await replace(malware, DANGER_BASE, PHISHING_BASE);
   if (malware.length) {
     await chrome.storage.local.set({ adblockMalwareHosts: malware });
     dangerous = null; // the download check reads the new list next time

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Kudzosera kurodha pasi kwakasarudzwa";
 "Save" = "Kuchengeta";
 "Save Extension Folder…" = "Kuchengeta Folder yeZvirongwa…";
-"Save Firefox Add-on…" = "Kuchengeta Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Kuchengeta ku";
 "Save to (empty = the usual folder)" = "Kuchengeta ku (chisina = iyo yekare fomati)";
 "Saved to" = "Yakachengetwa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kana iwe ukanyora chinongedzo chinopera neimwe yemhando iyi, iyo Add window ichavhura ichi.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Zviri kutarisirwa checksums zvinoongororwa otomatiki paunenge kurodha pasi yapera. Queues anogonawo kubuda app, kumira kana kudzima Mac pava kuitwa (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Kuchengeta kuwedzera folder, avhure browser's kuwedzera peji, switch on Developer mode, sarudza Load unpacked uye sarudza folder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Kuchengeta add-on faira uye kudhonza pamusoro peFirefox window. Firefox inoisa add-ons iyo yakanyorwa; ona README yekunyora kopi yako.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Kuisa ndm command, uyezve, semuenzaniso: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Kuwana zvinhu zvinopihwa…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video masaiti anochengetwa mumhando yepamusoro, nechifananidzo uye mashoko akabatanidzwa.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "තෝරාගත් බාගත කිරීම් නැවත ආරම්භ කරන්න";
 "Save" = "සුරකින්න";
 "Save Extension Folder…" = "දිගු බහලුම සුරකින්න…";
-"Save Firefox Add-on…" = "Firefox අමතර කොටස සුරකින්න…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "සුරකින ස්ථානය";
 "Save to (empty = the usual folder)" = "සුරකින ස්ථානය (හිස් = සාමාන්‍ය බහලුම)";
 "Saved to" = "සුරකින ස්ථානය";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ඔබ මෙම වර්ග වලින් එකක් අවසන් වන සබැඳියක් පිටපත් කරන විට, එක් කරන්න කවුළුව එය සමඟ විවෘත වේ.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "බාගත අවසන් වන විට බලාපොරොත්තු වන checksums ස්වයංක්රීයව පරීක්ෂා කරනු ලැබේ. පෝලිම් ද යෙදුම ඉවත් විය හැක, නින්දට හෝ ඔවුන් සිදු වූ විට මැක් වසා දමන්න (scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "දිගු බහලුම සුරකින්න, බ්රවුසරයේ දිගු පිටුව විවෘත කරන්න, සංවර්ධක මාදිලිය මත මාරු කරන්න, පැටවීම ඇසුරුම් නොකළ සහ බහලුම තෝරන්න.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "අතිරේක ගොනුව සුරකින්න සහ Firefox කවුළුවකට එය ඇද දමන්න. Firefox අත්සන් කරන ලද අතිරේක ස්ථාපනය කරයි; ඔබේ පිටපත අත්සන් කිරීම සඳහා README බලන්න.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm විධාන ස්ථාපනය කරන්න, එවිට උදාහරණයක් ලෙස: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "ලබා දී ඇති ගුණාංග සොයා ගැනීම…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "වීඩියෝ අඩවි ලබා ගත හැකි හොඳම ගුණාත්මක බවින් සුරැකෙන අතර, පින්තූර සහ ශබ්ද එකතු කර ඇත.";

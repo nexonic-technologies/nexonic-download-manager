@@ -47,8 +47,8 @@ public sealed class Integration
     public string BinFolder => Path.Combine(dataHome, AppId, "bin");
 
     /// <summary>
-    /// The folder with the browser extension ("Extension", loaded unpacked) and "Firefox Add-on.xpi". The AppImage's own files
-    /// move every time it starts, so they are copied to the user's data folder.
+    /// The folder with the browser extension ("Extension", loaded unpacked). The AppImage's own files move every time it
+    /// starts, so it is copied to the user's data folder.
     /// </summary>
     public string ExtensionFolder => Kind == InstallKind.AppImage ? Path.Combine(dataHome, AppId, "browser") : appDir;
 
@@ -107,6 +107,8 @@ public sealed class Integration
     {
         try
         {
+            // Versions up to 0.44 also put a Firefox file here that Firefox refused (not signed by Mozilla).
+            try { File.Delete(Path.Combine(ExtensionFolder, "Firefox Add-on.xpi")); } catch { }
             var src = Path.Combine(appDir, "Extension");
             if (!Directory.Exists(src)) return;
             var target = Path.Combine(ExtensionFolder, "Extension");
@@ -119,8 +121,6 @@ public sealed class Integration
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
                 File.Copy(file, to, true);
             }
-            var xpi = Path.Combine(appDir, "Firefox Add-on.xpi");
-            if (File.Exists(xpi)) File.Copy(xpi, Path.Combine(ExtensionFolder, "Firefox Add-on.xpi"), true);
         }
         catch { }
     }

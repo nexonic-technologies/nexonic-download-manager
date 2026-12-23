@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Lanjutkan unduhan terpilih";
 "Save" = "Simpan";
 "Save Extension Folder…" = "Simpan Folder Ekstensi…";
-"Save Firefox Add-on…" = "Simpan Add-on Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Simpan ke";
 "Save to (empty = the usual folder)" = "Simpan ke (kosong = folder biasa)";
 "Saved to" = "Disimpan ke";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Saat Anda menyalin tautan yang berakhiran salah satu jenis ini, jendela Tambah terbuka dengan tautan itu.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Checksum yang diharapkan diperiksa otomatis saat unduhan selesai. Antrean juga dapat menutup aplikasi, menidurkan, atau mematikan Mac saat selesai (Penjadwal).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Simpan folder ekstensi, buka halaman ekstensi browser, aktifkan mode Pengembang, pilih Load unpacked, lalu pilih foldernya.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Simpan file add-on lalu seret ke jendela Firefox. Firefox memasang add-on yang ditandatangani; lihat README untuk menandatangani salinan Anda.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Buka halaman add-on lalu klik Add to Firefox. Firefox memperbaruinya sendiri.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Pasang perintah ndm, lalu misalnya: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Mencari kualitas yang tersedia…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Situs video disimpan dalam kualitas terbaik yang tersedia, dengan gambar dan suara digabung.";

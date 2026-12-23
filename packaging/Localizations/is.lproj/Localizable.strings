@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Halda áfram með valið niðurhal";
 "Save" = "Vista";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Vista Firefox viðbót…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Vista í";
 "Save to (empty = the usual folder)" = "Vista í (tóm = venjuleg mappa)";
 "Saved to" = "Vistað í";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Þegar þú afritar tengil sem endar í einni af þessum gerðum opnast glugginn Bæta við með honum.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Biðröð geta einnig lokað forritinu, sofið eða lokað á Mac þegar þeim er lokið (áætlunargerð).Það er hægt að nota biðröð til að stöðva niðurhal.";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Vistaðu viðbótarmöppuna, opnaðu viðbótarsíðu vafrans, kveiktu á þróunarstillingu, veldu Hlaða afþjappað og veldu möppuna.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Vistaðu viðbótarskrána og dragðu hana yfir í Firefox glugga. Firefox setur upp viðbætur sem eru undirritaðar; sjá README fyrir undirritun á þínu eintaki.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Setja upp ndm skipunina, þá til dæmis: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video síður eru vistaðar í bestu gæðum í boði, með mynd og hljóð sameinast.";

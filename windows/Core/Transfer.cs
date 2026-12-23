@@ -15,13 +15,10 @@ public sealed class Transfer : IDownloader
     public DownloadRecord Record { get; }
     public event Action<DownloadRecord>? Changed;
 
-    readonly int connections;
     readonly ConnectionGovernor governor;
     MirrorPool? pool;
     /// <summary>The sources of a multi-source download with their measured speeds (null for a single source).</summary>
     public List<(Uri Url, long Bytes, double BytesPerSecond, bool Used)>? Sources => pool?.Report();
-    /// <summary>How many connections this download may use now (Auto grows it; refusals shrink it).</summary>
-    public int AllowedConnections => governor.Allowed;
     readonly SpeedLimiter limiter;
     /// <summary>This download's own limit, on top of the shared one (0 = none).</summary>
     public SpeedLimiter OwnLimiter { get; } = new();
@@ -63,7 +60,6 @@ public sealed class Transfer : IDownloader
         governor = new ConnectionGovernor(autoConnections, connections, DateTime.UtcNow);
         this.options = options ?? new TransferOptions(Retries: Network.Options.Retries, ReadTimeoutSeconds: Network.Options.ReadTimeoutSeconds);
         Record = record;
-        this.connections = Math.Clamp(connections, 1, Limits.MaxConnections);
         this.limiter = limiter;
         this.sortIntoCategories = sortIntoCategories;
         origin = new Uri(record.Url);
@@ -193,11 +189,6 @@ public sealed class Transfer : IDownloader
         lock (Record.Segments) return Record.Segments.Any(s => s.Written > 0);
     }
 
-    /// <summary>
-    /// A part's request, given up when the server accepts the connection but sends no answer within the read timeout
-    /// (some file hosts do this under load). Without it the last parts waited forever and the download sat at 100%.
-    /// The part is tried again like any other dropped connection.
-    /// </summary>
     /// <summary>A web page, or a different length than the file: not the file this download is fetching.</summary>
     bool NotTheFile(HttpResponseMessage res)
     {
@@ -207,6 +198,11 @@ public sealed class Transfer : IDownloader
         return res.Content.Headers.ContentLength is long length && Record.Size is long size && size > 0 && length != size;
     }
 
+    /// <summary>
+    /// A part's request, given up when the server accepts the connection but sends no answer within the read timeout
+    /// (some file hosts do this under load). Without it the last parts waited forever and the download sat at 100%.
+    /// The part is tried again like any other dropped connection.
+    /// </summary>
     async Task<HttpResponseMessage> AnsweredAsync(string? range, CancellationToken ct, string? ifRange, Uri src)
     {
         using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -527,7 +523,9 @@ public sealed class Transfer : IDownloader
                     if (left <= 0) return; // finished (possibly shortened by a split)
                     // The file is written unbuffered, so small network reads are gathered into one write of 64 KB or more.
                     var n = 0;
-                    var want = (int)Math.Min(buffer.Length, left);
+                    // With a speed limit, smaller steps keep every connection moving.
+                    var step = Math.Min(limiter.Step(buffer.Length), OwnLimiter.Step(buffer.Length));
+                    var want = (int)Math.Min(step, left);
                     try
                     {
                         while (true)
@@ -546,6 +544,8 @@ public sealed class Transfer : IDownloader
                     {
                         // The connection broke after some bytes arrived: keep them, the next read reports the problem.
                     }
+                    // The clock for a silent server stops here: a pause for the speed limit is not the server's silence.
+                    silent.CancelAfter(Timeout.InfiniteTimeSpan);
                     if (n == 0)
                     {
                         if (seg.End < 0)
@@ -560,10 +560,7 @@ public sealed class Transfer : IDownloader
                     lock (Record.Segments) seg.Written += n;
                     governor.Received(n);
                     Notify();
-                    var a = limiter.Consume(n);
-                    var b = OwnLimiter.Consume(n);
-                    var wait = a > b ? a : b;
-                    if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                    await SpeedLimiter.PaceAsync(n, limiter, OwnLimiter, ct);
                 }
                 }
                 catch (Exception e) when (e is not OperationCanceledException and not RefusedException) { srcFailed = true; throw; }

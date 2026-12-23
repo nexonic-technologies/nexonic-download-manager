@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Sungani zosunga zobwezeretsera zomwe zasankhidwa";
 "Save" = "Gwiritsani";
 "Save Extension Folder…" = "Kusunga Fayilo ya Zowonjezera…";
-"Save Firefox Add-on…" = "Sankhani Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Gwiritsani ntchito";
 "Save to (empty = the usual folder)" = "Gwiritsani ntchito";
 "Saved to" = "Kubwezeretsa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Pamene inu kukopera kugwirizana kuti kumatha m'modzi wa izi mitundu, Add zenera amatsegula ndi izo.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Kuyembekezeredwa checksums anayesedwa mwamsanga pamene kutsitsa kumatha. Queues akhozanso kutuluka pulogalamu, kugona kapena kuletsa Mac pamene iwo anamaliza (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Tengani fayilo ya kuwonjezera, pezani tsamba la kuwonjezera la msakatuli, yambitsani modes ya Developer, sankhani Load unpacked ndi kusankha fayilo.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Gwiritsani ntchito fayilo yowonjezera ndikuipukutira pazenera la Firefox. Firefox imayika zowonjezera zomwe zili ndi saini; onani README kuti mupange saini ya kope lanu.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Kukhazikitsa ndm lamulo, ndiye mwachitsanzo: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Kupeza zinthu zoperekedwa…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video malo anapulumutsidwa m'makhalidwe abwino opezeka, ndi chithunzi ndi mawu anagwirizana.";

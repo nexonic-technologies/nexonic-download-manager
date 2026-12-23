@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "เริ่มการดาวน์โหลดที่เลือกไว้ใหม่";
 "Save" = "บันทึก";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "บันทึกเป็น";
 "Save to (empty = the usual folder)" = "บันทึกไปยัง (ว่าง = โฟลเดอร์ปกติ)";
 "Saved to" = "บันทึกไว้ที่";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "เมื่อคุณคัดลอกลิงก์ที่จบลงด้วยหนึ่งในชนิดเหล่านี้ หน้าต่างเพิ่มจะเปิดขึ้นพร้อมกับลิงก์นั้น";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ตรวจสอบ checksum ที่คาดการณ์ไว้โดยอัตโนมัติเมื่อการดาวน์โหลดเสร็จสมบูรณ์ การคิวยังสามารถออกจากโปรแกรม, หยุดการทำงาน หรือปิดเครื่องแมคได้เมื่อเสร็จสมบูรณ์ (ตัวกำหนดเวลา)";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "บันทึกโฟลเดอร์ส่วนเสริม, เปิดหน้าส่วนเสริมของเบราว์เซอร์, เปลี่ยนเป็นโหมดผู้พัฒนา, เลือก โหลดข้อมูลที่แยกออก และเลือกโฟลเดอร์";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "บันทึกแฟ้มส่วนเสริม และลากมันไปยังหน้าต่าง Firefox Firefox จะติดตั้งส่วนเสริมที่ถูกเซ็นชื่อไว้ โปรดดูที่ README เพื่อเซ็นสำเนาของคุณ";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ติดตั้งคำสั่ง ndm เช่น: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "เว็บไซต์วิดีโอจะถูกบันทึกในคุณภาพที่ดีที่สุดที่สามารถทำได้ ด้วยภาพและเสียงรวมกัน";

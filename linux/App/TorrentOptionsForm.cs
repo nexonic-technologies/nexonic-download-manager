@@ -1,7 +1,6 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Nexonic.Core;
-using Nexonic.Linux;
 namespace Nexonic.App;
 public static partial class Dialogs
 {

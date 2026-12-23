@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "دەست پێکردنی دابەزاندنی هەڵبژێردراو";
 "Save" = "_دەستکاری";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "_بزرکردن بۆ";
 "Save to (empty = the usual folder)" = "بپارێزە بۆ (هەژار = پوشەی ئاسایی)";
 "Saved to" = "تۆمارکراوە";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "کاتێک لینکێک کۆپی دەکەیت کە بە یەکێک لەم جۆرە کۆتایی پێدێت، پەرەگرافەکە بۆ زیادکردن لەگەڵیدا دەکرێتەوە.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "چاوەڕێکراوەکان بە ئۆتۆماتیکی پشکنین دەکرێن کاتێک دابەزاندنەکە تەواو دەبێت. ڕیزەکان دەتوانن هەروەها لە پرۆگرامەکە بکشێنەوە، یان ماک دابخەن کاتێک تەواو دەبن (کات دیاریکەر).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "بەجێهێشتنی پۆڕتالی درێژکراوە، کردنەوەی پەڕەی درێژکراوەی برەوکەرەوە، گۆڕینی بۆ شێوازی گەشەپێدەر، هەڵبژاردنی پەڕەی پڕکردنەوە و هەڵبژاردنی پۆڕتالەکە.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "تۆماری زیادەکان بپارێزە و بیکێشە سەر پەنجەرەی Firefox. Firefox زیادەکان دادەنێت کە ئیمزاکراون؛ تەماشای README بکە بۆ ئیمزاکردنی کۆپیەکەت.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "دابنێ فرمانی ndm، پاشان بۆ نمونە: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "دۆزینەوەی تایبەتمەندییەکانی پێشکەشکراو…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ڤیدیۆ سایتەکان بە باشترین جۆری هەیە، لەگەڵ وێنە و دەنگی تێکەڵکراو.";

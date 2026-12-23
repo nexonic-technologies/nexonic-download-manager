@@ -271,7 +271,8 @@ public extension GalleryDl {
     /// The site refused for now (too many requests), as the engine reports it.
     public static func throttled(_ errors: String) -> Bool {
         let e = errors.lowercased()
-        return ["redirect to home page", "redirect to login page", "429", "too many requests", "rate limit", "please wait a few minutes"].contains { e.contains($0) }
+        return ["redirect to home page", "redirect to login page", "too many requests", "rate limit", "please wait a few minutes"].contains { e.contains($0) }
+            || e.range(of: #"\b429\b"#, options: .regularExpression) != nil  // the answer code, not digits inside a post's number
     }
 
     /// Where an interrupted listing got to, as the engine says it ("Use '-o cursor=…' to continue").
@@ -364,8 +365,11 @@ public final class GalleryTransfer: Downloader, @unchecked Sendable {
     public func start() { DispatchQueue.global().async { self.run() } }
 
     public func pause() {
+        // Paused at the moment it finished: the file is already saved, so it stays finished.
+        var finished = false
+        change { if $0.status == .finished { finished = true } else { $0.status = .paused } }
+        if finished { return }
         lock.lock(); stopping = true; let p = process; lock.unlock()
-        change { $0.status = .paused }
         p?.terminate()
         notify()
     }

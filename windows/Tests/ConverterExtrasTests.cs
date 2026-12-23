@@ -214,7 +214,7 @@ public sealed class ConverterExtrasTests : IDisposable
         Assert.Contains("1:s:0", soft);
         Assert.Equal("mov_text", After(soft, "-c:s"));
         Assert.Contains("copy", soft);
-        Assert.Equal("srt", After(Args(new ConvertOptions { Subtitles = "/p/s.srt" }, "/v/o.mkv", cues: new[] { new SubtitleCue(TimeSpan.Zero, TimeSpan.FromSeconds(1), "Hi") }), "-c:s"));
+        Assert.Equal("subrip", After(Args(new ConvertOptions { Subtitles = "/p/s.srt" }, "/v/o.mkv", cues: new[] { new SubtitleCue(TimeSpan.Zero, TimeSpan.FromSeconds(1), "Hi") }), "-c:s"));
 
         var cues = new[] { new SubtitleCue(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), "a"), new SubtitleCue(TimeSpan.FromSeconds(12), TimeSpan.FromSeconds(14), "b") };
         var burned = Args(new ConvertOptions { Subtitles = "/p/s.srt", BurnSubtitles = true, Start = TimeSpan.FromSeconds(10) }, cues: cues);
