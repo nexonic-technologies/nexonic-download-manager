@@ -1,3 +1,29 @@
+## 0.45.0
+
+- **Smaller downloads, with every feature kept.** The Mac, Windows, Linux and Android apps are all smaller. On Windows
+  and Linux the app is now compiled ahead of time to open faster, and converting a video takes much less time.
+- **Resized videos look right again (Windows, Linux).** A video or thumbnail made smaller could come out as stripes.
+- **Download with Nexonic, one right-click away.** Right-click any link, picture, video, download button or selected
+  address in Chrome, Edge or Firefox: the option is in the menu itself, no longer inside a submenu. Convert, all links
+  and hide an element come back with "More right-click options" in the extension's settings.
+- **In other apps too.** Mac: select text with a link in any app, right-click, Download with Nexonic. Android: the same
+  in the menu with Copy and Share.
+- **Speed limits hold.** A low limit with many connections was exceeded. A changed limit now takes effect at once.
+- **Streams.** Videos whose pieces all lie in one file are saved correctly, and slow lines no longer stop a piece after
+  a minute (Windows, Linux).
+- **Converter.** It reads Flash, ProRes, DV, DTS, TrueHD, AMR and WMA Pro, and a part of a TS, MPG or AAC file can be
+  saved. A part cut from a recording keeps its first seconds, and subtitles work in MKV files and stay in step after a
+  cut. AV1 or Opus videos can be made into MOV.
+- **Browser extension.** "Allow ads on this site" covers its sub-sites, sending many links at once is quick, and one
+  dangerous-sites list that can't be downloaded no longer removes the other one.
+- **Extension updates take effect.** After an app update, Chrome kept running the old extension code until you pressed
+  Reload; the extension now does that itself.
+- **Firefox add-on.** Nothing changes if you have it: Firefox keeps it up to date by itself. For new users, a button in
+  the Windows, Linux and Mac apps opens the Firefox Add-ons page.
+- **Android:** the whole app turns right to left when Urdu, Arabic or another such language is chosen in the app.
+- **Mac:** when a link redirects, the browser helper keeps cookies with the site they came from and checks each step
+  against the dangerous-sites list.
+
 ## 0.44.1
 
 - **The Firefox add-on works again.** In 0.44.0 its background script was missing the ad blocker part and stopped at

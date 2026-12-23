@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.44.1
+# Nexonic Download Manager 0.45.0
 
-**The Firefox add-on works again, and a round of security fixes on every platform.** In 0.44.0 the Firefox add-on stopped at start-up; install the new one from this page (Firefox 128 or newer). Imported backups, redirects, torrents behind a proxy, PDF and Office conversions and the browser extension are all stricter about what they accept. Coming from 0.43 or older? Chrome asks extension users to accept one new permission ("block content on any page") for the ad blocker before the extension switches back on.
+**Smaller, faster, and one right-click away.** The Mac, Windows, Linux and Android apps are all smaller, and every feature is kept. Resized videos no longer come out as stripes on Windows and Linux, speed limits hold with many connections, and "Download with Nexonic" is now straight in the browser's right-click menu. Firefox updates its add-on by itself; new users get it from the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/). Coming from 0.43 or older? Chrome asks extension users to accept one new permission ("block content on any page") for the ad blocker before the extension switches back on.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
