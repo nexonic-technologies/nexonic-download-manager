@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Retounen nan enpòte yo chwazi";
 "Save" = "Enskri";
 "Save Extension Folder…" = "Sauvegarde Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Enskri nan";
 "Save to (empty = the usual folder)" = "Enregistrer dans (vide = la boîte aux lettres habituelle)";
 "Saved to" = "Enskri nan";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Lè ou kopye yon lyen ki fini nan youn nan kalite sa yo, fenèt Ajoute a louvri avèk li.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Checksums espere yo se tcheke otomatikman lè yon téléchargement fini. Queues ka tou kite aplikasyon an, dòmi oswa sispann Mac lè yo te fè (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Sauvegarde dosye a extension, louvri paj la navigatè a extensions, vire sou mòd Developer, chwazi Load unpacked ak chwazi dosye a.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Enskri dosye a ajoute-on epi glise li sou yon fenèt Firefox. Firefox enstale ajoute-on ki siyen; gade README pou siyen kopi ou a.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Enstale lòd ndm la, Lè sa a, pou egzanp: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Sit wèb videyo yo estoke nan pi bon kalite ki disponib, ak imaj ak son te ajoute.";

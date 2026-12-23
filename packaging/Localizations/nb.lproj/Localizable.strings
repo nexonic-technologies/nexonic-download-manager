@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Fortsett de valgte nedlastingene";
 "Save" = "Lagre";
 "Save Extension Folder…" = "Lagre utvidelsesmappe & # 160; …";
-"Save Firefox Add-on…" = "Lagre Firefox-tillegg…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Lagre til";
 "Save to (empty = the usual folder)" = "Lagre til (tom = vanlig mappe)";
 "Saved to" = "Lagret til";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Når du kopierer en kobling som ender i en av disse typene, åpnes Legg til-vinduet med den.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Forventede sjekksummer blir sjekket automatisk når en nedlasting er ferdig.Køer kan også avslutte programmet, sove eller slå av Mac når de er ferdige (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Lagre utvidelsesmappen, åpne nettleserens utvidelsesside, slå på utviklermodus, velg Last utpakket og velg mappen.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Lagre tilleggsfilen og dra den til et Firefox- vindu. Firefox installerer tillegg som er signert. Se README for å signere kopien din.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installer ndm-kommandoen, og deretter for eksempel: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video nettsteder er lagret i den beste kvaliteten tilgjengelig, med bilde og lyd sammen.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Faʻaauau le faʻapipiʻiina o faila";
 "Save" = "Tuʻu";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Tuʻu le faʻaopoopoga Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Tuʻu i totonu";
 "Save to (empty = the usual folder)" = "Tuʻu i totonu (faʻaofuofu = o le faila masani)";
 "Saved to" = "Faʻasaʻoina i totonu";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Afai e te kope se fesoʻotaʻiga e maeʻa i se tasi o nei ituaiga, o le a tatala le 'Add' window ma ia.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "E siakiina faʻaautomatika le aofaʻi o suʻega e faʻamoemoeina pe a maeʻa se faʻaigoaina. E mafai foi e le 'Queues' ona taofi le faʻaoga, faʻamalolo pe faʻasese le Mac pe a maeʻa (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Tuʻu le faila faʻaopoopoga, tatala le itulau o faʻaopoopoga o le browser, faʻaaoga le auala o le tagata atiaʻe, filifili le Faʻapipiʻi faʻatūtū ma filifili le faila.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Tuʻu le faʻaopoopoga i luga o se Windows Firefox. E faʻapipiʻi e le Firefox faʻaopoopoga ua pasia; tagaʻi i le README mo le pasia o lau kope.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Faʻapipiʻi le ndm command, ona mo se faataitaiga: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "O le sailia o le lelei i le ofaina…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "O nofoaga o vitio e teu i le lelei sili ona lelei, ma le ata ma le leo faʻatasi.";

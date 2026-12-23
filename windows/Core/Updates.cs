@@ -78,7 +78,7 @@ public static class Updates
         var keep = false;
         foreach (var raw in body.Replace("\r", "").Split('\n'))
         {
-            if (raw.StartsWith("## "))
+            if (raw.StartsWith("## ", StringComparison.Ordinal))
             {
                 var v = raw[3..].Trim();
                 keep = IsNewer(v, current);

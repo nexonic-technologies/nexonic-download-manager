@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "પસંદ કરેલ ડાઉનલોડને પુન:પ્રાપ્ત કરો";
 "Save" = "સંગ્રહો";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "આમાં સંગ્રહો";
 "Save to (empty = the usual folder)" = "આમાં સંગ્રહો (ખાલી = સામાન્ય ફોલ્ડર)";
 "Saved to" = "આમાં સંગ્રહાયેલ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "જ્યારે તમે કડી નકલ કરો કે જે આ પ્રકારોમાંના એકમાં અંત થાય છે, ત્યારે ઉમેરો વિન્ડો તેની સાથે ખોલે છે.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "જ્યારે ડાઉનલોડ સમાપ્ત થાય ત્યારે ઇચ્છિત ચકાસણીસમૂહો આપોઆપ ચકાસાયેલ છે. કતારો કાર્યક્રમમાંથી બહાર નીકળી શકે છે, સૂઈ શકે છે અથવા Mac બંધ કરી શકે છે જ્યારે તેઓ સમાપ્ત થાય છે (સમયોજક).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "એક્સટેન્સન ફોલ્ડર સંગ્રહો, બ્રાઉઝરનું એક્સટેન્સન પાનું ખોલો, ડેવલોપર સ્થિતિ પર બદલો, અનપેક થયેલ લોડ કરો અને ફોલ્ડર પસંદ કરો.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ઍડ-ઓન ફાઇલનો સંગ્રહ કરો અને તેને Firefox વિન્ડો પર ખેંચો. Firefox એ સહી થયેલ ઍડ-ઓન્સ સ્થાપિત કરે છે; તમારી નકલને સહી કરવા માટે README ને જુઓ.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm આદેશ સ્થાપિત કરો, પછી ઉદાહરણ તરીકે: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "વીડિયો સાઇટ્સ ઉપલબ્ધ શ્રેષ્ઠ ગુણવત્તામાં સંગ્રહાયેલ છે, ચિત્ર અને ધ્વનિ જોડાયેલ છે.";

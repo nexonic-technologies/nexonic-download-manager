@@ -611,8 +611,11 @@ public final class SiteVideoTransfer: Downloader, @unchecked Sendable {
     }
 
     public func pause() {
+        // Paused at the moment it finished: the file is already saved, so it stays finished.
+        var finished = false
+        change { if $0.status == .finished { finished = true } else { $0.status = .paused } }
+        if finished { return }
         lock.lock(); stopping = true; let p = process; lock.unlock()
-        change { $0.status = .paused }
         p?.terminate()
         notify(force: true)
     }

@@ -67,8 +67,7 @@ object Downloads {
     private var cap = com.nexonic.downloadmanager.core.DataCap()
     private var capUnsaved = 0L
     private val heldByCap = mutableSetOf<Long>()
-    private val _capReached = MutableStateFlow(false)
-    val capReached: StateFlow<Boolean> = _capReached.asStateFlow()
+    @Volatile private var capReached = false
 
     private val _waitingForPower = MutableStateFlow(false)
     /** Settings → Only while charging / Pause when the battery is low: waiting for the charger or more battery. */
@@ -210,9 +209,9 @@ object Downloads {
         cap = cap.rolled(now, settings.dataCapHours).plus(bytes)
         capUnsaved += bytes
         if (capUnsaved > 4L shl 20) { settings.dataCap = cap; capUnsaved = 0 }
-        if (!cap.reached(limit) || _capReached.value) return
+        if (!cap.reached(limit) || capReached) return
         settings.dataCap = cap
-        _capReached.value = true
+        capReached = true
         main.post {
             _items.value.filter { it.status == Status.DOWNLOADING || it.status == Status.QUEUED }.forEach { heldByCap.add(it.id); pause(it.id) }
             Notifier.message(app, "Download limit reached", "Downloads continue " +
@@ -223,13 +222,13 @@ object Downloads {
 
     /** The next period started (or the limit was raised or turned off): what the limit stopped starts again. */
     fun releaseCap() {
-        if (!_capReached.value) return
+        if (!capReached) return
         cap = cap.rolled(System.currentTimeMillis(), settings.dataCapHours)
         if (settings.dataCapMB > 0 && cap.reached(settings.dataCapMB)) {
             main.postDelayed({ releaseCap() }, (cap.nextPeriod(settings.dataCapHours) - System.currentTimeMillis()).coerceAtLeast(1000))
             return
         }
-        _capReached.value = false
+        capReached = false
         val held = heldByCap.toList()
         heldByCap.clear()
         held.forEach { resume(it) }
@@ -467,10 +466,6 @@ object Downloads {
         resume(id)
     }
 
-    fun setLogin(id: Long, user: String, password: String) {
-        secrets.put(id, secrets.get(id).copy(user = user.ifEmpty { null }, password = password.ifEmpty { null }))
-    }
-
     fun pauseAll() { _items.value.filter { it.isActive }.forEach { pause(it.id) } }
 
     fun startAll() {
@@ -575,24 +570,21 @@ object Downloads {
     /** Starts queued downloads while there is room. */
     @Synchronized fun pump() {
         if (!::app.isInitialized) return
-        if (_capReached.value) { if (transfers.isEmpty()) DownloadService.stop(app); return }
+        if (capReached) return
         val queued = _items.value.filter { it.status == Status.QUEUED && it.id !in transfers }
-        if (queued.isEmpty()) { if (transfers.isEmpty()) DownloadService.stop(app); return }
+        if (queued.isEmpty()) return
         if (!Vpn.ready()) {
             _waitingForVpn.value = true
-            if (transfers.isEmpty()) DownloadService.stop(app)
             return
         }
         _waitingForVpn.value = false
         if (!powerOk()) {
             _waitingForPower.value = true
-            if (transfers.isEmpty()) DownloadService.stop(app)
             return
         }
         _waitingForPower.value = false
         if (!onWifiOrNotNeeded()) {
             _waitingForWifi.value = true
-            if (transfers.isEmpty()) DownloadService.stop(app)
             return
         }
         _waitingForWifi.value = false

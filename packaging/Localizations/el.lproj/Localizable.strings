@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Συνέχιση των επιλεγμένων λήψεων";
 "Save" = "Αποθήκευση";
 "Save Extension Folder…" = "Αποθήκευση φακέλου επέκτασης…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Αποθήκευση σε αρχείο";
 "Save to (empty = the usual folder)" = "Αποθήκευση σε (κενό = ο συνηθισμένος φάκελος)";
 "Saved to" = "Αποθηκεύτηκε στο";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Όταν αντιγράφετε μια σύνδεση που καταλήγει σε έναν από αυτούς τους τύπους, το παράθυρο Προσθήκη ανοίγει μαζί της.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Τα αναμενόμενα αθροίσματα ελέγχου ελέγχονται αυτόματα όταν ολοκληρωθεί μια λήψη.Οι ουρές μπορούν επίσης να κλείσουν την εφαρμογή, να αναπαύσουν ή να τερματίσουν τη λειτουργία του όταν τελειώσουν (Χρονοδιάγραμμα).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Αποθηκεύστε το φάκελο επέκτασης, ανοίξτε τη σελίδα επεκτάσεων του προγράμματος περιήγησης, ενεργοποιήστε τη λειτουργία προγραμματιστή, επιλέξτε Φόρτωση αποσυμπιεσμένου και επιλέξτε το φάκελο.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Βρίσκοντας τις ιδιότητες που προσφέρονται…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Οι ιστοσελίδες βίντεο αποθηκεύονται στην καλύτερη δυνατή ποιότητα, με εικόνα και ήχο ενωμένα.";

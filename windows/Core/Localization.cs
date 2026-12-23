@@ -170,7 +170,7 @@ public static class L
     static string SystemLanguage()
     {
         foreach (var name in new[] { "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" })
-            if (Environment.GetEnvironmentVariable(name) is { Length: >= 2 } v && v != "C" && !v.StartsWith("C.") && v != "POSIX")
+            if (Environment.GetEnvironmentVariable(name) is { Length: >= 2 } v && v != "C" && !v.StartsWith("C.", StringComparison.Ordinal) && v != "POSIX")
                 return v.Split(':')[0];
         return CultureInfo.CurrentUICulture.Name;
     }

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "A kijelölt letöltések folytatása";
 "Save" = "Mentés";
 "Save Extension Folder…" = "Bővítménymappa mentése…";
-"Save Firefox Add-on…" = "Mentés Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Mentés ide:";
 "Save to (empty = the usual folder)" = "Mentés (üres = a szokásos mappa)";
 "Saved to" = "Mentés ide:";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Ha olyan hivatkozást másol, amely az egyik ilyen típusban végződik, a Hozzáadás ablak megnyílik vele.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "A várakozási sorban lévő fájlok automatikusan ellenőrzik a várt ellenőrzőösszegeket, amikor a letöltés befejeződik, és kiléphetnek az alkalmazásból, alvó állapotba léphetnek, vagy leállíthatják a Macet, amikor elkészültek (Ütemező).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Mentse el a bővítmény mappát, nyissa meg a böngésző bővítmények oldalát, kapcsolja be a Fejlesztői módot, válassza a Kicsomagolt betöltés lehetőséget, és válassza ki a mappát.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Mentsd el a kiegészítő fájlt és húzd át egy Firefox ablakra. Az Firefox aláírt kiegészítőket telepít. A README-ben megtalálod, hogyan írhatod alá a kiegészítőt.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Telepítsd az ndm parancsot, majd például: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "A kínált minőségek megtalálása…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "A videó oldalak a lehető legjobb minőségben kerülnek mentésre, kép és hang egyesítésével.";

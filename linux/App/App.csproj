@@ -8,6 +8,12 @@
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <!-- Runs on every distribution without depending on its ICU version; texts are English. -->
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- For the self-contained build (linux/packaging/build.sh, PublishTrimmed): only the parts of .NET and Avalonia the app
+         uses are shipped. The app's own code and its other libraries are kept whole, as saved lists and settings are
+         read by reflection. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.2.3" />
@@ -21,5 +27,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Desktop\Desktop.csproj" />
+    <!-- The browser helper and ndm command live in the app folder and share its .NET, so what they need is kept too. -->
+    <ProjectReference Include="..\..\windows\Host\Host.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- PublishReadyToRun compiles the code ahead of time, so the app opens faster. Libraries used only now and then
+         (PDF tools, unpacking) stay as they are: compiling them would only make the download bigger. -->
+    <PublishReadyToRunExclude Include="SharpCompress.dll;UglyToad.PdfPig.dll;UglyToad.PdfPig.Core.dll;UglyToad.PdfPig.Fonts.dll;UglyToad.PdfPig.Tokenization.dll;UglyToad.PdfPig.Tokens.dll;UglyToad.PdfPig.DocumentLayoutAnalysis.dll;UglyToad.PdfPig.Package.dll" />
   </ItemGroup>
 </Project>

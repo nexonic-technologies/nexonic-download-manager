@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "I-download ang gipili nga mga file";
 "Save" = "I-save ang";
 "Save Extension Folder…" = "I-save ang Folder sa Extension…";
-"Save Firefox Add-on…" = "Pag-save sa Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "I-save sa";
 "Save to (empty = the usual folder)" = "I-save sa (wala = ang kasagarang folder)";
 "Saved to" = "Gitipigan sa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Alang sa ubang mga dapit sa mao gihapon nga ngalan, tan-awa ang Fenestra.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ang mga checksums awtomatikong gi-check sa pagtapos sa pag-download. Ang mga queue mahimo usab nga mobiya sa app, motulog o mosara sa Mac sa pagtapos niini (Schedule).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Alang sa ubang mga dapit sa mao gihapon nga ngalan, tan-awa ang Developer Pass.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Alang sa ubang mga dapit sa mao gihapon nga ngalan, tan-awa ang Picture and Sound.";

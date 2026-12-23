@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Atsākt izvēlētās lejupielādes";
 "Save" = "Saglabāt";
 "Save Extension Folder…" = "Saglabāt paplašinājuma mapi…";
-"Save Firefox Add-on…" = "Saglabāt Firefox pievienojumprogrammu…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Saglabāt kā";
 "Save to (empty = the usual folder)" = "Saglabāt (tukšs = parastā mape)";
 "Saved to" = "Saglabāta vietā";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kopējot saiti, kas beidzas ar kādu no šiem tipiem, tiek atvērts logs Pievienot ar to.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Gaidāmās kontrolsummas tiek pārbaudītas automātiski, kad lejupielāde ir pabeigta.Rindas var arī iziet no lietotnes, gulēt vai izslēgt Mac, kad tās ir pabeigtas (Plānotājs).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Saglabājiet paplašinājuma mapi, atveriet pārlūkprogrammas paplašinājumu lapu, ieslēdziet izstrādātāja režīmu, izvēlieties Ielādēt izpakotu un izvēlieties mapi.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Saglabājiet pievienojumprogrammas failu un velciet to uz Firefox logu. Firefox instalē pievienojumprogrammas, kas ir parakstītas. Skatiet README, lai parakstītu savu kopiju.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instalējiet ndm komandu, tad, piemēram: ndm https://example.com/file.zip --queue Nakts";
 "Finding the qualities on offer…" = "Piedāvāto īpašību atrašana…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video vietnes tiek saglabātas vislabākajā pieejamajā kvalitātē, ar attēlu un skaņu apvienojot.";

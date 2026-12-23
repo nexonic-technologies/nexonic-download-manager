@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "चयन गरिएका डाउनलोडहरू पुन: निरन्तरता दिनुहोस्";
 "Save" = "बचत";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "बचत गर्नुहोस्";
 "Save to (empty = the usual folder)" = "यसमा बचत गर्नुहोस् (खाली = सामान्य फोल्डर)";
 "Saved to" = "यसमा बचत गरिएको";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "तपाईँले यी प्रकार मध्ये एउटामा समाप्त हुने लिङ्क प्रतिलिपि गर्दा, यससँगै थप्नुहोस् सञ्झ्याल खोलिन्छ ।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "डाउनलोड समाप्त हुँदा अपेक्षित चेकसमहरू स्वचालित रूपमा जाँच गरिन्छ। लामहरूले अनुप्रयोग बन्द गर्न सक्छन्, सुत्न वा तिनीहरू समाप्त भएपछि म्याक बन्द गर्न सक्छन् (सूचनाकर्ता)।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "विस्तार फोल्डर बचत गर्नुहोस्, ब्राउजरको विस्तार पृष्ठ खोल्नुहोस्, विकासकर्ता मोडमा स्विच गर्नुहोस्, प्याक नगरिएको लोड चयन गर्नुहोस् र फोल्डर रोज्नुहोस् ।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "थप्ने फाइल बचत गर्नुहोस् र यसलाई Firefox सञ्झ्यालमा तान्नुहोस् । Firefox ले थप्नेहरू स्थापना गर्दछ जुन हस्ताक्षर गरिएको छ; तपाईँको प्रतिलिपि हस्ताक्षर गर्न README हेर्नुहोस् ।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm आदेश स्थापना गर्नुहोस्, त्यसपछि उदाहरणका लागि: ndm https://example.com/file.zip --queue रात";
 "Finding the qualities on offer…" = "प्रस्ताव मा गुण फेला…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "भिडियो साइटहरू उपलब्ध सबै भन्दा राम्रो गुणस्तरमा बचत गरिन्छ, छवि र ध्वनि सामेल संग।";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Riprendere i download selezionati";
 "Save" = "Salva";
 "Save Extension Folder…" = "Salva la cartella delle estensioni…";
-"Save Firefox Add-on…" = "Salva Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Salvare a";
 "Save to (empty = the usual folder)" = "Salva in (vuoto = la solita cartella)";
 "Saved to" = "Salvato a";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Quando si copia un collegamento che termina in uno di questi tipi, la finestra Aggiungi si apre con esso.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Le code possono anche chiudere l'app, sospendere o spegnere il Mac quando sono state completate (Scheduler) e possono essere eseguite in qualsiasi momento (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Salvare la cartella delle estensioni, aprire la pagina delle estensioni del browser, attivare la modalità Sviluppatore, scegliere Carica decompresso e scegliere la cartella.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Salvare il file del componente aggiuntivo e trascinarlo su una finestra Firefox. Firefox installa componenti aggiuntivi firmati. Vedere il README per firmare la propria copia.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installare il comando ndm, quindi per esempio: ndm https://example.com/file.zip --queue Notte";
 "Finding the qualities on offer…" = "Trovare le qualità offerte…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "I siti video vengono salvati nella migliore qualità disponibile, con immagine e suono uniti.";

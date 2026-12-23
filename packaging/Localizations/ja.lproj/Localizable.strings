@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "選択したダウンロードを再開";
 "Save" = "保存";
 "Save Extension Folder…" = "拡張機能フォルダを保存…";
-"Save Firefox Add-on…" = "Firefox アドオンを保存…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "保存先";
 "Save to (empty = the usual folder)" = "保存先 (空欄 = いつものフォルダ)";
 "Saved to" = "保存先";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "これらの種類で終わるリンクをコピーすると、そのリンクで追加ウインドウが開きます。";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "期待されるチェックサムはダウンロード完了時に自動で確認されます。キューは完了時にアプリを終了したり、Mac をスリープまたはシステム終了したりすることもできます（スケジューラ）。";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "拡張機能フォルダーを保存し、ブラウザーの拡張機能ページを開いてデベロッパーモードをオンにし、「パッケージ化されていない拡張機能を読み込む」でフォルダーを選択します。";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "アドオンファイルを保存し、Firefox のウインドウにドラッグします。Firefox は署名済みのアドオンをインストールします。自分のコピーへの署名は README を参照してください。";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "アドオンのページを開き、Add to Firefox をクリックします。Firefox が自動で最新の状態に保ちます。";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm コマンドをインストールしてから、例: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "利用できる画質を探しています…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "動画サイトは利用できる最高画質で、映像と音声を結合して保存されます。";

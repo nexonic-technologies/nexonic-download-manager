@@ -302,6 +302,9 @@
 
   // Never pressed, even with "download" in its name (a "Delete download" button, say).
   const NEVER = /delet|remov|cancel|clear|stop|pause|abort|discard|\bpay|\bbuy|purchas|order|checkout|subscri|upgrade|transfer|upload/i;
+  // The same words in a button's id or classes ("btnOrder" too), but not the names of page layout: border, clearfix, order-1.
+  const NEVER_NAMED = /delet|remov|cancel|clear(?! ?(?:fix|both|left|right|none|start|end))|stop|pause|abort|discard|\bpay|\bbuy|purchas|(?<!b)order(?! ?(?:\d|first|last|none))|checkout|subscri|upgrade|transfer|upload/;
+  const named = (b) => `${b.id} ${b.getAttribute("class") || ""}`.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z0-9]+/g, " ");
 
   /** The address a button carries itself (a link around or inside it, a data attribute, or its click code), or "". */
   function buttonLink(b) {
@@ -327,8 +330,8 @@
       // Only a button that says it downloads is pressed for the user, never any other. One with no words at all (an
       // icon) is known by its id or class.
       const said = [b.textContent, b.value, b.getAttribute("aria-label"), b.title].filter(Boolean).join(" ").trim();
-      const named = `${b.id} ${b.getAttribute("class") || ""}`;
-      if (!b.disabled && said.length < 200 && DOWNLOAD.test(said || named) && !NEVER.test(`${said} ${named}`)) { b.click(); return { pressed: true }; }
+      const name = `${b.id} ${b.getAttribute("class") || ""}`;
+      if (!b.disabled && said.length < 200 && DOWNLOAD.test(said || name) && !NEVER.test(said) && !NEVER_NAMED.test(named(b))) { b.click(); return { pressed: true }; }
     }
     const v = up(el, "video, audio") || playerAt(x, y);
     if (v) return { src: web(v.currentSrc || v.src), post: onVideoSite ? postLink(v) : "" };

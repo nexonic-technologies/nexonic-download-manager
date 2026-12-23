@@ -118,6 +118,7 @@ static object Qualities(System.Text.Json.Nodes.JsonNode msg)
     catch (Exception e) { return new { ok = false, error = e.Message }; }
 }
 
+var unopened = false;  // links handed over while the browser said more follow; the app opens with the last one
 while (NativeMessaging.Read(input) is { } msg)
 {
     var type = msg["type"]?.GetValue<string>();
@@ -157,7 +158,8 @@ while (NativeMessaging.Read(input) is { } msg)
             try
             {
                 new Inbox().Drop(job);
-                StartApp();
+                unopened = msg["more"] is System.Text.Json.Nodes.JsonValue m && m.TryGetValue<bool>(out var more) && more;
+                if (!unopened) StartApp();
                 NativeMessaging.Write(output, new { ok = true });
             }
             catch (Exception e)
@@ -177,4 +179,5 @@ while (NativeMessaging.Read(input) is { } msg)
             break;
     }
 }
+if (unopened) StartApp();
 return 0;

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Manohy ireo fampidinana voafaritra";
 "Save" = "Raiketo";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Raiketo ilay fampitomboana Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Raiketo anatin'ny";
 "Save to (empty = the usual folder)" = "Raiketo anatin'ny (foana = laha-tahiry mahazatra)";
 "Saved to" = "Voaraikitra tao";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Rehefa mandika rohy iray izay mifarana amin'ny iray amin'ireto karazana ireto ianao, dia hisokatra miaraka amin'izany ny fikandrana Fampidirana.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Voatsara hoazy ny checksums nantenaina rehefa vita ny fampidinana. Afaka miala amin'ny rindranasa, miato na manajanona ny Mac ihany koa ny filaharana rehefa vita izy ireo (mpikirakira).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Raiketo ny laha-tahirin'ny tovana, sokafy ny pejy fanitarana ny mpitety, apetaho ny fomba mpamorona, safidio ny \"Handefa ny tsy voatahiry\" ary safidio ilay laha-tahiry.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Raiketo ilay rakitry ny fampidirana dia atsofohy anatin'ny fikandrana Firefox. Ny Firefox dia mametraka ireo fampidirana izay efa nosoniavina; jereo ny README momba ny fanoratana sonia ny dika mitovy.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Hametraka ny baiko ndm, dia ohatra: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Mitady ny maha-izy azy ny fanomezana…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Voatahiry amin'ny kalitao tsara indrindra ireo tranonkalan-dahatsary, miaraka amin'ny sary sy ny feo.";

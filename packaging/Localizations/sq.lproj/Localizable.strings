@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Rinis shkarkimet e zgjedhura";
 "Save" = "Ruaj";
 "Save Extension Folder…" = "Ruaj kartelën e zgjerimit…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Ruaj në";
 "Save to (empty = the usual folder)" = "Ruaj në (bosh = kartela e zakonshme)";
 "Saved to" = "Ruaj në";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kur kopjon një lidhje që përfundon në një nga këto lloje, dritarja Shto hapet me të.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Shumat e pritura të kontrollit kontrollohen automatikisht kur përfundon një shkarkim. Rejat gjithashtu mund të mbyllin aplikimin, të pushojnë ose të mbyllin Mac kur ato përfundojnë (Planifikimi).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Ruaj kartelën e zgjerimit, hap faqen e zgjerimit të shfletuesit, aktivizo modalitetin e zhvilluesit, zgjidh Ngarko të shpërndarë dhe zgjedh kartelën.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Ruaj file e shtesës dhe tërhiqe në një dritare Firefox. Firefox instalon shtesat që janë nënshkruar; shiko README për nënshkrimin e kopjes tënde.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instalo komandën ndm, pastaj për shembull: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video sitet ruhen në cilësinë më të mirë të mundshme, me fotografi dhe tingull të bashkuar.";

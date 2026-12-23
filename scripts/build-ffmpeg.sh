@@ -14,6 +14,7 @@
 set -euo pipefail
 TARGET="$1"
 OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
 VERSION=n7.1
 FFMPEG_COMMIT=b08d7969c550a804a59511c7b83f2dd8cc0499b8   # the n7.1 tag; a moved tag stops the build
 WORK="$(mktemp -d)"
@@ -37,6 +38,15 @@ COMMON=(
   --enable-bsf=aac_adtstoasc,h264_mp4toannexb,hevc_mp4toannexb,extract_extradata,dump_extradata,vp9_superframe,av1_frame_merge
 )
 
+# FFmpeg's hand-written x86 code makes converting about three times as fast. It needs nasm; without it the plain C
+# version is built (slower, same result).
+# All of it or none: with only the nasm half off (up to 0.44), every resized video came out as stripes
+# (scripts/check-ffmpeg-picture.py looks for that in the finished apps).
+X86=(--disable-x86asm --disable-inline-asm)
+if command -v nasm >/dev/null; then X86=(--enable-x86asm); fi
+# For this computer's own processor: on ARM these switches would ask for x86 code (or drop ARM's); its fast code is always on.
+case "$(uname -m)" in x86_64|amd64) OWN=("${X86[@]}") ;; *) OWN=(--enable-asm) ;; esac
+
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 
 build() { # $1 = folder, rest = extra configure flags
@@ -44,6 +54,40 @@ build() { # $1 = folder, rest = extra configure flags
   mkdir -p "$dir" && cd "$dir"
   "$WORK/src/configure" "${COMMON[@]}" "$@" >/dev/null
   make -j"$JOBS" >/dev/null
+  one_program
+}
+
+# ffmpeg and ffprobe hold the same libraries, so two finished programs are nearly the same megabytes twice. Here ffprobe's
+# own few files are compiled once more under other names and linked into ffmpeg; "ffprobe" is then a tiny program that
+# starts the ffmpeg next to it as ffprobe (scripts/ffmpeg/). FFmpeg's source is not changed.
+# In the build folder: ffmpeg becomes the program that is both, ffprobe the tiny one.
+one_program() {
+  local mak=ffbuild/config.mak probe=(fftools/ffprobe.o fftools/cmdutils.o fftools/opt_common.o) names o
+  value() { sed -n "s/^$1=//p" "$mak" | head -1; }
+  local cc nm exe flags link
+  cc="$(value CC)"; nm="$(value NM_CMD | sed 's/ -.*//')"; exe="$(value EXESUF)"; flags="$(value CFLAGS)"; link="$(value LDFLAGS) $(value LDEXEFLAGS)"
+  # Every name those files define gets a prefix in the second copy (Apple's tools show names with a leading "_").
+  names="$(for o in "${probe[@]}"; do $nm "$o" | awk 'NF==3 && $2 ~ /^[TDBRSC]$/ {print $3}'; done | sort -u)"
+  if grep -qx _main <<<"$names"; then names="$(sed 's/^_//' <<<"$names")"; fi
+  names="$(grep -E '^[A-Za-z_][A-Za-z0-9_]*$' <<<"$names")"
+  grep -qx main <<<"$names" || { echo "ffprobe's own code was not found" >&2; exit 1; }
+  mkdir -p both keep && cp "${probe[@]}" keep/ && rm "${probe[@]}"
+  make "${probe[@]}" ECFLAGS="-Wno-missing-prototypes $(sed 's/.*/-D&=nxp_&/' <<<"$names" | tr '\n' ' ')" >/dev/null
+  mv "${probe[@]}" both/ && cp keep/*.o fftools/
+  rm fftools/ffmpeg.o && make fftools/ffmpeg.o ECFLAGS="-Wno-missing-prototypes -Dmain=nxf_main" >/dev/null
+  if [ "$exe" = .exe ]; then  # FFmpeg's headers undo a "main" given as an option on Windows: renamed in the finished files
+    o="$(value STRIP | sed 's/strip$/objcopy/')"
+    "$o" --redefine-sym main=nxf_main fftools/ffmpeg.o
+    "$o" --redefine-sym main=nxp_main both/ffprobe.o
+  fi
+  # shellcheck disable=SC2086  # flag lists
+  $cc $flags -c "$HERE/ffmpeg/both.c" -o both/both.o
+  printf 'LDEXEFLAGS += both/both.o both/ffprobe.o both/cmdutils.o both/opt_common.o\n' >> "$mak"
+  rm -f "ffmpeg_g$exe" "ffmpeg$exe" "ffprobe_g$exe" "ffprobe$exe"
+  make "ffmpeg$exe" >/dev/null
+  # shellcheck disable=SC2086
+  $cc $flags -Os "$HERE/ffmpeg/ffprobe.c" $link -o "ffprobe$exe"
+  $(value STRIP) "ffprobe$exe"
 }
 
 # ---- Converter (desktop only) ----
@@ -54,11 +98,16 @@ CONVERT=(
   --enable-zlib --enable-libmp3lame --enable-libvpx --enable-libwebp
   --enable-demuxer=avi,asf,flac,mpegps,mpegvideo,image2,gif,ico,aiff,ac3,eac3,concat,image_png_pipe,image_jpeg_pipe,image_bmp_pipe,image_webp_pipe,image_tiff_pipe
   --enable-muxer=gif,image2,wav,flac,ico,webp,avi,asf,tgp,flv,aiff,ac3
+  --enable-demuxer=rawvideo --enable-decoder=rawvideo  # pictures inside PDFs, for "Make smaller" (windows/Core/Shrink.cs)
   --enable-decoder=mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vc1,mpeg1video,mpeg2video,h263,mjpeg,png,bmp,gif,webp,tiff,theora
   --enable-decoder=flac,alac,mp1,mp2,wmav1,wmav2,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8,pcm_s16be,pcm_mulaw,pcm_alaw,adpcm_ms,adpcm_ima_wav
   --enable-encoder=aac,flac,pcm_s16le,opus,vorbis,libmp3lame,libvpx_vp9,mpeg4,mjpeg,png,bmp,gif,libwebp
   --enable-encoder=wmv2,wmav2,flv,tiff,pcm_s16be,ac3
-  --enable-parser=mpeg4video,mpegvideo,mjpeg,png,bmp,gif,webp,flac,vc1,h263
+  # Older and less common videos and sounds inside the formats above: Flash video, camera and editing files, phone sound
+  # (3GP), DVD and Blu-ray sound, 24-bit AIFF, WMA Pro.
+  --enable-decoder=flv,vp6,vp6a,vp6f,prores,dvvideo,cinepak,msvideo1,svq3,amrnb,amrwb,dca,truehd,mlp,wmapro,wmalossless,nellymoser,speex
+  --enable-decoder=pcm_s24be,pcm_s32be,pcm_f32be,pcm_f64le,pcm_f64be,pcm_s8,pcm_bluray,pcm_dvd,adpcm_swf,adpcm_ima_qt,dvbsub,pgssub
+  --enable-parser=mpeg4video,mpegvideo,mjpeg,png,bmp,gif,webp,flac,vc1,h263,dca,mlp,amr
   --enable-filter=scale,format,aformat,aresample,transpose,hflip,vflip,fps,split,palettegen,paletteuse,trim,atrim,setpts,asetpts,concat,null,anull,copy,acopy,pad,setsar
   --enable-filter=crop,overlay,volume,loudnorm,atempo,fade,afade,yadif,colorchannelmixer,aformat,pan
 )
@@ -196,7 +245,7 @@ case "$TARGET" in
       --pkg-config=pkg-config --pkg-config-flags=--static \
       --extra-cflags="-mmacosx-version-min=13.0 -I$DEPS/include" --extra-ldflags="-mmacosx-version-min=13.0 -L$DEPS/lib"
     build_deps x86_64 mac-x86_64
-    build x86_64 --arch=x86_64 --enable-cross-compile --target-os=darwin --cc="clang -arch x86_64" --disable-x86asm "${CONVERT[@]}" "${MAC[@]}" \
+    build x86_64 --arch=x86_64 --enable-cross-compile --target-os=darwin --cc="clang -arch x86_64" "${X86[@]}" "${CONVERT[@]}" "${MAC[@]}" \
       --pkg-config=pkg-config --pkg-config-flags=--static \
       --extra-cflags="-mmacosx-version-min=13.0 -I$DEPS/include" --extra-ldflags="-mmacosx-version-min=13.0 -L$DEPS/lib"
     lipo -create "$WORK/arm64/ffmpeg" "$WORK/x86_64/ffmpeg" -output "$OUT/ffmpeg"
@@ -205,13 +254,13 @@ case "$TARGET" in
   windows)
     build_deps win windows
     build win --arch=x86_64 --target-os=mingw32 --cross-prefix=x86_64-w64-mingw32- --enable-cross-compile \
-      --disable-x86asm "${CONVERT[@]}" "${MORE[@]}" --enable-mediafoundation --enable-encoder=h264_mf,hevc_mf \
+      "${X86[@]}" "${CONVERT[@]}" "${MORE[@]}" --enable-mediafoundation --enable-encoder=h264_mf,hevc_mf \
       --pkg-config=pkg-config --pkg-config-flags=--static --extra-cflags="-I$DEPS/include" --extra-ldflags="-static -L$DEPS/lib"
     cp "$WORK/win/ffmpeg.exe" "$WORK/win/ffprobe.exe" "$OUT/"
     ;;
   linux)
     build_deps linux linux
-    build linux --disable-x86asm "${CONVERT[@]}" "${MORE[@]}" --pkg-config=pkg-config --pkg-config-flags=--static \
+    build linux "${OWN[@]}" "${CONVERT[@]}" "${MORE[@]}" --pkg-config=pkg-config --pkg-config-flags=--static \
       --extra-cflags="-I$DEPS/include" --extra-ldflags="-static -L$DEPS/lib"
     cp "$WORK/linux/ffmpeg" "$WORK/linux/ffprobe" "$OUT/"
     strip "$OUT/ffmpeg" "$OUT/ffprobe" 2>/dev/null || true
@@ -223,7 +272,7 @@ case "$TARGET" in
     case "$TARGET" in
       android-arm64) cc=aarch64-linux-android29-clang; arch=(--arch=aarch64); host=aarch64-linux-android; abi=arm64-v8a ;;
       android-arm)   cc=armv7a-linux-androideabi29-clang; arch=(--arch=arm --cpu=armv7-a --disable-asm); host=arm-linux-androideabi; abi=armeabi-v7a ;;
-      android-x64)   cc=x86_64-linux-android29-clang; arch=(--arch=x86_64 --disable-x86asm); host=x86_64-linux-android; abi=x86_64 ;;
+      android-x64)   cc=x86_64-linux-android29-clang; arch=(--arch=x86_64 --disable-x86asm --disable-inline-asm); host=x86_64-linux-android; abi=x86_64 ;;
     esac
     # LAME (MP3) and libopus, pinned like the desktop libraries, built as static PIC libraries for this phone type.
     fetch_deps
@@ -250,7 +299,7 @@ case "$TARGET" in
     ;;
   native)
     build_deps native native
-    build native --disable-x86asm "${CONVERT[@]}" "${MORE[@]}" $(deps_flags)
+    build native "${OWN[@]}" "${CONVERT[@]}" "${MORE[@]}" $(deps_flags)
     cp "$WORK/native/ffmpeg" "$WORK/native/ffprobe" "$OUT/"
     ;;
   *) echo "usage: $0 mac|windows|linux|native|android-arm64|android-arm|android-x64 OUT_DIR" >&2; exit 2 ;;

@@ -15,9 +15,18 @@ public enum HLS {
         }
     }
 
+    /// One piece: a file of its own, or (with a length) a part of a file that holds many pieces.
+    public struct Piece: Equatable, Sendable {
+        public var url: URL
+        public var offset: Int64 = 0
+        public var length: Int64?
+
+        public init(url: URL, offset: Int64 = 0, length: Int64? = nil) { (self.url, self.offset, self.length) = (url, offset, length) }
+    }
+
     public struct Media: Equatable, Sendable {
-        public var segments: [URL]
-        public var initSegment: URL?
+        public var segments: [Piece]
+        public var initSegment: Piece?
         /// "NONE" or the encryption method the stream uses (protected streams are not saved).
         public var encryption: String
         public var isFragmentedMP4: Bool { initSegment != nil }
@@ -87,21 +96,42 @@ public enum HLS {
             guard !variants.isEmpty else { throw Failure.empty }
             return .master(variants: variants, audio: audio)
         }
-        var segments: [URL] = []
-        var initSegment: URL?
+        var segments: [Piece] = []
+        var initSegment: Piece?
+        var part: (length: Int64, offset: Int64?)?  // the next piece's #EXT-X-BYTERANGE
         var encryption = "NONE"
         for line in lines {
             if line.hasPrefix("#EXT-X-KEY") || line.hasPrefix("#EXT-X-SESSION-KEY") {
                 let m = attributes(line)["METHOD"] ?? "NONE"
                 if m != "NONE" { encryption = m }
             } else if line.hasPrefix("#EXT-X-MAP") {
-                initSegment = attributes(line)["URI"].flatMap(resolve)
+                let a = attributes(line), r = range(a["BYTERANGE"])
+                initSegment = a["URI"].flatMap(resolve).map { Piece(url: $0, offset: r?.offset ?? 0, length: r?.length) }
+            } else if line.hasPrefix("#EXT-X-BYTERANGE:") {
+                part = range(String(line.dropFirst("#EXT-X-BYTERANGE:".count)))
             } else if !line.hasPrefix("#"), let u = resolve(line) {
-                segments.append(u)
+                // Without its own start, a part begins where the piece before it (in the same file) ended.
+                var piece = Piece(url: u)
+                if let p = part {
+                    let before = segments.last.flatMap { $0.url == u ? $0 : nil }
+                    piece.offset = p.offset ?? before.flatMap { b in b.length.map { b.offset + $0 } } ?? 0
+                    piece.length = p.length
+                }
+                segments.append(piece)
+                part = nil
             }
         }
         guard !segments.isEmpty else { throw Failure.empty }
         return .media(Media(segments: segments, initSegment: initSegment, encryption: encryption))
+    }
+
+    /// "1000@200" (1,000 bytes from byte 200) or "1000" (the next 1,000 bytes).
+    private static func range(_ text: String?) -> (length: Int64, offset: Int64?)? {
+        let p = (text ?? "").trimmingCharacters(in: .whitespaces).split(separator: "@", omittingEmptySubsequences: false)
+        guard (1...2).contains(p.count), let length = Int64(p[0]), length > 0, length <= 1 << 40 else { return nil }
+        if p.count == 1 { return (length, nil) }
+        guard let offset = Int64(p[1]), (0..<(1 << 50)).contains(offset) else { return nil }
+        return (length, offset)
     }
 
     /// The best picture: most pixels, then the highest bit rate.
@@ -137,9 +167,9 @@ public enum FFmpeg {
         do {
             try p.run()
             p.waitUntilExit()
-            return p.terminationStatus == 0
-        } catch {
-            return false
-        }
+            if p.terminationStatus == 0 { return true }
+        } catch {}
+        try? FileManager.default.removeItem(at: output)  // no half-made file stays behind
+        return false
     }
 }

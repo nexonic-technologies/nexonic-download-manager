@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Hervat die gekose aflaaie";
 "Save" = "_Stoor";
 "Save Extension Folder…" = "Stoor Uitbreiding Gids…";
-"Save Firefox Add-on…" = "Stoor Firefox-inprop…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Stoor na";
 "Save to (empty = the usual folder)" = "Stoor na (leeg = die gewone gids)";
 "Saved to" = "Gestoor na";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Wanneer jy 'n skakel kopieer wat in een van hierdie tipes eindig, word die Voeg by venster met dit oopgemaak.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Verwagte kontrolesomme word outomaties getoets wanneer 'n aflaai klaar is. Wagtoue kan ook die program verlaat, slaap of die Mac afskakel wanneer hulle klaar is (Skeduleerder).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Stoor die uitbreidingsgids, open die blaaier se uitbreidingsbladsy, skakel op ontwikkelaarmodus, kies Laai uitgepak en kies die gids.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Stoor die byvoeg-lêer en trek dit na 'n Firefox-venster. Firefox installeer byvoegings wat onderteken is; sien die README vir die onderteken van jou kopie.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installeer die ndm opdrag, dan byvoorbeeld: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video-webwerwe word in die beste beskikbaar kwaliteit gestoor, met beeld en klank saamgevoeg.";

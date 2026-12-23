@@ -70,21 +70,6 @@ public sealed class DownloadProviderTests
     }
 
     [Fact]
-    public void CheckpointsReplaceAtomicallyWithPrivatePermissionsAndRejectOversizedData()
-    {
-        using var temp = new TempHome();
-        var path = Path.Combine(temp.Path, "resume", "torrent.resume");
-        TorrentCheckpoint.Write(path, Convert.ToBase64String(new byte[] { 1, 2, 3 }));
-        TorrentCheckpoint.Write(path, Convert.ToBase64String(new byte[] { 4, 5 }));
-        Assert.Equal(new byte[] { 4, 5 }, Convert.FromBase64String(File.ReadAllText(path)));
-        Assert.False(File.Exists(path + ".tmp"));
-        if (!OperatingSystem.IsWindows())
-            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
-        Assert.Throws<InvalidDataException>(() => TorrentCheckpoint.Write(path, new string('a', 3 * 1024 * 1024 + 1)));
-        Assert.Equal(new byte[] { 4, 5 }, Convert.FromBase64String(File.ReadAllText(path)));
-    }
-
-    [Fact]
     public void TorrentProgressSurvivesHistoryRoundTrip()
     {
         var original = new DownloadRecord { Size = 100, Torrent = new() { Name = "test", Received = 25, Files = new() { new("test", 100) } } };

@@ -139,20 +139,35 @@ object MimeExt {
 
 /** Shared speed limit in bytes per second (0 = no limit). */
 class SpeedLimiter(@Volatile var bytesPerSecond: Long = 0) {
-    private var windowStart = System.nanoTime()
-    private var used = 0L
+    private var available = 0.0
+    private var last = 0L
+    private var ratedAt = 0L
 
-    fun take(bytes: Int) {
+    /**
+     * Counts [bytes] and waits as long as the limit asks: what one connection takes too early, all of them wait for, so many
+     * connections together stay at the limit. The wait ends early when the limit changes or [goOn] says stop.
+     */
+    fun take(bytes: Int, goOn: () -> Boolean = { true }) {
         val limit = bytesPerSecond
         if (limit <= 0) return
-        val sleep: Long
-        synchronized(this) {
+        var left = synchronized(this) {
             val now = System.nanoTime()
-            if (now - windowStart >= 1_000_000_000L) { windowStart = now; used = 0 }
-            used += bytes
-            sleep = if (used > limit) (1_000_000_000L - (now - windowStart)) / 1_000_000L else 0
+            if (ratedAt != limit) { ratedAt = limit; available = limit.toDouble(); last = now }
+            available = minOf(limit.toDouble(), available + (now - last) / 1e9 * limit) - bytes
+            last = now
+            if (available >= 0) 0L else (-available / limit * 1000).toLong()
         }
-        if (sleep > 0) Thread.sleep(sleep)
+        while (left > 0 && bytesPerSecond == limit && goOn()) {
+            val part = minOf(left, 200L)
+            Thread.sleep(part)
+            left -= part
+        }
+    }
+
+    /** How much to read before the next pause: small steps when the limit is low, so no connection stays silent for long. */
+    fun step(wanted: Int): Int {
+        val limit = bytesPerSecond
+        return if (limit <= 0) wanted else minOf(wanted.toLong(), maxOf(4096L, limit / 8)).toInt()
     }
 }
 
@@ -414,7 +429,7 @@ class Transfer(
                 // each other (or for a flush of the whole file). Where to write is still decided under the lock.
                 val handle = RandomAccessFile(file, "rw").also { out = it }
                 while (alive(g)) {
-                    val n = input.read(buf)
+                    val n = input.read(buf, 0, limiter.step(buf.size))
                     if (n < 0) break
                     val (pos, count) = synchronized(lock) {
                         if (!alive(g) || raf == null) {
@@ -435,7 +450,7 @@ class Transfer(
                         synchronized(lock) { seg.written += count }
                     }
                     val w = count
-                    if (w > 0) { total.addAndGet(w.toLong()); governor.received(w.toLong()); progressed = true; attempts = 0; limiter.take(w) }
+                    if (w > 0) { total.addAndGet(w.toLong()); governor.received(w.toLong()); progressed = true; attempts = 0; limiter.take(w) { alive(g) } }
                     if (finished) break
                 }
                 if (!alive(g)) return

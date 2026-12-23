@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Nexonic.Core;
@@ -148,6 +147,8 @@ public sealed record MediaInfo(TimeSpan? Duration, string? VideoCodec, string? A
 {
     public bool HasVideo => VideoCodec != null;
     public bool HasAudio => AudioCodec != null;
+    /// <summary>Pictures per second, as ffmpeg writes it for a filter ("25", "30000/1001"), or null.</summary>
+    public string? FrameRate { get; init; }
 }
 
 /// <summary>One subtitle: when it shows and its text (lines separated by \n).</summary>
@@ -422,7 +423,16 @@ public static class Converter
         var a = Regex.Match(ffmpegOutput, @"Stream #\S+.*?: Audio: ([A-Za-z0-9_]+)");
         return new MediaInfo(duration, v.Success ? v.Groups[1].Value : null, a.Success ? a.Groups[1].Value : null,
             v.Success ? int.Parse(v.Groups[2].Value, CultureInfo.InvariantCulture) : 0,
-            v.Success ? int.Parse(v.Groups[3].Value, CultureInfo.InvariantCulture) : 0);
+            v.Success ? int.Parse(v.Groups[3].Value, CultureInfo.InvariantCulture) : 0) { FrameRate = ParseRate(ffmpegOutput) };
+    }
+
+    static string? ParseRate(string ffmpegOutput)
+    {
+        var m = Regex.Match(ffmpegOutput, @"Stream #\S+.*?: Video: [^\n]*?, (\d+(?:\.\d+)?) fps");
+        if (!m.Success || !double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var fps) || fps is < 1 or > 240) return null;
+        // 23.98, 29.97 and 59.94 are 24, 30 and 60 pictures in 1.001 seconds.
+        var whole = Math.Ceiling(fps);
+        return Math.Abs(fps - whole / 1.001) < 0.01 && fps != whole ? $"{whole * 1000}/1001" : Num(fps);
     }
 
     public static async Task<MediaInfo> ProbeAsync(string ffmpeg, string input, CancellationToken ct = default)
@@ -454,18 +464,23 @@ public static class Converter
 
     static bool CanCopyVideo(string format, MediaInfo info) => format switch
     {
-        "mp4" or "mov" => info.VideoCodec is "h264" or "hevc" or "mpeg4" or "av1",
+        "mp4" => info.VideoCodec is "h264" or "hevc" or "mpeg4" or "av1",
+        "mov" => info.VideoCodec is "h264" or "hevc" or "mpeg4",  // QuickTime files hold no AV1
         "mkv" => true,
         "webm" => info.VideoCodec is "vp8" or "vp9" or "av1",
         _ => false,
     };
     static bool CanCopyAudio(string format, MediaInfo info) => format switch
     {
-        "mp4" or "mov" or "m4a" => info.AudioCodec is "aac" or "mp3" or "alac" or "opus" or "ac3" or "eac3",
-        "mkv" => true,
+        "mp4" or "m4a" => info.AudioCodec is "aac" or "mp3" or "alac" or "opus" or "ac3" or "eac3",
+        "mov" => info.AudioCodec is "aac" or "mp3" or "alac" or "ac3" or "eac3",  // …and no Opus
+        "mkv" => info.AudioCodec is not ("adpcm_ima_qt" or "adpcm_swf" or "nellymoser" or "amr_nb" or "amr_wb" or "pcm_dvd"),  // no place for these
         "webm" => info.AudioCodec is "opus" or "vorbis",
         _ => false,
     };
+    /// <summary>Recordings without an index, where a jump to a time isn't exact.</summary>
+    static readonly string[] NoIndex = { ".ts", ".m2ts", ".mts", ".mpg", ".mpeg", ".vob" };
+
     static bool CanCopy(string format, MediaInfo info) =>
         (!info.HasVideo || CanCopyVideo(format, info)) && (!info.HasAudio || CanCopyAudio(format, info));
 
@@ -750,9 +765,26 @@ public static class Converter
 
         // One file: the whole of it or a part, converted, compressed or copied.
         var trimmed = o.Start is { } || o.End is { };
-        if (o.Start is { } start) a.AddRange(new[] { "-ss", Seconds(start) });
+        // Recordings (.ts, .mpg) have no index, so ffmpeg may land between two full pictures and lose the first seconds: it
+        // starts a little earlier there, and what comes before the part is cut away again.
+        var noIndex = NoIndex.Contains(Path.GetExtension(inputs[0]).ToLowerInvariant());
+        var ahead = o.Start is { } cut && !SoundFormats.Contains(format) && noIndex
+            ? TimeSpan.FromSeconds(Math.Min(cut.TotalSeconds, 12)) : TimeSpan.Zero;
+        // Changing the times makes ffmpeg forget the frame rate, and the MPEG-4 encoder can't work with a recording's fine clock.
+        var steady = noIndex && info.FrameRate is { } rate ? $",fps={rate}" : "";
+        string[] skipPicture = [], skipSound = [];
+        if (ahead > TimeSpan.Zero)
+        {
+            var from = Num(ahead.TotalSeconds);
+            var part = $"trim=start={from}" + (o.End is { } to ? $":end={Num((to - o.Start!.Value + ahead).TotalSeconds)}" : "");
+            skipPicture = [$"{part},setpts=PTS-{from}/TB{steady}"];
+            skipSound = [$"a{part},asetpts=PTS-{from}/TB"];
+        }
+        if (o.Start is { } start && start > ahead) a.AddRange(new[] { "-ss", Seconds(start - ahead) });
         if (o.End is { } end) a.AddRange(new[] { "-to", Seconds(end) });
         if (format == "m4r" && o.End == null) a.AddRange(new[] { "-t", "40" });  // ringtones are at most 40 seconds
+        // Old formats (MPEG, some AVI) leave times out that MKV and MP4 need when the video is copied as it is.
+        if (Muxable.Contains(format)) a.AddRange(new[] { "-fflags", "+genpts" });
         a.AddRange(new[] { "-i", FileArg(inputs[0]) });
         var shrinking = action == ConvertAction.Compress && o.TargetSizeMB == null;
         // Making smaller: light keeps the "balanced" quality, medium and strong use the "small" one (strong also at a lower size).
@@ -766,6 +798,7 @@ public static class Converter
         {
             var f = PictureFilters(o);
             f.Insert(0, $"fps=1/{Num(Math.Max(0.04, o.FrameEvery))}");
+            f.InsertRange(0, skipPicture);
             a.AddRange(new[] { "-vf", string.Join(",", f), "-c:v", "mjpeg", "-q:v", Rate(o.Quality, "2", "3", "6"), "-pix_fmt", "yuvj420p", "-f", "image2", FileArg(output) });
             return a;
         }
@@ -773,6 +806,7 @@ public static class Converter
         {
             var f = PictureFilters(o, 480);
             f.Insert(0, $"fps={(o.FrameRate is > 0 and <= 30 ? o.FrameRate : 12)}");
+            f.InsertRange(0, skipPicture);
             f.AddRange(TextFilters(o, cues, FinalSize(o, info, 480), o.Start ?? TimeSpan.Zero));
             if (Math.Abs(o.Speed - 1) > 0.001) f.Add($"setpts=PTS/{Num(Math.Clamp(o.Speed, 0.25, 4))}");
             AddPictureGraph(a, f, new List<string> { "split[pa][pb];[pa]palettegen[pp];[pb][pp]paletteuse" }, null, o, FinalSize(o, info, 480));
@@ -797,13 +831,22 @@ public static class Converter
         var defaultMax = shrinking ? ShrinkVideoWidth(o) : format == "3gp" ? 640 : (int?)null;
         var size = FinalSize(o, info, defaultMax);
         var picture = PictureFilters(o, defaultMax);
+        picture.InsertRange(0, skipPicture);
         var burn = cues is { Count: > 0 } && (o.BurnSubtitles || format is not ("mp4" or "mov" or "mkv" or "webm"));
         picture.AddRange(TextFilters(o, burn ? cues : null, size, o.Start ?? TimeSpan.Zero));
         var timing = TimeFilters(o, length);
+        if (Math.Abs(o.Speed - 1) > 0.001 && o.FrameRate is not > 0) timing[0] += steady;
         var sounds = o.Mute ? new List<string>() : SoundFilters(o, length);
+        sounds.InsertRange(0, skipSound);
         var softSubs = !string.IsNullOrWhiteSpace(o.Subtitles) && !burn;
         if (logo != null) a.AddRange(new[] { "-i", FileArg(logo) });
-        if (softSubs) a.AddRange(new[] { "-i", FileArg(o.Subtitles!) });
+        if (softSubs)
+        {
+            // The subtitles keep to the picture when only a part is kept.
+            if (o.Start is { } subsFrom) a.AddRange(new[] { "-ss", Seconds(subsFrom) });
+            if (o.End is { } subsTo) a.AddRange(new[] { "-to", Seconds(subsTo) });
+            a.AddRange(new[] { "-i", FileArg(o.Subtitles!) });
+        }
         var subsInput = logo != null ? 2 : 1;
 
         // Copy the streams as they are when nothing has to change: fast and without any loss.
@@ -890,7 +933,7 @@ public static class Converter
     static void SubtitleCodec(List<string> a, string format, bool soft)
     {
         if (!soft) return;
-        a.AddRange(new[] { "-c:s", format switch { "mp4" or "mov" => "mov_text", "webm" => "webvtt", _ => "srt" } });
+        a.AddRange(new[] { "-c:s", format switch { "mp4" or "mov" => "mov_text", "webm" => "webvtt", _ => "subrip" } });
     }
 
     static void Container(List<string> a, string format)
@@ -912,6 +955,18 @@ public static class Converter
         return to > from ? to - from : null;
     }
 
+    /// <summary>A file's own format, or the closest one the Converter can write (a part of a .ts or .mpg is saved as MP4).</summary>
+    static string OwnFormat(string input)
+    {
+        var ext = Path.GetExtension(input).TrimStart('.').ToLowerInvariant();
+        return KindOf(input) switch
+        {
+            ConvertKind.Video => Muxable.Contains(ext) ? ext : ext == "asf" ? "wmv" : "mp4",
+            ConvertKind.Audio => SoundFormats.Contains(ext) ? ext : ext switch { "aif" => "aiff", "oga" => "ogg", _ => "m4a" },
+            _ => ext,
+        };
+    }
+
     /// <summary>The format a job writes and the name it is saved under (before its temporary name).</summary>
     public static (string Format, string? Suffix) ResultFormat(ConvertAction action, string input, ConvertOptions o)
     {
@@ -928,7 +983,7 @@ public static class Converter
                 ConvertKind.Document => throw new ConvertException("Only Word, Excel and PowerPoint files (DOCX, XLSX, PPTX) and OpenDocument files can be made smaller. Save older files in the new format first."),
                 _ => throw new ConvertException("Only videos, sounds, pictures, PDFs and Office files can be made smaller"),
             }, "(small)"),
-            ConvertAction.Trim => (string.IsNullOrEmpty(o.Format) ? ext : Extension(o.Format), "(part)"),
+            ConvertAction.Trim => (string.IsNullOrEmpty(o.Format) ? OwnFormat(input) : Extension(o.Format), "(part)"),
             ConvertAction.Join => (string.IsNullOrEmpty(o.Format) ? (KindOf(input) == ConvertKind.Audio ? "mp3" : "mp4") : Extension(o.Format), "(joined)"),
             ConvertAction.AddSound => (string.IsNullOrEmpty(o.Format) ? (Muxable.Contains(ext) ? ext : "mp4") : Extension(o.Format), "(new sound)"),
             ConvertAction.PdfMerge => ("pdf", "(merged)"),
@@ -942,7 +997,7 @@ public static class Converter
             ConvertAction.Frames => ("", "frames"),
             ConvertAction.PdfDelete or ConvertAction.PdfInsert => ("pdf", "(edited)"),
             ConvertAction.Combine => (o.Format.Equals("docx", StringComparison.OrdinalIgnoreCase) ? "docx" : "pdf", "(combined)"),
-            ConvertAction.Cut => (string.IsNullOrEmpty(o.Format) ? ext : Extension(o.Format), "(edited)"),
+            ConvertAction.Cut => (string.IsNullOrEmpty(o.Format) ? OwnFormat(input) : Extension(o.Format), "(edited)"),
             ConvertAction.SplitMedia => ("", "parts"),
             _ => (Extension(o.Format.TrimStart('.')), null),
         };

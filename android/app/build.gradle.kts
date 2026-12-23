@@ -77,7 +77,15 @@ android {
         buildConfig = true
     }
     packaging {
-        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Number tables of post-quantum ciphers that come along with the PDF library's Bouncy Castle: 8 MB no code here
+            // reads (that code itself is already left out by R8; see "Check the APKs" in .github/workflows/android.yml).
+            excludes += "/org/bouncycastle/pqc/**"
+        }
+        // The app's code is packed like everything else in the APK (about 4 MB less to download); Android unpacks and
+        // compiles it when the app is installed.
+        dex { useLegacyPackaging = true }
         // The video engine runs its programs from the installed native libraries, so they must be unpacked.
         jniLibs { useLegacyPackaging = true }
     }
@@ -95,6 +103,18 @@ android {
     lint {
         abortOnError = false
         checkReleaseBuilds = false
+    }
+}
+
+// The video engine's Python without the parts no program on a phone can use (about 2 MB less).
+tasks.matching { it.name.matches(Regex("merge(Debug|Release)NativeLibs")) }.configureEach {
+    val script = rootProject.file("../scripts/slim-android-python.py")
+    inputs.file(script)
+    doLast {
+        val bundles = outputs.files.asFileTree.matching { include("**/libpython.zip.so") }.files.map { it.path }
+        check(bundles.isNotEmpty()) { "libpython.zip.so was not found: the video engine would be missing" }
+        val done = ProcessBuilder(listOf("python3", script.path) + bundles).inheritIO().start().waitFor()
+        check(done == 0) { "slim-android-python.py failed" }
     }
 }
 

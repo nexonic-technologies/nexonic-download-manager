@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Repreneu les baixades seleccionades";
 "Save" = "Desa";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Desa a";
 "Save to (empty = the usual folder)" = "Desa a (buit = la carpeta habitual)";
 "Saved to" = "Desat a";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Quan copieu un enllaç que acaba en un d' aquests tipus, la finestra Afegeix s' obrirà amb ell.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Les sumes de comprovació esperades es comproven automàticament quan acaba una baixada. Les cues també poden sortir de l' aplicació, adormir- se o apagar el Mac quan han acabat (Planificador).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Deseu la carpeta d' extensions, obriu la pàgina d' extensions del navegador, activeu el mode Desenvolupador, escolliu Carrega descomprimit i seleccioneu la carpeta.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Deseu el fitxer de complement i arrossegueu- lo a una finestra Firefox. Firefox instal· la complements que estan signats; vegeu el README per a signar la vostra còpia.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instal·leu l'ordre ndm, i després, per exemple: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Els llocs de vídeo es desen amb la millor qualitat disponible, amb imatge i so junts.";

@@ -69,7 +69,7 @@ public static class Archives
         var root = Path.GetFullPath(folder) + Path.DirectorySeparatorChar;
         var name = Path.GetFileName(path).ToLowerInvariant();
         // Disposed however this method ends, also when opening the reader fails.
-        using var tar = name.EndsWith(".7z") || name.EndsWith(".rar") ? null : File.OpenRead(path);
+        using var tar = name.EndsWith(".7z", StringComparison.Ordinal) || name.EndsWith(".rar", StringComparison.Ordinal) ? null : File.OpenRead(path);
         var readerOptions = string.IsNullOrEmpty(password) ? new ReaderOptions() : new ReaderOptions { Password = password };
         // .tar (.gz, .bz2, .xz) is read in one pass; 7z and RAR (also split RAR sets) through their archive index.
         using var archive = tar == null ? ArchiveFactory.OpenArchive(new FileInfo(path), readerOptions) : null;

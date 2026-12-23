@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Тандалган жүктөөлөрүңүздү улантуу";
 "Save" = "Сактоо";
 "Save Extension Folder…" = "Папканы кеңейтүү катары сактоо…";
-"Save Firefox Add-on…" = "Firefox кошумчасын сактоо…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Кайда сактоо";
 "Save to (empty = the usual folder)" = "Сохранить в (пустое = обычная папка)";
 "Saved to" = "Сакталган жери";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Эгерде сиз шилтемени көчүрсөңүз, анда ал төмөнкүдөй типтердин бири менен аяктайт, андан кийин кошуу терезеси ачылат.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Жүктөө аяктаганда күтүлгөн контролдук суммалар автоматтык түрдө текшерилет. Жүктөө аяктаганда кезектер программадан чыгууга, эс алууга же Mac'ти өчүрүүгө мүмкүндүк берет (планировщик).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Плагин папкасын сактап, браузердин плагиндер бетин ачып, иштеп чыгуучулар режимине өтүп, \"Артыкчаларды жүктөө\" дегенди тандап, папканы тандаңыз.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Файл расширения сохраните и перетащите его в Firefox окно. Firefox устанавливает расширения, которые подписаны; о подписании копии см. README.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm командасын орнотуу, андан кийин мисалы: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Керектүү сапаттарды табуу…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Видео сайттары эң мыкты сапатта сакталат, сүрөт жана үн кошулуп.";

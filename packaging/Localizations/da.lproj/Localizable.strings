@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Genoptag de valgte downloads";
 "Save" = "Gem";
 "Save Extension Folder…" = "Gem udvidelsesmappe…";
-"Save Firefox Add-on…" = "Gem Firefox-tilføjelsesprogrammet…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Gem til";
 "Save to (empty = the usual folder)" = "Gem til (tom = den sædvanlige mappe)";
 "Saved to" = "Gemt til";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Når du kopierer et link, der ender i en af disse typer, åbnes vinduet Tilføj med det.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Forventede checksums kontrolleres automatisk, når en download er færdig.Køer kan også afslutte appen, sove eller lukke Mac'en, når de er færdige (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Gem udvidelsesmappen, åbn browserens udvidelsesside, skift til udviklertilstand, vælg Indlæs udpakket og vælg mappen.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Gem tilføjelsesfilen og træk den ind i et Firefox-vindue. Firefox installerer tilføjelser, der er signeret. Se README for at signere din kopi.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installer kommandoen ndm, og derefter f.eks.: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "At finde de kvaliteter, der tilbydes…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video sites gemmes i den bedste kvalitet til rådighed, med billede og lyd sammen.";

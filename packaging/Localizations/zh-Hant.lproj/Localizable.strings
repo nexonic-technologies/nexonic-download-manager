@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "繼續所選下載";
 "Save" = "儲存";
 "Save Extension Folder…" = "儲存擴充套件資料夾…";
-"Save Firefox Add-on…" = "儲存 Firefox 附加元件…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "儲存到";
 "Save to (empty = the usual folder)" = "儲存到(留空 = 常用資料夾)";
 "Saved to" = "已儲存到";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "當你複製以這些類型結尾的連結時，會帶著它開啟新增視窗。";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "下載完成後會自動校驗預期的校驗和。佇列完成後還可以退出應用程式、讓 Mac 睡眠或關機（計劃任務）。";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "儲存擴充套件資料夾，開啟瀏覽器的擴充套件頁面，開啟開發者模式，選擇“載入已解壓的擴充套件”並選中該資料夾。";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "儲存附加元件檔案並將其拖到 Firefox 視窗中。Firefox 會安裝已簽名的附加元件；如需為你的副本簽名，請參閱 README。";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "開啟附加元件頁面並按一下 Add to Firefox。Firefox 會自動保持更新。";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "安裝 ndm 命令，然後例如：ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "正在查詢可用畫質…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "影片網站會以可用的最佳畫質儲存，畫面和聲音合併。";

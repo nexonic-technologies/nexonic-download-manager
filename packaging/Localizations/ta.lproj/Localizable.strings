@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "தேர்ந்தெடுக்கப்பட்ட பதிவிறக்கங்களை தொடர்க";
 "Save" = "சேமி";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "இதற்கு சேமி";
 "Save to (empty = the usual folder)" = "சேமிக்க (காலி = வழக்கமான அடைவு)";
 "Saved to" = "சேமிக்கப்பட்ட இடம்";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "இந்த வகைகளில் ஒன்றில் முடிவடைகின்ற இணைப்பை நீங்கள் நகலெடுக்கும்போது, சேர் சாளரம் இதனுடன் திறக்கப்படும்.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "பதிவிறக்கம் முடிந்தவுடன் எதிர்பாராத செக்சம் தானாகவே சரிபார்க்கப்படும். வரிசைகளும் பயன்பாட்டிலிருந்து வெளியேறலாம், தூங்கலாம் அல்லது முடிந்தவுடன் Mac ஐ நிறுத்தலாம் (நேர்காணல்).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "விரிவாக்க அடைவினை சேமிக்கவும், உலாவியின் விரிவாக்கங்கள் பக்கத்தை திறக்கவும், உருவாக்குபவர் பாங்கை மாற்றவும், சுருக்கி இல்லாததை ஏற்று மற்றும் அடைவினை தேர்ந்தெடுக்கவும்.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "கூடுதல் கோப்பினை சேமித்து Firefox சாளரத்தில் இழுக்கவும். Firefox கையொப்பமிடப்பட்ட கூடுதல் கோப்புகளை நிறுவுகிறது; உங்கள் நகலை கையொப்பமிட README ஐ பார்க்கவும்.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm கட்டளையை நிறுவவும், உதாரணமாக: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "வீடியோ தளங்கள் கிடைக்கக்கூடிய சிறந்த தரத்தில் சேமிக்கப்படுகின்றன, படமும் ஒலியும் இணைக்கப்பட்டுள்ளன.";

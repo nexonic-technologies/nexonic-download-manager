@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Obnovenie vybratých stiahnutí";
 "Save" = "Uložiť";
 "Save Extension Folder…" = "Uložiť priečinok rozšírenia…";
-"Save Firefox Add-on…" = "Uložiť Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Uložiť do";
 "Save to (empty = the usual folder)" = "Uložiť do (prázdny = obvyklý priečinok)";
 "Saved to" = "Uložené do";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Keď skopírujete prepojenie, ktoré končí jedným z týchto typov, otvorí sa s ním okno Pridať.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Očakávané kontrolné súčty sa kontrolujú automaticky po dokončení sťahovania.Fronty môžu tiež ukončiť aplikáciu, spať alebo vypnúť Mac, keď sú hotové (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Uložte priečinok rozšírenia, otvorte stránku rozšírení prehliadača, prepnite na režim vývojára, vyberte položku Načítať rozbalené a vyberte priečinok.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Uložte súbor doplnku a presuňte ho do okna Firefox. Firefox inštaluje doplnky, ktoré sú podpísané. Pozrite si README pre podpísanie vašej kópie.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Nainštalujte príkaz ndm, potom napríklad: ndm https://example.com/file.zip --queue Noc";
 "Finding the qualities on offer…" = "Hľadanie ponúkaných kvalít…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video stránky sú uložené v najlepšej dostupnej kvalite, s obrazom a zvukom spojené.";

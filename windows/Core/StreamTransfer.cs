@@ -44,7 +44,8 @@ public sealed class StreamTransfer : IDownloader
         OwnLimiter.SetLimit((record.SpeedLimitKBps ?? 0) * 1024);
         var handler = Network.Handler(proxy ?? new ProxySettings());
         // Redirects are followed by hand (Network.SendAsync) so cookies and the login never reach another host.
-        http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        // No limit on a piece's whole time (a slow line may need minutes): only a silent server is given up, see FetchAsync.
+        http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     public Task StartAsync()
@@ -55,6 +56,8 @@ public sealed class StreamTransfer : IDownloader
 
     public void Pause()
     {
+        // Paused at the moment it finished: the file is already saved, so it stays Finished.
+        if (Record.Status == DownloadStatus.Finished) return;
         Record.Status = DownloadStatus.Paused;
         cts?.Cancel();
         Notify(true);
@@ -81,29 +84,49 @@ public sealed class StreamTransfer : IDownloader
         public int Code { get; } = code;
     }
 
-    async Task<byte[]> FetchAsync(Uri url, CancellationToken ct)
+    async Task<byte[]> FetchAsync(HLS.Piece piece, CancellationToken ct, long max = int.MaxValue)
     {
+        var silence = TimeSpan.FromSeconds(Math.Max(5, Network.Options.ReadTimeoutSeconds));
         var origin = new Uri(Record.Url);
         for (var attempt = 1; ; attempt++)
         {
             ct.ThrowIfCancellationRequested();
+            using var silent = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            silent.CancelAfter(silence);
             try
             {
-                using var res = await Network.SendAsync(http, url, u =>
+                using var res = await Network.SendAsync(http, piece.Url, u =>
                 {
                     var req = new HttpRequestMessage(HttpMethod.Get, u);
                     if (!string.IsNullOrEmpty(Record.Referrer)) req.Headers.TryAddWithoutValidation("Referer", Record.Referrer);
                     if (!string.IsNullOrEmpty(Record.UserAgent)) req.Headers.TryAddWithoutValidation("User-Agent", Record.UserAgent);
                     // Pieces often live on other hosts (CDNs): cookies and the login only go to the playlist's own server.
                     Network.AddPrivateHeaders(req, u, origin, Record.Cookies, Record.Username, Record.Password);
+                    if (piece.Length is long part) req.Headers.Range = new RangeHeaderValue(piece.Offset, piece.Offset + part - 1);
                     return req;
-                }, HttpCompletionOption.ResponseContentRead, ct);
+                }, HttpCompletionOption.ResponseHeadersRead, silent.Token);
                 if (!res.IsSuccessStatusCode) throw new HttpFailure((int)res.StatusCode);
-                var data = await res.Content.ReadAsByteArrayAsync(ct);
+                // A server that ignores ranges sends the whole file: only this piece's bytes are kept.
+                var skip = piece.Length != null && res.StatusCode == HttpStatusCode.OK ? piece.Offset : 0;
+                await using var body = await res.Content.ReadAsStreamAsync(silent.Token);
+                using var data = new MemoryStream();
+                var buffer = new byte[64 * 1024];
+                while (piece.Length is not long want || data.Length < want)
+                {
+                    silent.CancelAfter(silence);
+                    var n = await body.ReadAsync(buffer, silent.Token);
+                    if (n == 0) break;
+                    var from = (int)Math.Min(skip, n);
+                    skip -= from;
+                    var keep = piece.Length is long all ? (int)Math.Min(n - from, all - data.Length) : n - from;
+                    data.Write(buffer, from, keep);
+                    if (data.Length > max) throw new HLS.Failure("This link is not a video playlist");
+                }
                 if (data.Length == 0) throw new IOException("An empty piece was received");
-                return data;
+                if (piece.Length is long expected && data.Length < expected) throw new IOException("A piece arrived only in part");
+                return data.ToArray();
             }
-            catch (Exception) when (!ct.IsCancellationRequested && attempt < 6)
+            catch (Exception e) when (!ct.IsCancellationRequested && attempt < 6 && e is not HLS.Failure)
             {
                 await Task.Delay(TimeSpan.FromSeconds(Math.Min(30, Math.Pow(2, attempt - 1))), ct);
             }
@@ -111,7 +134,7 @@ public sealed class StreamTransfer : IDownloader
     }
 
     async Task<HLS.Playlist> PlaylistAsync(Uri url, CancellationToken ct) =>
-        HLS.Parse(System.Text.Encoding.UTF8.GetString(await FetchAsync(url, ct)), url);
+        HLS.Parse(System.Text.Encoding.UTF8.GetString(await FetchAsync(new HLS.Piece(url), ct, 32 << 20)), url);
 
     async Task RunAsync(CancellationToken ct)
     {
@@ -160,17 +183,14 @@ public sealed class StreamTransfer : IDownloader
         }
     }
 
-    async Task GetAsync(Uri url, string file, CancellationToken ct)
+    async Task GetAsync(HLS.Piece piece, string file, CancellationToken ct)
     {
         if (File.Exists(file)) { Count(new FileInfo(file).Length); return; } // already downloaded before a pause
-        var data = await FetchAsync(url, ct);
+        var data = await FetchAsync(piece, ct);
         await File.WriteAllBytesAsync(file + ".tmp", data, ct);
         File.Move(file + ".tmp", file, true);
         Count(data.Length);
-        var a = limiter.Consume(data.Length);
-        var b = OwnLimiter.Consume(data.Length);
-        var wait = a > b ? a : b;
-        if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+        await SpeedLimiter.PaceAsync(data.Length, limiter, OwnLimiter, ct);
     }
 
     void Count(long bytes)
@@ -198,7 +218,7 @@ public sealed class StreamTransfer : IDownloader
     static string Ext(string name, HLS.Media m)
     {
         if (m.IsFragmentedMp4) return name == "audio" ? ".m4a" : ".mp4";
-        var e = Path.GetExtension(m.Segments[0].AbsolutePath).ToLowerInvariant();
+        var e = Path.GetExtension(m.Segments[0].Url.AbsolutePath).ToLowerInvariant();
         return name == "audio" && e == ".aac" ? ".aac" : ".ts";
     }
 

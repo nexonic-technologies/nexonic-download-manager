@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "چونڊيل ڊائون لوڊ جاري رکو";
 "Save" = "محفوظ ڪريو";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "هتي محفوظ ڪريو";
 "Save to (empty = the usual folder)" = "(خاص = عام فائل)";
 "Saved to" = "هتي محفوظ ڪيو ويو";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "جڏھن اوھين ھڪ لنڪ جو ڪاپي ڪريو جنھن جي پڇاڙي ھڪ اھڙن قسمن مان ھڪڙي سان ٿئي ٿي، تڏھن شامل ڪرڻ واري ويڊيو ان سان کولبي.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "جڏهن ڊائون لوڊ مڪمل ٿئي ٿو تڏھن اميد ڪيل چيڪ سم پاڻمرادو چيڪ ڪيا ويندا آھن. جڏھن اھي مڪمل ٿين ٿا تڏھن صفون ايپليڪيشن مان نڪري سگھن ٿيون، سڪون ڪري سگھن ٿيون يا ميڪ کي بند ڪري سگھن ٿيون (شيڊولر).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ويڪيشن ڊرائيو محفوظ ڪريو، برائوزر جو ويڪيشن صفحو کوليو، ڊيولپر موڊ تي تبديل ڪريو، چونڊيو لوڊ ڊسڪ ۽ ڊرائيو چونڊيو.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "اضافي فائل محفوظ ڪريو ۽ ان کي Firefox ونڊو تي ڌڪيو. Firefox اضافا انسٽال ڪري ٿو جيڪي دستخط ٿيل آھن؛ پنھنجي ڪاپي کي دستخط ڪرڻ لاءِ README ڏسو.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm ڪمانڊ انسٽال ڪريو، پوءِ مثال طور: ndm https://example.com/file.zip --queue رات";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "وڊيو سائيٽون بهترين معيار ۾ محفوظ ڪيون ويون آهن، تصوير ۽ آواز سان گڏ.";

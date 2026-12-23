@@ -38,7 +38,7 @@ public sealed class ZsyncControl
             var colon = line.IndexOf(':');
             if (colon > 0) headers[line[..colon].Trim()] = line[(colon + 1)..].Trim();
         }
-        if (!headers.TryGetValue("zsync", out var version) || !version.StartsWith("0.6")) return null;
+        if (!headers.TryGetValue("zsync", out var version) || !version.StartsWith("0.6", StringComparison.Ordinal)) return null;
         if (!int.TryParse(headers.GetValueOrDefault("Blocksize"), out var bs) || bs < 512 || bs > 1 << 20 || (bs & (bs - 1)) != 0) return null;
         if (!long.TryParse(headers.GetValueOrDefault("Length"), out var length) || length <= 0) return null;
         var hl = (headers.GetValueOrDefault("Hash-Lengths") ?? "").Split(',');
@@ -105,7 +105,6 @@ public static class Zsync
         }
         var lastAlone = pairs ? new Dictionary<uint, List<int>> { [c.Rsums[n - 1]] = new() { n - 1 } } : null;
         if (limit == 0) return found;
-        var md4Block = new byte[bs];
         var w1 = Rsum(data.AsSpan(0, bs));
         var w2 = Rsum(data.AsSpan(bs, bs));
         var shift = (ushort)bs;
@@ -115,10 +114,10 @@ public static class Zsync
             var r1 = w1 & mask;
             if (pairs)
             {
-                if (index.TryGetValue(((ulong)r1 << 32) | (w2 & mask), out var list)) matched = Confirm(c, data, p, list, found, 2, md4Block);
-                if (!matched && lastAlone!.TryGetValue(r1, out var last) && found[n - 1] < 0) matched = Confirm(c, data, p, last, found, 1, md4Block);
+                if (index.TryGetValue(((ulong)r1 << 32) | (w2 & mask), out var list)) matched = Confirm(c, data, p, list, found, 2);
+                if (!matched && lastAlone!.TryGetValue(r1, out var last) && found[n - 1] < 0) matched = Confirm(c, data, p, last, found, 1);
             }
-            else if (index.TryGetValue(r1, out var list)) matched = Confirm(c, data, p, list, found, 1, md4Block);
+            else if (index.TryGetValue(r1, out var list)) matched = Confirm(c, data, p, list, found, 1);
             if (matched && p + bs < limit)
             {
                 p += bs;
@@ -142,7 +141,7 @@ public static class Zsync
     }
 
     /// <summary>Checks the strong (MD4) sums of the candidate block(s) at <paramref name="p"/> and records the ones that match.</summary>
-    static bool Confirm(ZsyncControl c, byte[] data, int p, List<int> candidates, long[] found, int run, byte[] scratch)
+    static bool Confirm(ZsyncControl c, byte[] data, int p, List<int> candidates, long[] found, int run)
     {
         var any = false;
         foreach (var i in candidates)

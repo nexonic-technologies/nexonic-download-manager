@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "निवडलेले डाउनलोड पुन्हा सुरू करा";
 "Save" = "संचयीत करा";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "येथे संचयीत करा";
 "Save to (empty = the usual folder)" = "येथे संचयीत करा (रिकामे = ठराविक संचयीका)";
 "Saved to" = "येथे संचयीत केले";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "या प्रकारांपैकी एका प्रकारात संपणारी लिंक तुम्ही प्रतिकृत केल्यावर, जोडा चौकट त्यासह उघडले जाईल.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "डाउनलोड पूर्ण झाल्यानंतर अपेक्षाकृत चेकसम आपोआप तपासले जातात. कतार अनुप्रयोग सोडू शकते, स्लीप करू शकते किंवा Mac बंद करू शकते जेव्हा ते पूर्ण होते (शैक्षणिक).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "विस्तारण संचयीका संचयीत करा, ब्राऊजरचे विस्तारण पान उघडा, डेव्हलपर पद्धतीवर स्विच करा, अनपॅक्ड दाखल करा निवडा व संचयीका निवडा.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "जोडणी फाइल संचयीत करा व ते Firefox चौकटीवर ढकलून टाका. Firefox जोडणी संस्थापित करते जे स्वाक्षरी केले गेले आहे; तुमची प्रत स्वाक्षरी करण्याकरीता README पहा.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm आदेश प्रतिष्ठापीत करा, मग उदाहरणार्थ: ndm https://example.com/file.zip --queue रात्र";
 "Finding the qualities on offer…" = "उपलब्ध असलेल्या गुणवत्तेचा शोध घेणे…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "यातील सर्वात महत्त्वाची बाब म्हणजे या चित्रपटात सर्वात जास्त दृश्ये आणि आवाज आहेत.";

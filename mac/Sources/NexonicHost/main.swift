@@ -86,6 +86,7 @@ func qualities(_ m: [String: Any]) -> [String: Any] {
             "qualities": c.video.prefix(12).map { ["height": $0.height, "size": $0.size ?? 0] }]
 }
 
+var unopened = false  // links handed over while the browser said more follow; the app opens with the last one
 while let message = try? NativeMessaging.read(from: input) {
     switch message["type"] as? String {
     case "ping":
@@ -121,7 +122,8 @@ while let message = try? NativeMessaging.read(from: input) {
         }
         do {
             try Inbox().drop(job)
-            openApp("nexonicdm://inbox")
+            unopened = message["more"] as? Bool ?? false
+            if !unopened { openApp("nexonicdm://inbox") }
             reply(["ok": true])
         } catch {
             reply(["ok": false, "error": error.localizedDescription])
@@ -135,3 +137,4 @@ while let message = try? NativeMessaging.read(from: input) {
         reply(["ok": false, "error": "Unknown message"])
     }
 }
+if unopened { openApp("nexonicdm://inbox") }

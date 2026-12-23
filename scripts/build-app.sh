@@ -52,7 +52,6 @@ cp -R packaging/Localizations/*.lproj "$APP/Contents/Resources/"
 cp -R engine "$APP/Contents/Resources/engine-plugins"
 sed "s/__VERSION__/$VERSION/g" packaging/Info.plist > "$APP/Contents/Info.plist"
 cp -R build/extension-chrome "$APP/Contents/Resources/Extension"
-cp "build/NexonicFirefoxAddon-$VERSION.xpi" "$APP/Contents/Resources/Firefox Add-on.xpi"
 
 # Prepared assets are generated only from branding/universal/master.png.
 cp branding/universal/generated/macos/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -72,11 +71,16 @@ fi
 EXTRA="build/dmg-extra"
 mkdir -p "$EXTRA"
 cp -R "$APP/Contents/Resources/Extension" "$EXTRA/Browser Extension"
-cp "$APP/Contents/Resources/Firefox Add-on.xpi" "$EXTRA/Firefox Add-on.xpi"
+# Firefox installs its add-on from Mozilla's page only: a link to it, not a file.
+cat > "$EXTRA/Firefox Add-on.webloc" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>URL</key><string>https://addons.mozilla.org/firefox/addon/nexonic-download-manager/</string></dict></plist>
+PLIST
 tiffutil -cathidpicheck packaging/dmg-background.png packaging/dmg-background@2x.png -out build/dmg-background.tiff 2>/dev/null
 python3 -m venv build/venv && build/venv/bin/pip install -q --require-hashes -r packaging/dmg-requirements.txt
 build/venv/bin/dmgbuild -s packaging/dmg-settings.py \
-  -D app="$APP" -D extension="$EXTRA/Browser Extension" -D xpi="$EXTRA/Firefox Add-on.xpi" \
+  -D app="$APP" -D extension="$EXTRA/Browser Extension" -D firefox="$EXTRA/Firefox Add-on.webloc" \
   -D icns="$APP/Contents/Resources/AppIcon.icns" -D background=build/dmg-background.tiff \
   "Nexonic Download Manager" "build/NexonicDownloadManager-$VERSION.dmg" >/dev/null
 echo "Built $APP, build/NexonicDownloadManager-$VERSION.dmg, build/NexonicExtension-$VERSION.zip and build/NexonicFirefoxAddon-$VERSION.xpi"

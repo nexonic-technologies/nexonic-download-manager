@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Layishela phantsi egronjiweyo";
 "Save" = "Gcina";
 "Save Extension Folder…" = "Gcina Isiqulathi Seefayili Sesiqendu…";
-"Save Firefox Add-on…" = "Gcina i-Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Gcina Kwi";
 "Save to (empty = the usual folder)" = "Gcina Kwi (engenanto = isiqulathi seefayili esiqhelekileyo)";
 "Saved to" = "Gcina kwi";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Xa ukopa ikhonkco eliphelela kwinye yazo zonke iintlobo, i Yongeza i window ivula nayo.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ii-checksums ezilindelekileyo zivavanywa ngokuzenzekelayo xa kukhupho lugqityiwe. Iifolokhwe zinokuphuma kwinkqubo, ziphumle okanye zivale i-Mac xa zigqityiwe (Umcwangcisi).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Gcina isiqulathi seefayili sesiqhoboshelo, vula iphepha lesiqhoboshelo somkhangeli zincwadi, tshintshela kwimo yophuhlisi, khetha Faka ngaphandle koxinzelelo uze ukhethe isiqulathi seefayili.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Gcina ifayili yokongeza uze uyirhoxise kwifestile ye-Firefox. I-Firefox ifaka ukongeza okutyikityiweyo; bona i README yotyikitya ikopi yakho.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Faka umyalelo we-ndm, ngoko umzekelo: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Ukufumana iimpawu ezinikezelwa…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Iindawo zevidiyo zigcinwa kumgangatho olungileyo ofumanekayo, ngomfanekiso nesandi esidityanisiweyo.";

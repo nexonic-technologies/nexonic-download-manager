@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Daŭrigi la elektitajn elŝutojn";
 "Save" = "Konservi";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Konservi al";
 "Save to (empty = the usual folder)" = "Konservi en (malplena = la kutima dosierujo)";
 "Saved to" = "Konservita en";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kiam vi kopias ligilon, kiu finiĝas per unu el tiuj tipoj, la Aldoni fenestro malfermiĝas kun ĝi.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Atendataj kontrolsumoj estas aŭtomate kontrolitaj kiam elŝuto finiĝas. Vicoj povas ankaŭ forlasi la aplikaĵon, dormi aŭ malŝalti la Maŝinon kiam ili estas finitaj (Planilo).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Konservu la kromprogrametan dosierujon, malfermu la kromprogrametan paĝon de la retumilo, ŝaltu la programistan reĝimon, elektu Ŝargi elŝutitan kaj elektu la dosierujon.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Konservu la kromprograman dosieron kaj ŝovu ĝin en Firefox- fenestron. Firefox instalas kromprogramojn, kiuj estas subskribitaj; vidu la README por subskribi vian kopion.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instali la ndm komandon, tiam ekzemple: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "La videoj estas konservitaj en la plej bona kvalito disponebla, kun bildo kaj sono kunigitaj.";

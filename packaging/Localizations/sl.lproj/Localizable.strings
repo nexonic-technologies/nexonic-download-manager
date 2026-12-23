@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Nadaljevanje izbranih prenosov";
 "Save" = "Shrani";
 "Save Extension Folder…" = "Shrani razširitveno mapo…";
-"Save Firefox Add-on…" = "Shrani dodatek Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Shrani v";
 "Save to (empty = the usual folder)" = "Shrani v (prazno = običajna mapa)";
 "Saved to" = "Shranjeno v";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Ko kopirate povezavo, ki se konča z eno od teh vrst, se z njo odpre okno Dodaj.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Pričakovane kontrolne vsote se samodejno preverijo, ko je prenos končan, čakalne vrste pa lahko tudi zapustijo aplikacijo, prenehajo delovati ali zaustavijo Mac, ko so končane (razporejevalnik).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Shranite mapo z razširitvami, odprite stran z razširitvami brskalnika, preklopite v način za razvijalce, izberite Naloži razpakirano in izberite mapo.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Shranite datoteko dodatka in jo povlecite v okno Firefox. Firefox namesti dodatke, ki so podpisani. Glejte README za podpisovanje vaše kopije.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Namestite ukaz ndm, nato pa na primer: ndm https://example.com/file.zip --queue Noč";
 "Finding the qualities on offer…" = "Iskanje kakovosti v ponudbi…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Video strani so shranjene v najboljši kakovosti, ki je na voljo, s sliko in zvokom združeni.";

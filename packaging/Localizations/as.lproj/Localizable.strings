@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "নিৰ্বাচিত ডাউনল'ডসমূহ পুনৰাম্ভ কৰক";
 "Save" = "সংৰক্ষণ কৰক";
 "Save Extension Folder…" = "এক্সটেনশন ফোল্ডাৰ সংৰক্ষণ কৰক…";
-"Save Firefox Add-on…" = "Firefox যোগান সংৰক্ষণ কৰক…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ইয়াত সংৰক্ষণ কৰক";
 "Save to (empty = the usual folder)" = "ইয়াত সংৰক্ষণ কৰক (ৰিক্ত = সাধাৰণ ফোল্ডাৰ)";
 "Saved to" = "ইয়াত সংৰক্ষণ কৰা হৈছে";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "এই ধৰণৰ এটাত শেষ হোৱা এটা লিঙ্ক কপি কৰোঁতে, যোগ কৰক উইন্ডো ইয়াৰ সৈতে খোলা হ'ব।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ডাউনল'ড সমাপ্ত হ'লে প্ৰত্যাশিত চেকসামসমূহ স্বয়ংক্ৰিয়ভাৱে পৰীক্ষা কৰা হয়। ক'লাসমূহে এপ্লিকেচনৰ পৰা প্ৰস্থান কৰিব পাৰে, শ্বিড অথবা Mac বন্ধ কৰিব পাৰে যেতিয়া তেওঁলোকে সমাপ্ত হয় (অৱস্থাপক)।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "এক্সটেনশন ফোল্ডাৰ সংৰক্ষণ কৰক, ব্ৰাউছাৰ এক্সটেনশন পৃষ্ঠা খোলক, ডেভেলপৰ মোড সক্ৰিয় কৰক, আন-প্যাক কৰা লোড কৰক আৰু ফোল্ডাৰ নিৰ্বাচন কৰক।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "এক্সটেনশন নথিপত্ৰ সংৰক্ষণ কৰক আৰু ইয়াক এটা Firefox উইন্ডোলৈ টানি আনক। Firefox দ্বাৰা স্বাক্ষৰিত এক্সটেনশন ইনস্টল কৰা হয়; আপোনাৰ কপি স্বাক্ষৰ কৰাৰ বাবে README চাওক।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm কমান্ড ইনস্টল কৰক, তাৰ পিছত উদাহৰণস্বৰূপ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "উপলব্ধ বৈশিষ্ট্যসমূহ অনুসন্ধান কৰা হৈছে…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ভিডিঅ' ৱেবছাইটসমূহ উপলব্ধ সৰ্বোত্তম গুণমানত সংৰক্ষণ কৰা হয়, ছবি আৰু শব্দৰ সৈতে সংযুক্ত কৰা হয়।";

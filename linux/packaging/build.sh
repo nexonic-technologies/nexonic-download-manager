@@ -25,21 +25,19 @@ mkdir -p "$APP" "$SYS"
 
 python3 "$ROOT/scripts/build-torrent-native.py" "$RID"
 echo "== App ($RID)"
-dotnet publish "$ROOT/linux/App/App.csproj" -c Release -r "$RID" --self-contained -p:Version="$VERSION" -p:DebugType=embedded -p:SatelliteResourceLanguages=en -o "$APP" -nologo
-dotnet publish "$ROOT/linux/App/App.csproj" -c Release -r "$RID" --self-contained false -p:Version="$VERSION" -p:DebugType=embedded -p:SatelliteResourceLanguages=en -o "$SYS" -nologo
-# The browser helper and ndm command share the app's runtime: only their own files are added.
-host() { # SELF_CONTAINED DEST
-  dotnet publish "$ROOT/windows/Host/Host.csproj" -c Release -r "$RID" --self-contained "$1" -p:Version="$VERSION" \
-    -p:InvariantGlobalization=true -o "$OUT/host" -nologo
-  cp "$OUT/host"/nexonic-host "$OUT/host"/nexonic-host.dll "$OUT/host"/nexonic-host.deps.json "$OUT/host"/nexonic-host.runtimeconfig.json "$2/"
-  rm -rf "$OUT/host"
+publish() { # DEST, extra options. The browser helper and ndm command come with the app (linux/App/App.csproj).
+  local dest="$1"; shift
+  dotnet publish "$ROOT/linux/App/App.csproj" -c Release -r "$RID" -p:Version="$VERSION" -p:DebugType=embedded \
+    -p:SatelliteResourceLanguages=en -p:InvariantGlobalization=true -p:PublishReadyToRun=true "$@" -o "$dest" -nologo
 }
-host true "$APP"
-host false "$SYS"
+publish "$APP" --self-contained true -p:PublishTrimmed=true -p:EnableTrimAnalyzer=false
+publish "$SYS" --self-contained false
 find "$APP" "$SYS" -name "*.pdb" -delete
 # Debugger and crash-dump support of the bundled .NET (used only by attached debuggers and dump tools, never by the app;
 # its own crash reports are plain text): about 4 MB less to download and install.
 rm -f "$APP"/libmscordaccore.so "$APP"/libmscordbi.so "$APP"/createdump
+# Garbage collectors and tracing of .NET that only start when asked for by an environment variable.
+rm -f "$APP"/libclrgc.so "$APP"/libclrgcexp.so "$APP"/libcoreclrtraceptprovider.so
 
 python3 "$ROOT/scripts/build-extensions.py" >/dev/null
 extras() { # DEST: everything besides .NET and the app itself
@@ -51,7 +49,6 @@ extras() { # DEST: everything besides .NET and the app itself
   # The video engine itself is not shipped: the app downloads the official release the first time a video is saved.
   chmod 755 "$1/ffmpeg" "$1/ffprobe" "$1/qjs" "$1/NexonicDownloadManager" "$1/nexonic-host"
   cp -R "$ROOT/build/extension-chrome" "$1/Extension"
-  cp "$ROOT/build/NexonicFirefoxAddon-$VERSION.xpi" "$1/Firefox Add-on.xpi"
   cp "$PKG/nexonic-download-manager.png" "$1/"
   mkdir -p "$1/icons"
   cp "$ROOT"/branding/universal/generated/linux/*.png "$1/icons/"

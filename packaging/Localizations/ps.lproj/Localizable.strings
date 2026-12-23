@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ټاکل شوي رالېښنې پرمخبيول";
 "Save" = "ساتل_";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ساتل په";
 "Save to (empty = the usual folder)" = "ته ساتل (تشه = دوديز پوښۍ)";
 "Saved to" = "ساتل شوی په";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "کله چې تاسو يو تړنه چې په يو له دې ډولونو پای ته، د زياتول کړکۍ سره پرانيستل.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "اټکل checksums په اتوماتيک ډول کتل کیږي کله چې یو ډاونلوډ پای ته رسیږي. Queues هم کولی شي د غوښتنلیک پریږدي، خوب یا د Mac بند کړي کله چې دوی ترسره کیږي (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "د پراختیا پوښۍ خوندي کړئ، د لټونګر د پراختیاوو پاڼه پرانیزئ، د پراختیا کونکي په حالت کې بدل کړئ، غوره کړئ لوډ unpacked او پوښۍ وټاکئ.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "د add-on دوتنه وساتئ او په Firefox کړکۍ کې یې وغورځوئ. Firefox add-ons نصبوي چې لاسلیک شوي؛ د خپل کاپي لاسلیک لپاره README وګورئ.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "د ویډیو سایټونه په غوره کیفیت کې خوندي شوي، د عکس او غږ سره یوځای شوي.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Tkompli l-downloads magħżula";
 "Save" = "Żomm";
 "Save Extension Folder…" = "Save Folder Estensjoni…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Iffranka għal";
 "Save to (empty = the usual folder)" = "Save to (vojt = il-fowlder tas-soltu)";
 "Saved to" = "Saved to";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Meta tikkopja link li jintemm f'wieħed minn dawn it-tipi, it-tieqa Żid tiftaħ magħha.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Checksums mistennija huma ċċekkjati awtomatikament meta download jispiċċa.Kjuwijiet jistgħu wkoll joħorġu l-app, irqad jew itfi l-Mac meta jkunu saru (Schedule).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Issejvja l-fowlder tal-estensjoni, tiftaħ il-paġna tal-estensjonijiet tal-browser, taqleb fuq il-modalità Developer, agħżel Load unpacked u agħżel il-fowlder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Save l-fajl add-on u drag fuq tieqa Firefox. Firefox tinstalla add-ons li huma ffirmati; ara l- README għall-iffirmar kopja tiegħek.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installa l-kmand ndm, imbagħad per eżempju: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Is-siti tal-vidjow huma ssejvjati fl-aħjar kwalità disponibbli, bl-istampa u l-ħoss magħquda.";

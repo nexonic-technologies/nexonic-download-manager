@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ਡਾਊਨਲੋਡ ਮੁੜ- ਚਾਲੂ";
 "Save" = "ਸੰਭਾਲੋ";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ਇੰਝ ਸੰਭਾਲੋ";
 "Save to (empty = the usual folder)" = "ਇੱਥੇ ਸੰਭਾਲੋ (ਖਾਲੀ = ਆਮ ਫੋਲਡਰ)";
 "Saved to" = "ਸੰਭਾਲਿਆ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ਜਦੋਂ ਤੁਸੀਂ ਇੱਕ ਲਿੰਕ ਦੀ ਕਾਪੀ ਕਰਦੇ ਹੋ, ਜੋ ਕਿ ਇੱਕ ਕਿਸਮ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਸ਼ਾਮਲ ਵਿੰਡੋ ਇਸ ਨਾਲ ਖੁੱਲ੍ਹਦੀ ਹੈ ।";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ਜਦੋਂ ਡਾਊਨਲੋਡ ਮੁਕੰਮਲ ਹੋ ਜਾਵੇ ਤਾਂ ਲੋੜੀਦੇ checksums ਆਟੋਮੈਟਿਕ ਹੀ ਚੈੱਕ ਕੀਤੇ ਜਾਂਦੇ ਹਨ । ਕਤਾਰ ਐਪਲੀਕੇਸ਼ਨ ਨੂੰ ਬੰਦ ਕਰ ਸਕਦੀ ਹੈ, ਸਲੀਪ ਕਰ ਸਕਦੀ ਹੈ ਜਾਂ Mac ਨੂੰ ਬੰਦ ਕਰ ਸਕਦੀ ਹੈ ਜਦੋਂ ਉਹ ਮੁਕੰਮਲ ਹੋ ਜਾਵੇ (ਸ਼ੈਡਿਊਲਰ) ।";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ਇਕਸਟੈਨਸ਼ਨ ਫੋਲਡਰ ਸੰਭਾਲੋ, ਬਰਾਊਜ਼ਰ ਦਾ ਇਕਸਟੈਨਸ਼ਨ ਪੇਜ਼ ਖੋਲ੍ਹੋ, ਡਿਵੈਲਪਰ ਮੋਡ ਚਾਲੂ ਕਰੋ, ਅਣ- ਕੰਪਾਇਲ ਲੋਡ ਚੁਣੋ ਅਤੇ ਫੋਲਡਰ ਚੁਣੋ ।";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ਐਡ- ਆਨ ਫਾਇਲ ਸੰਭਾਲੋ ਅਤੇ ਇਸ ਨੂੰ Firefox ਵਿੰਡੋ ਉੱਤੇ ਸੁੱਟੋ । Firefox ਐਡ- ਆਨ ਇੰਸਟਾਲ ਕਰਦਾ ਹੈ, ਜੋ ਕਿ ਦਸਤਖਤੀ ਹਨ; ਆਪਣੀ ਕਾਪੀ ਦਸਤਖਤੀ ਕਰਨ ਲਈ README ਵੇਖੋ ।";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm ਕਮਾਂਡ ਇੰਸਟਾਲ ਕਰੋ, ਉਦਾਹਰਨ ਲਈ: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ਵੀਡਿਓ ਸਾਇਟਾਂ ਨੂੰ ਸਭ ਤੋਂ ਵਧੀਆ ਕੁਆਲਟੀ ਵਿੱਚ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਚਿੱਤਰ ਅਤੇ ਸਾਊਂਡ ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ।";

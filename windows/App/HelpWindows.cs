@@ -49,7 +49,7 @@ public static class HelpWindows
         ("Browser Extension", new[]
         {
             ("Chrome, Edge, Brave and Opera", "Open the app once. Unzip NexonicExtension-Chrome.zip (or use the Extension folder in the app's folder), open the browser's extensions page, turn on Developer mode, click Load unpacked and choose the folder."),
-            ("Firefox", "Drag NexonicAddon-Firefox.xpi onto Firefox. For a quick test, open about:debugging and choose Load Temporary Add-on."),
+            ("Firefox", "In Options, Browsers & Command Line, choose Firefox Add-ons (or search for Nexonic on addons.mozilla.org) and click Add to Firefox. Firefox keeps the add-on up to date by itself."),
             ("Download and progress windows", "When you click a download link in the browser, the download window shows the file name, size, category and folder: choose Start Download, Download Later or Cancel. Each download you start gets its own progress window with the speed, time left, a speed graph and every connection. Turn either window off in Options, General."),
             ("What it does", "Downloads from the browser are handed to the app automatically. Right-click a link and choose Download with Nexonic, or use the video button that appears on pages with video."),
         }),

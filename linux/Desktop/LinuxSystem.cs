@@ -144,10 +144,10 @@ public static class LinuxSystem
         Run("notify-send", args.ToArray());
     }
 
-    /// <summary>The desktop's "complete" sound.</summary>
     /// <summary>Plays a sound file with PipeWire or PulseAudio; false when neither could.</summary>
     public static bool PlayFile(string path) => File.Exists(path) && (Run("pw-play", path) || Run("paplay", path));
 
+    /// <summary>The desktop's "complete" sound.</summary>
     public static void PlayDoneSound()
     {
         if (Run("canberra-gtk-play", "-i", "complete", "-d", "Nexonic Download Manager")) return;

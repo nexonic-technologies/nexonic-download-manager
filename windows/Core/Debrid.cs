@@ -37,7 +37,7 @@ public static class Debrid
         var host = u.Host.ToLowerInvariant();
         return s.Hosts.Split(new[] { ',', ' ', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(h => h.Trim().ToLowerInvariant().TrimStart('.'))
-            .Any(h => h.Length > 0 && (host == h || host.EndsWith("." + h)));
+            .Any(h => h.Length > 0 && (host == h || host.EndsWith("." + h, StringComparison.Ordinal)));
     }
 
     /// <summary>The service's request for one link.</summary>

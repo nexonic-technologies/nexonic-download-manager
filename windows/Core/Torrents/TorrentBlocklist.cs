@@ -21,7 +21,7 @@ public static class TorrentBlocklist
         while (text.ReadLine() is { } raw)
         {
             var line = raw.Trim();
-            if (line.Length == 0 || line[0] is '#' or ';' || line.StartsWith("//")) continue;
+            if (line.Length == 0 || line[0] is '#' or ';' || line.StartsWith("//", StringComparison.Ordinal)) continue;
             if (TryLine(line, out var r)) ranges.Add(r);
             if (ranges.Count > MaxRanges) throw new InvalidDataException($"The blocklist has more than {MaxRanges:N0} ranges.");
         }

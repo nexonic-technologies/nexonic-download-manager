@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ailgychwyn y lawrlwythiadau a ddewiswyd";
 "Save" = "Cadw";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Cadw i";
 "Save to (empty = the usual folder)" = "Cadw i (gwag = y blygell arferol)";
 "Saved to" = "Wedi'i gadw i";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Pan gopïwch gyswllt sy'n gorffen mewn un o'r mathau yma, mae'r ffenestr Ychwanegu yn agor gyda hi.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Gwiriwyd y cyfanswm gwirio disgwyliedig yn ymysgogol pan orffennodd lawrlwythiad. Gall rhesi hefyd adael y cymhwysiad, cysgu neu gau'r Mac i lawr pan fyddant wedi gorffen (Trefnlennydd).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Cadw'r blygell estyniad, agor tudalen estyniadau'r porwr, newid i'r modd datblygwr, dewis Llwytho wedi'i ddatgywasgu a dewis y blygell.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Cadw'r ffeil ategyn a'i lusgo i ffenestr Firefox. Mae Firefox yn gosod ategion sydd wedi'u llofnodi; gweler y README am llofnodi eich copi.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Gosod y gorchymyn ndm, yna er enghraifft: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Cedwir safleoedd fideo yn y ansawdd gorau sydd ar gael, gyda llun a sain wedi'u cyfuno.";

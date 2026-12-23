@@ -386,12 +386,12 @@ struct SettingsView: View {
                 Section("Chrome, Edge, Brave, Vivaldi") {
                     Text("Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Save Extension Folder…") { save(firefox: false) }
+                    Button("Save Extension Folder…") { saveExtension() }
                 }
                 Section("Firefox") {
-                    Text("Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy.")
+                    Text("Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Save Firefox Add-on…") { save(firefox: true) }
+                    Button("Firefox Add-ons") { HostInstaller.openFirefoxAddonPage() }
                 }
                 Section("Command line") {
                     Text("Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night")
@@ -449,10 +449,10 @@ struct SettingsView: View {
         } catch { backupMessage = error.localizedDescription }
     }
 
-    private func save(firefox: Bool) {
+    private func saveExtension() {
         guard let folder = chooseFolder(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) else { return }
         do {
-            let dest = try HostInstaller.saveExtension(firefox: firefox, to: folder)
+            let dest = try HostInstaller.saveExtension(to: folder)
             message = "Saved to \(dest.path)"
             NSWorkspace.shared.activateFileViewerSelecting([dest])
         } catch {

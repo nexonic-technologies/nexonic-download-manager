@@ -24,4 +24,23 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- PublishReadyToRun (windows/build.ps1) compiles the app's code ahead of time, so it opens faster. Libraries used only
+         now and then (PDF tools, unpacking, the hidden web view) stay as they are: that would only make the download bigger. -->
+    <PublishReadyToRunExclude Include="SharpCompress.dll;UglyToad.PdfPig.dll;UglyToad.PdfPig.Core.dll;UglyToad.PdfPig.Fonts.dll;UglyToad.PdfPig.Tokenization.dll;UglyToad.PdfPig.Tokens.dll;UglyToad.PdfPig.DocumentLayoutAnalysis.dll;UglyToad.PdfPig.Package.dll;Microsoft.Web.WebView2.Core.dll;Microsoft.Web.WebView2.Wpf.dll;Microsoft.Web.WebView2.WinForms.dll" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- Parts of the bundled .NET this app never loads: the Ribbon control, the looks of Windows XP, Vista and 7 (Windows 10
+         and 11 use Aero2, AeroLite and Fluent), the side of UI Automation that inspects other programs (screen readers
+         reading this app use the other side, which stays), and two garbage collectors that only start when asked for. -->
+    <NeverLoaded>;System.Windows.Controls.Ribbon.dll;PresentationFramework.Luna.dll;PresentationFramework.Aero.dll;PresentationFramework.Royale.dll;UIAutomationClient.dll;UIAutomationClientSideProviders.dll;clrgc.dll;clrgcexp.dll;</NeverLoaded>
+  </PropertyGroup>
+  <!-- Taken out before the list of the app's files (deps.json) is written, so that list stays right. -->
+  <Target Name="LeaveOutNeverLoaded" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup>
+      <_NeverLoadedFile Include="@(RuntimePackAsset)" Condition="$(NeverLoaded.Contains(';%(Filename)%(Extension);'))" />
+      <RuntimePackAsset Remove="@(_NeverLoadedFile)" />
+      <ReferenceCopyLocalPaths Remove="@(_NeverLoadedFile)" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -47,7 +47,7 @@ $("enabled").onchange = () => chrome.storage.sync.set({ enabled: $("enabled").ch
 const ab = await chrome.storage.sync.get(["adblock", "adblockTracking", "adblockLists", "adblockMalware", "adblockYouTube"]);
 $("adblock").checked = ab.adblock !== false;
 $("adblockTracking").checked = ab.adblockTracking !== false;
-$("adblock").onchange = () => { chrome.storage.sync.set({ adblock: $("adblock").checked }); showAdblock(); };
+$("adblock").onchange = async () => { await chrome.storage.sync.set({ adblock: $("adblock").checked }); showAdblock(); };
 $("adblockTracking").onchange = () => chrome.storage.sync.set({ adblockTracking: $("adblockTracking").checked });
 $("adblockAnnoyances").checked = (ab.adblockLists || {}).annoyances !== false;
 $("adblockYouTube").checked = ab.adblockYouTube !== false;

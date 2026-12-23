@@ -41,7 +41,7 @@ jobs:
         id: ffmpeg
         with:
           path: .ffmpeg-cache/linux-${{ matrix.arch }}
-          key: ffmpeg-linux-${{ matrix.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-linux-${{ matrix.arch }}-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: bash scripts/build-ffmpeg.sh linux .ffmpeg-cache/linux-${{ matrix.arch }}
       - name: Video engine

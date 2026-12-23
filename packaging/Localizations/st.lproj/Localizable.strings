@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Qhobosha li-downloads tse khethiloeng";
 "Save" = "_Tš_epa";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "G_otha Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "G_odisa ho";
 "Save to (empty = the usual folder)" = "G_odisa ho (ho se na = foldara e tloaelehileng)";
 "Saved to" = "E bolokiloe ho";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Ha u kopitsa sehokela se felang ka e 'ngoe ea li-types tsena, fensetere ea Ho eketsa e tla bula le eona.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Checksums e lebelloang e tla hlahlojoa ka ho toba ha ho kenya e fela. Likoloi li ka tsoa hape ho k'homphieutha, ho robala kapa ho koala Mac ha li felile (Sheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "G_odisa lebokose la li-extensions, bula leqephe la li-extensions tsa sebatli, kenya mokhoa oa ho theha, khetha Kopitsa ho tlosoa'me u khetha lebokose.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "G_odisa faele ea li-add-on'me u e tlohe kahare ho Firefox window. Firefox e kenya li-add-ons tse seng li saennoe; bona README bakeng sa ho saena kopi ea hau.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "kenya molaoli oa ndm, ka mor'a moo, mohlala: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Ho fumana litšobotsi tse fanoeng…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Liwebsaete tsa video li bolokiloe ka boleng bo holimo bo fumanehang, le litšoantšo le molumo o kopantsoeng.";

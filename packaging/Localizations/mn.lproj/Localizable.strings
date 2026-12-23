@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Дараах татаж авах:";
 "Save" = "Хуваалцах";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Хаана хадгалах";
 "Save to (empty = the usual folder)" = "Хаана хадгалах вэ (хоосон = хэвийн хавтас)";
 "Saved to" = "Энд хадгалах";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Хэрэв та энэ төрлийн холбоосыг хуулбарласан бол нэмэх цонх нь энэ холбоостой хамт нээгдэнэ.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Суулгасан шалгах дүнг татаж авах дууссаны дараа автоматаар шалгана. Бүртгэлүүд програмаас гарах, унтах, эсвэл Mac-ийг дуусгасны дараа унтраана (Зураг төсөл).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Тохиргооны цэсийг хадгалж, вэб хөтөчний нэмэлт хуудас нээх, хөгжүүлэгч горимыг идэвхжүүлэх, Тохиргооны цэсийг татаж авах, дараа нь цэсийг сонгох.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "нэмэлт файлыг хадгалж, Firefox цонхон дээр татаж суулгана. Firefox нь гарын үсэг зурсан нэмэлт файлуудыг суулгана; гарын үсэг зурах талаар README-г үзнэ үү.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm командыг суулга, дараа нь жишээ нь: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Видео сайтуудыг хамгийн сайн чанартай хадгалж, зураг болон дууг нэгтгэх.";

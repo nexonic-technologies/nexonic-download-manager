@@ -17,7 +17,9 @@ let package = Package(
         ]),
         .target(name: "NexonicCore", dependencies: ["NexonicTorrent"]),
         .executableTarget(name: "NexonicDownloadManager", dependencies: ["NexonicCore"]),
-        .executableTarget(name: "NexonicHost", dependencies: ["NexonicCore"]),
+        // The helper never downloads torrents: empty stand-ins for the engine keep the engine out of it (NoTorrentEngine.c).
+        .target(name: "NoTorrentEngine"),
+        .executableTarget(name: "NexonicHost", dependencies: ["NexonicCore", "NoTorrentEngine"]),
         .testTarget(name: "NexonicTorrentTests", dependencies: ["NexonicTorrent"]),
         .testTarget(name: "NexonicCoreTests", dependencies: ["NexonicCore"]),
     ]

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Сайланган йөкләүләрне дәвам итү";
 "Save" = "Саклау";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Firefox өстәмәсен саклау…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Кайда сакларга";
 "Save to (empty = the usual folder)" = "Кайда сакларга (буш = гадәти каталог)";
 "Saved to" = "Сохранено в";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Әгәр сез бу төрләрнең берсендә тәмамланган сылтаманы күчерсәгез, өстәү терезәсе шул сылтама белән ачыла.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Өметләнгән контроль суммалар йөкләү тәмамланганнан соң автоматик рәвештә тикшерелә. Укучылар да программадан чыгып китәргә, йокларга яисә Mac'ны ябарга мөмкин (планлаштыручы).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Киңәйтелгән папканы саклагыз, браузерның киңәйтелгән битен ачыгыз, Программист режимына күчегез, Пакировкадан чыгаруны йөкләүне сайлагыз һәм папканы сайлагыз.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Файлны саклагыз һәм аны Firefox терезенә күчерегез. Firefox имзаланган кушымталарны урнаштыра; имзалау өчен README файлын карагыз.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm командасын урнаштырыгыз, аннары мисал өчен: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Видеороликлар иң яхшы сыйфатта саклана, фото һәм тавыш белән берләштерелә.";

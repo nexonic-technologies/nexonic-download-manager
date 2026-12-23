@@ -14,7 +14,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ffmpeg-cache/mac
-          key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - name: Native torrent build tools
         run: brew list ninja pkgconf nasm >/dev/null 2>&1 || brew install ninja pkgconf nasm
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -52,10 +52,11 @@ jobs:
           test -x "build/Nexonic Download Manager.app/Contents/MacOS/nexonic-host"
           test -f "build/Nexonic Download Manager.app/Contents/Resources/AppIcon.icns"
           test -f "build/Nexonic Download Manager.app/Contents/Resources/Extension/manifest.json"
-          test -f "build/Nexonic Download Manager.app/Contents/Resources/Firefox Add-on.xpi"
           "build/Nexonic Download Manager.app/Contents/MacOS/nexonic-host" help | grep -q "ndm batch"
           "build/Nexonic Download Manager.app/Contents/MacOS/ffmpeg" -hide_banner -muxers | grep -q " mp4 "
           lipo -archs "build/Nexonic Download Manager.app/Contents/MacOS/ffmpeg"
+          python3 scripts/check-ffmpeg-picture.py "build/Nexonic Download Manager.app/Contents/MacOS/ffmpeg"
+          ls -l "build/Nexonic Download Manager.app/Contents/MacOS"
           test ! -e "build/Nexonic Download Manager.app/Contents/MacOS/nexonic-video-engine"  # downloaded on first use
           .tools-cache/mac/yt-dlp-engine/yt-dlp_macos --version
           "build/Nexonic Download Manager.app/Contents/MacOS/qjs" -e 'console.log("qjs ok")'
@@ -89,7 +90,7 @@ jobs:
         id: cache
         with:
           path: .ffmpeg-cache/windows
-          key: ffmpeg-windows-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-windows-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 nasm cmake meson && bash scripts/build-ffmpeg.sh windows .ffmpeg-cache/windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -156,9 +157,35 @@ jobs:
           if (-not (Test-Path build\win\ffmpeg.exe)) { throw "ffmpeg.exe missing from the app folder" }
           $m = & build\win\ffmpeg.exe -hide_banner -muxers 2>&1 | Out-String
           if ($m -notmatch " mp4 ") { throw "ffmpeg has no mp4 muxer: $m" }
+          # ffprobe is a small program that starts the same ffmpeg.exe (scripts/ffmpeg): names, answers and errors come through.
+          python -c "import wave; w=wave.open('tone é.wav','wb'); w.setparams((1,2,44100,0,'NONE','')); w.writeframes(bytes(88200)); w.close()"
+          & build\win\ffmpeg.exe -loglevel error -y -i "tone é.wav" "tone é.mp3"
+          python scripts/check-ffmpeg-picture.py build\win\ffmpeg.exe
+          if ($LASTEXITCODE -ne 0) { throw "resized pictures are wrong" }
+          $codec = & build\win\ffprobe.exe -v error -show_entries stream=codec_name -of csv=p=0 "tone é.mp3"
+          if ("$codec".Trim() -ne "mp3") { throw "ffprobe did not read the file: $codec" }
+          & build\win\ffprobe.exe -v error "no such file.mp3" 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "ffprobe reported success for a missing file" }
           if (Test-Path build\win\video-engine) { throw "the video engine is shipped again (the app downloads it on first use)" }
           & .tools-cache\windows\yt-dlp\yt-dlp.exe --version
           if ($LASTEXITCODE -ne 0) { throw "the video engine does not run" }
+      - name: The app opens its windows, light and dark
+        # Parts of .NET that the app never loads are left out (windows/App/App.csproj): a missing one would show here.
+        shell: pwsh
+        run: |
+          $shots = New-Item -ItemType Directory "$env:RUNNER_TEMP\shots"
+          foreach ($shot in "main::light", "main::dark", "main::scheme:Ocean", "options:options:light", "options:options:dark", "converter:converter:dark", "add:add:light") {
+            $name, $sheet, $theme = $shot -split ":", 3
+            $id = "$name-$($theme -replace ':', '')"
+            $env:NDM_DEMO = "1"; $env:NDM_SNAPSHOT = $shots; $env:NDM_NAME = $id; $env:NDM_SHEET = $sheet; $env:NDM_THEME = $theme
+            Remove-Item "$env:LOCALAPPDATA\Nexonic Download Manager" -Recurse -Force -ErrorAction SilentlyContinue
+            $p = Start-Process build\win\NexonicDownloadManager.exe -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "${id}: the app did not finish" }
+            $reports = Get-ChildItem "$env:LOCALAPPDATA\Nexonic Download Manager" -Recurse -Filter "crash*" -File -ErrorAction SilentlyContinue
+            if ($reports) { Get-Content $reports[0].FullName; throw "${id}: the app wrote a crash report" }
+            if (-not (Get-ChildItem $shots -Filter "$id*.png")) { throw "${id}: no picture of the window" }
+          }
+          Get-ChildItem $shots
       - name: Upgrade from v0.21.0 preserves data
         if: startsWith(github.head_ref, 'release/') && matrix.rid == 'win-x64'
         shell: pwsh

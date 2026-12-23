@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ku sii wad soo dejinta la doortay";
 "Save" = "_Dhoofso";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Ku kaydi";
 "Save to (empty = the usual folder)" = "kaydinta in (buuxa = folder caadiga ah)";
 "Saved to" = "La kaydiyay";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Marka aad nuqul ka xiriirka oo ku dhammaada mid ka mid ah noocyadaas, the Add window la furay.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Checksums la filayo ayaa si otomaatig ah loo tijaabiyay marka soo dejinta dhamaystiro. Liiska sidoo kale ka bixi kartaa app, hurdo ama ka baxa Mac marka ay sameeyaan (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Kaydi faylka ballaadhinta, fur bogga ballaadhinta ee bogga, u beddel habka horumariyaha, dooro soo qaado oo soo qaado faylka.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "kaydinta add-on file iyo ka qaado on a Firefox window. Firefox isticmaashaa add-ons in la saxiixay; eeg README si aad u saxiixdo nuqulkaaga.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Ku rakibi amarka ndm, ka dibna tusaale ahaan: ndm https://example.com/file.zip --queue Galab";
 "Finding the qualities on offer…" = "Helitaanka astaamaha ku saabsan in la siiyo…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Meelaha video waxaa lagu kaydiyaa tayada ugu fiican ee la heli karo, la sawir iyo cod ku biiray.";

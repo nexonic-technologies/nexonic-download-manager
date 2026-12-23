@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "선택한 다운로드 재개";
 "Save" = "저장";
 "Save Extension Folder…" = "확장 프로그램 폴더 저장…";
-"Save Firefox Add-on…" = "Firefox 부가 기능 저장…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "저장 위치";
 "Save to (empty = the usual folder)" = "저장 위치 (비우면 기본 폴더)";
 "Saved to" = "저장 위치";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "이 형식 중 하나로 끝나는 링크를 복사하면 해당 링크로 추가 창이 열립니다.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "다운로드가 끝나면 예상 체크섬을 자동으로 확인합니다. 대기열이 끝나면 앱을 종료하거나 Mac을 잠자기 또는 종료할 수도 있습니다(스케줄러).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "확장 프로그램 폴더를 저장하고, 브라우저의 확장 프로그램 페이지를 열어 개발자 모드를 켠 다음 '압축해제된 확장 프로그램을 로드합니다'를 눌러 폴더를 선택하세요.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "부가 기능 파일을 저장해 Firefox 창으로 끌어 놓으세요. Firefox는 서명된 부가 기능을 설치합니다. 사본에 서명하는 방법은 README를 참고하세요.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "부가 기능 페이지를 열고 Add to Firefox를 클릭하세요. Firefox가 스스로 최신 상태로 유지합니다.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm 명령을 설치한 뒤, 예: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "제공되는 화질을 찾는 중…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "동영상 사이트는 영상과 소리를 합쳐 제공되는 최고 화질로 저장됩니다.";

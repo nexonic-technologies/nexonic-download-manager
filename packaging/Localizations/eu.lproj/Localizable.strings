@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Jarraitu hautatutako deskargekin";
 "Save" = "Gorde";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Gorde Firefox gehigarria…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Gorde honela";
 "Save to (empty = the usual folder)" = "Gorde hemen (hutsik = ohiko karpeta)";
 "Saved to" = "Hemen gordea";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Mota hauetako batean amaitzen den esteka bat kopiatzen duzunean, Gehitu leihoa irekiko da horrekin batera.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Espero diren kontrol-batura guztiak automatikoki egiaztatzen dira deskarga bat amaitzen denean. Ilara batek aplikazioa itxi, lo egin edo Mac itzali dezake amaitzen denean (Antolatzailea).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Gorde hedapen-karpeta, ireki arakatzailearen hedapen-orrialdea, aldatu Garatzaile-modura, aukeratu Kargatu deskonprimituta eta hautatu karpeta.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Gorde gehigarri-fitxategia eta arrastatu Firefox leiho batera. Firefox-ek sinatutako gehigarriak instalatzen ditu; ikusi README zure kopia sinatzeko.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Instalatu ndm komandoa, ondoren, adibidez: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Bideo guneak eskuragarri dagoen kalitatean gordetzen dira, irudia eta soinua batuta.";

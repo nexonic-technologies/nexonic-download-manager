@@ -387,7 +387,7 @@ public static class ShareLinks
         foreach (var pair in u.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var name = Uri.UnescapeDataString(pair.Split('=')[0]).ToLowerInvariant();
-            if (PrivateKeys.Contains(name) || name.EndsWith("token") || name.EndsWith("signature")) return true;
+            if (PrivateKeys.Contains(name) || name.EndsWith("token", StringComparison.Ordinal) || name.EndsWith("signature", StringComparison.Ordinal)) return true;
         }
         return false;
     }

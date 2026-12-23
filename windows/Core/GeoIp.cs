@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Net;
-using System.Numerics;
 
 namespace Nexonic.Core;
 

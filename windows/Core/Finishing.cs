@@ -39,7 +39,7 @@ public static class RenameMask
         var ext = Path.GetExtension(fileName).TrimStart('.');
         var stem = Path.GetFileNameWithoutExtension(fileName);
         var site = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "";
-        if (site.StartsWith("www.")) site = site[4..];
+        if (site.StartsWith("www.", StringComparison.Ordinal)) site = site[4..];
         var values = new Dictionary<string, string>
         {
             ["{name}"] = stem, ["{ext}"] = ext, ["{site}"] = site, ["{category}"] = category,
@@ -98,7 +98,7 @@ public static class FinishNotice
     static bool IsLocal(string host)
     {
         var h = host.ToLowerInvariant();
-        if (h == "localhost" || h.EndsWith(".local") || h.StartsWith("192.168.") || h.StartsWith("10.") || h.StartsWith("127.")) return true;
+        if (h == "localhost" || h.EndsWith(".local", StringComparison.Ordinal) || h.StartsWith("192.168.", StringComparison.Ordinal) || h.StartsWith("10.", StringComparison.Ordinal) || h.StartsWith("127.", StringComparison.Ordinal)) return true;
         var p = h.Split('.');
         return p.Length == 4 && p[0] == "172" && int.TryParse(p[1], out var b) && b is >= 16 and <= 31;
     }
@@ -128,64 +128,4 @@ public static class PartialPlay
     public static bool Ready(DownloadRecord r) =>
         IsMedia(r.FileName) && r.WorkFile != null && r.Status != DownloadStatus.Finished
         && Prefix(r.Segments) >= Math.Min(MinimumBytes, Math.Max(1, (r.Size ?? MinimumBytes) / 50));
-}
-
-/// <summary>Video tools: a finished video as .mp4, or its sound alone, without re-encoding (no quality is lost).</summary>
-public static class MediaTools
-{
-    public static List<string> RemuxArguments(string input, string output) =>
-        new() { "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-map", "0:v:0?", "-map", "0:a?", "-c", "copy", "-movflags", "+faststart", output };
-
-    public static List<string> AudioArguments(string input, string output) =>
-        new() { "-hide_banner", "-loglevel", "error", "-y", "-i", input, "-vn", "-map", "0:a:0", "-c", "copy", output };
-
-    public static string AudioExtension(string codec) => codec.ToLowerInvariant() switch
-    {
-        "aac" or "alac" => "m4a", "opus" => "opus", "mp3" => "mp3", "vorbis" => "ogg", "flac" => "flac", _ => "mka",
-    };
-
-    public static string Output(string input, string ext)
-    {
-        var dir = Path.GetDirectoryName(input) ?? "";
-        var stem = Path.GetFileNameWithoutExtension(input);
-        var path = Path.Combine(dir, stem + "." + ext);
-        for (var n = 2; File.Exists(path) || path == input; n++) path = Path.Combine(dir, $"{stem} ({n}).{ext}");
-        return path;
-    }
-
-    /// <summary>Saves the .mp4 ("mp4") or the sound alone ("audio") beside the file; returns the new file, or null.</summary>
-    public static async Task<string?> ConvertAsync(string ffmpeg, string input, string kind)
-    {
-        string output;
-        List<string> args;
-        if (kind == "mp4") { output = Output(input, "mp4"); args = RemuxArguments(input, output); }
-        else { output = Output(input, AudioExtension(await AudioCodecAsync(ffmpeg, input))); args = AudioArguments(input, output); }
-        try
-        {
-            var psi = new ProcessStartInfo(ffmpeg) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true };
-            foreach (var a in args) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            await p.StandardError.ReadToEndAsync();
-            await p.WaitForExitAsync();
-            if (p.ExitCode == 0 && File.Exists(output)) return output;
-        }
-        catch { }
-        try { File.Delete(output); } catch { }
-        return null;
-    }
-
-    static async Task<string> AudioCodecAsync(string ffmpeg, string input)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo(ffmpeg) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true };
-            psi.ArgumentList.Add("-hide_banner"); psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(input);
-            using var p = Process.Start(psi)!;
-            var text = await p.StandardError.ReadToEndAsync();
-            await p.WaitForExitAsync();
-            var m = Regex.Match(text, @"Audio: ([a-z0-9]+)");
-            return m.Success ? m.Groups[1].Value : "";
-        }
-        catch { return ""; }
-    }
 }

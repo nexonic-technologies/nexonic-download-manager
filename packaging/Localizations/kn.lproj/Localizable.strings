@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ಆಯ್ಕೆ ಮಾಡಲಾದ ನಕಲಿಳಿಸುಗಳನ್ನು ಮುಂದುವರೆಸು";
 "Save" = "ಉಳಿಸು";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Firefox ಮಿಳಿತಾನ್ವಯವನ್ನು ಉಳಿಸು…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ಇಲ್ಲಿ ಉಳಿಸು";
 "Save to (empty = the usual folder)" = "ಇಲ್ಲಿ ಉಳಿಸು (ಖಾಲಿ = ಸಾಮಾನ್ಯ ಕಡತಕೋಶ)";
 "Saved to" = "ಇದಕ್ಕೆ ಉಳಿಸಲಾಯಿತು";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ಈ ಬಗೆಗಳಲ್ಲಿ ಒಂದರಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವ ಒಂದು ಕೊಂಡಿಯನ್ನು ನೀವು ಕಾಪಿ ಮಾಡಿದಾಗ, ಸೇರಿಸಿ (Add) ಕಿಟಕಿಯು ಅದರೊಂದಿಗೆ ತೆರೆಯುತ್ತದೆ.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ನಕಲಿಳಿಸು ಮುಗಿದ ನಂತರ ನಿರೀಕ್ಷಿತ checksum ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಕ್ಯೂಗಳು ಅನ್ವಯದಿಂದ ಹೊರಹೋಗಬಹುದು, ನಿದ್ರೆಗೆ ಹೋಗಬಹುದು ಅಥವ ಅವುಗಳು ಮುಗಿದ ನಂತರ Mac ಅನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಬಹುದು (ಶೆಡ್ಯೂಲರ್).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "ವಿಸ್ತರಣೆಯ ಕಡತಕೋಶವನ್ನು ಉಳಿಸಿ, ವೀಕ್ಷಕದ ವಿಸ್ತರಣೆಗಳ ಪುಟವನ್ನು ತೆರೆ, ವಿಕಸನಗಾರನ ಕ್ರಮಕ್ಕೆ ಬದಲಾಯಿಸು, ಅನ್‍ಪ್ಯಾಕ್ ಮಾಡಲಾದ ಕಡತಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ ಹಾಗು ಕಡತಕೋಶವನ್ನು ಆರಿಸು.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "ಅಳವಡಿಕೆ ಕಡತವನ್ನು ಉಳಿಸಿ ಮತ್ತು ಅದನ್ನು Firefox ಕಿಟಕಿಯ ಮೇಲೆ ಎಳೆ. Firefox ಅಂಕಿತ ಹಾಕಲಾದ ಅಳವಡಿಕೆಗಳನ್ನು ಅನುಸ್ಥಾಪಿಸುತ್ತದೆ; ನಿಮ್ಮ ಪ್ರತಿಯನ್ನು ಅಂಕಿತ ಹಾಕಲು README ಅನ್ನು ನೋಡಿ.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "ndm ಆದೇಶವನ್ನು ಅನುಸ್ಥಾಪಿಸಿ, ನಂತರ ಉದಾಹರಣೆಗೆ: ndm https://example.com/file.zip -- queue Night";
 "Finding the qualities on offer…" = "ಒದಗಿಸಲಾಗಿರುವ ಗುಣಮಟ್ಟಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "ವೀಡಿಯೊ ತಾಣಗಳನ್ನು ಲಭ್ಯವಿರುವ ಅತ್ಯುತ್ತಮ ಗುಣಮಟ್ಟದಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ, ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸೇರಿಸಲಾಗಿದೆ.";

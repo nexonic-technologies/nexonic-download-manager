@@ -161,7 +161,7 @@ public static class GalleryList
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return false;
         var host = u.Host.ToLowerInvariant();
-        if (!ProfileSites.Any(s => host == s || host.EndsWith("." + s))) return false;
+        if (!ProfileSites.Any(s => host == s || host.EndsWith("." + s, StringComparison.Ordinal))) return false;
         var first = u.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant() ?? "";
         return first.Length > 0 && !new[] { "p", "reel", "tv", "stories", "explore", "accounts", "direct", "video", "status", "i", "home", "search",
             "settings", "messages", "notifications", "login", "share", "hashtag", "tag", "watch" }.Contains(first);
@@ -290,15 +290,15 @@ public static class GalleryList
         return (output, await errors);
     }
 
-    /// <summary>
-    /// The parts of a profile that are listed one after the other: an Instagram profile's posts, then its reels (videos
-    /// that are not on the posts grid); anything else as it is.
-    /// </summary>
     /// <summary>instagram.com or one of its subdomains (not look-alikes such as notinstagram.com).</summary>
     public static bool IsInstagramHost(string? host) =>
         host is { Length: > 0 } && (host.Equals("instagram.com", StringComparison.OrdinalIgnoreCase)
                                     || host.EndsWith(".instagram.com", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// The parts of a profile that are listed one after the other: an Instagram profile's posts, then its reels (videos
+    /// that are not on the posts grid); anything else as it is.
+    /// </summary>
     public static List<string> Parts(string url)
     {
         if (!IsProfile(url) || !Uri.TryCreate(url, UriKind.Absolute, out var u) || !IsInstagramHost(u.Host))
@@ -329,8 +329,9 @@ public static class GalleryList
 
     /// <summary>The site refused for now (too many requests), as the engine reports it.</summary>
     public static bool Throttled(string errors) =>
-        new[] { "redirect to home page", "redirect to login page", "429", "too many requests", "rate limit", "please wait a few minutes" }
-            .Any(x => errors.Contains(x, StringComparison.OrdinalIgnoreCase));
+        new[] { "redirect to home page", "redirect to login page", "too many requests", "rate limit", "please wait a few minutes" }
+            .Any(x => errors.Contains(x, StringComparison.OrdinalIgnoreCase))
+        || System.Text.RegularExpressions.Regex.IsMatch(errors, @"\b429\b");  // the answer code, not digits inside a post's number
 
     /// <summary>
     /// The site, not the app, stopped it: too many requests, a sign-in or age check, a private or removed post, a region
@@ -362,6 +363,7 @@ public sealed class GalleryTransfer(DownloadRecord record, bool sortIntoCategori
 
     public void Pause()
     {
+        if (Record.Status == DownloadStatus.Finished) return;  // paused at the moment it finished: it stays finished
         stopping = true;
         Record.Status = DownloadStatus.Paused;
         try { process?.Kill(true); } catch { }

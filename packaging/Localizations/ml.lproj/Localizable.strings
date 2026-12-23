@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "തിരഞ്ഞെടുത്ത ഡൌണ്‍ലോഡുകള്‍ തുടരുക";
 "Save" = "സൂക്ഷിയ്ക്കുക";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "സൂക്ഷിക്കേണ്ട സ്ഥാനം";
 "Save to (empty = the usual folder)" = "(ശൂന്യമായ = സാധാരണ ഫോള്‍ഡര്‍)";
 "Saved to" = "ഇവിടെ സൂക്ഷിച്ചിരിക്കുന്നു";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ഈ തരത്തില്‍ അവസാനിക്കുന്ന ഒരു ലിങ്ക് നിങ്ങള്‍ പകര്‍ത്തുമ്പോള്‍, അതോടൊപ്പം ചേര്‍ക്കുക എന്ന ജാലകം തുറക്കും.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "ഒരു ഡൌണ്‍ലോഡ് പൂര്‍ത്തിയായാല്‍ പ്രതീക്ഷിച്ച ചെക്ക്സംസ് സ്വയം പരിശോധിക്കപ്പെടുന്നു. ക്യൂവുകള്‍ക്കു് പ്രയോഗത്തില്‍ നിന്നും പുറത്തിറങ്ങുവാനും, മയങ്ങുവാനും, അല്ലെങ്കില്‍ പൂര്‍ത്തിയാകുമ്പോള്‍ മാക് അടച്ചുപൂട്ടുവാനും കഴിയും (ഷെഡ്യൂളര്‍).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "എക്സ്റ്റെന്‍ഷന്‍ ഫോള്‍ഡര്‍ സൂക്ഷിയ്ക്കുക, ബ്രൌസറിന്റെ എക്സ്റ്റെന്‍ഷനുകളുടെ താള്‍ തുറക്കുക, ഡെവലപ്പര്‍ മോഡ് സ്വിച്ച് ചെയ്യുക, അണ്‍പാക്ക്ഡ് ലോഡ് ചെയ്യുക എന്നത് തിരഞ്ഞെടുത്ത് ഫോള്‍ഡര്‍ തെരഞ്ഞെടുക്കുക.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "വീഡിയോ സൈറ്റുകൾ ലഭ്യമായ ഏറ്റവും മികച്ച ഗുണമേന്മയിൽ സൂക്ഷിക്കപ്പെടുന്നു, ചിത്രവും ശബ്ദവും ചേർത്തിരിക്കുന്നു.";

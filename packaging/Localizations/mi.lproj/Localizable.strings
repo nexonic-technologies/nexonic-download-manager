@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ka haere tonu te whakataki i te tīpakonga i tīpakohia";
 "Save" = "Tahuri";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Tahuri ki";
 "Save to (empty = the usual folder)" = "Tahuri ki (tupu = te pūrākau noa iho)";
 "Saved to" = "I tiakina ki";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Ki te tārua e koe i tētahi pātahitanga e whakamutu ana i tētahi o ēnei momo, ka whakatuwheratia te matapihi o Te Tāpiri ki a ia.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ka whakamātauria ā-māoritia ngā uara whakamātau i te mutunga o te whakataki. Ka taea hoki e ngā kōwae te wehe i te taupānga, te moe, te whakakore rānei i te Mac ina oti rātau (Te Kaupapa).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Ka tiaki i te pūrākau whakarohenga, ka whakatuwheratia te pātū whakarohenga o te kaiwhaiwāhi, ka huri i te āhua o te kaiwhakawhanake, ka kōwhiri i te Whakahauhau i te whakawhanake, ā, ka kōwhiri i te pūrākau.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Ka tiakina te faila tāpiri, ka tukua ki tētahi matapihi o Firefox. Ka whakatautautia e Firefox ngā tāpiri kua whakahētia; tirohia te README mō te whakatū i tōna tārua.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Ka whakatū te whakahau ndm, kātahi hei tauira: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "E kimi ana i ngā āhuatanga i runga i te tono…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Ka tiakina ngā pae ataata i te āhuatanga pai rawa e wātea ana, ki te hono i ngā whakaahua me ngā oro.";

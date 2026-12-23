@@ -1,12 +1,12 @@
 # Layout of the Mac installer window (read by dmgbuild from scripts/build-app.sh).
 import os.path
 
-_missing = [k for k in ("app", "extension", "xpi", "icns", "background") if not defines.get(k)]
+_missing = [k for k in ("app", "extension", "firefox", "icns", "background") if not defines.get(k)]
 if _missing:
     raise SystemExit(f"dmg-settings.py: missing -D {', '.join(_missing)} (pass them from scripts/build-app.sh)")
 
 app = defines["app"]
-files = [app, defines["extension"], defines["xpi"]]
+files = [app, defines["extension"], defines["firefox"]]
 symlinks = {"Applications": "/Applications"}
 icon = defines["icns"]
 background = defines["background"]
@@ -46,5 +46,5 @@ icon_locations = {
     os.path.basename(app): (180, 165),
     "Applications": (480, 165),
     os.path.basename(defines["extension"]): (250, 360),
-    os.path.basename(defines["xpi"]): (410, 360),
+    os.path.basename(defines["firefox"]): (410, 360),
 }

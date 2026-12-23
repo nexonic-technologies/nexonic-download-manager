@@ -37,6 +37,16 @@ Type: files; Name: "{app}\yt-dlp.exe"
 Type: filesandordirs; Name: "{app}\yt-dlp"
 ; The engine folder shipped up to 0.25 (the app now downloads the engine the first time a video is saved).
 Type: filesandordirs; Name: "{app}\video-engine"
+; Files of versions up to 0.44 that are no longer part of the app (see windows\App\App.csproj and windows\build.ps1).
+Type: files; Name: "{app}\Firefox Add-on.xpi"
+Type: files; Name: "{app}\System.Windows.Controls.Ribbon.dll"
+Type: files; Name: "{app}\PresentationFramework.Luna.dll"
+Type: files; Name: "{app}\PresentationFramework.Aero.dll"
+Type: files; Name: "{app}\PresentationFramework.Royale.dll"
+Type: files; Name: "{app}\UIAutomationClient.dll"
+Type: files; Name: "{app}\UIAutomationClientSideProviders.dll"
+Type: files; Name: "{app}\clrgc.dll"
+Type: files; Name: "{app}\clrgcexp.dll"
 
 [Files]
 Source: "..\build\win\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion

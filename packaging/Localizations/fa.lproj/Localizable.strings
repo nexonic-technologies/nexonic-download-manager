@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "ادامه بارگیری‌های برگزیده";
 "Save" = "ذخیره";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "ذخیره در";
 "Save to (empty = the usual folder)" = "ذخیره در) خالی = پوشۀ معمول (";
 "Saved to" = "ذخیره در";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "هنگامی که یک پیوند را رونوشت می‌کنید که در یکی از این انواع به پایان می‌رسد ، پنجره اضافه کردن با آن باز می‌شود.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "هنگامی که یک بارگیری به پایان می‌رسد، مجموع‌های چک انتظاری به صورت خودکار بررسی می‌شوند. صف‌ها همچنین می‌توانند از برنامه خارج شوند، به خواب بروند یا هنگامی که انجام شدند، مک را خاموش کنند (زمان‌بندی).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "پوشهٔ افزونه را ذخیره کنید، صفحهٔ افزونه‌های مرورگر را باز کنید، حالت توسعه‌دهنده را روشن کنید، بارگیری بسته‌بندی نشده را انتخاب کنید و پوشه را انتخاب کنید.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "پروندۀ افزونه را ذخیره کنید و آن را به یک پنجره Firefox بکشید. Firefox افزونه‌های امضا شده را نصب می‌کند؛ برای امضا کردن رونوشت خود به README مراجعه کنید.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "نصب فرمان ndm، سپس برای مثال: ndm https://example.com/file.zip --queue شب";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "سایت‌های ویدئویی در بهترین کیفیت موجود ذخیره می‌شوند، با تصویر و صدا به هم متصل می‌شوند.";

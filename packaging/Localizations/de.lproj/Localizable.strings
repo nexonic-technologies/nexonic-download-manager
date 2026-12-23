@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ausgewählte Downloads fortsetzen";
 "Save" = "Speichern";
 "Save Extension Folder…" = "Erweiterungsordner sichern…";
-"Save Firefox Add-on…" = "Firefox-Add-on sichern…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Speichern in";
 "Save to (empty = the usual folder)" = "Speichern in (leer = üblicher Ordner)";
 "Saved to" = "Gespeichert in";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Wenn du einen Link kopierst, der auf einen dieser Typen endet, öffnet sich das Hinzufügen-Fenster damit.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Erwartete Prüfsummen werden automatisch geprüft, wenn ein Download fertig ist. Warteschlangen können die App auch beenden oder den Mac in den Ruhezustand versetzen oder ausschalten, wenn sie fertig sind (Zeitplaner).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Speichere den Erweiterungsordner, öffne die Erweiterungsseite des Browsers, schalte den Entwicklermodus ein, wähle Entpackte Erweiterung laden und wähle den Ordner.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Speichere die Add-on-Datei und ziehe sie auf ein Firefox-Fenster. Firefox installiert signierte Add-ons; wie du deine Kopie signierst, steht in der README.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Öffnen Sie die Seite des Add-ons und klicken Sie auf Add to Firefox. Firefox hält es selbst aktuell.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installiere den Befehl ndm, dann zum Beispiel: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Verfügbare Qualitäten werden gesucht…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Videoseiten werden in der besten verfügbaren Qualität gespeichert, Bild und Ton zusammengeführt.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ṣàfikún àwọn ìṣàmúlò-ètò tí a yàn";
 "Save" = "Fi pamọ́";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Fi pamọ́ Lórí";
 "Save to (empty = the usual folder)" = "Fi pamọ́ sí (fótòòrò = àwọn fótìrì ìṣẹ̀dà)";
 "Saved to" = "Fi pamọ́ Lórí";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Tí o bá kọ́ líǹkì tí o kù nínú àwọn irúfẹ́ yìí, fèrèsé Àdírẹ̀sì náà á ṣí nípa rẹ̀.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Àwọn ìṣàmúlò-ètò ìṣàmúlò-ètò tí a fẹ́ nípa ìṣàmúlò-ètò náà nígbà tí ìṣàmúlò-ètò náà bá kù. Àwọn ìṣàmúlò-ètò lè fi ìṣàmúlò-ètò náà kù nígbà tí a bá parí wọn (Àwọn Ìṣàmúlò-ètò).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Fi àwọn àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò pamọ́, ṣí ojú-ìwé àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò ìṣàmúlò-ètò náà, ṣí àwọn àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò àwọn ìṣàmúlò-ètò";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Fi fáìlì àwọn ààtòjútó pamọ́ ki o si gbé è lọ sí fèrèsé Firefox kan. Firefox fi àwọn ààtòjútó tí a sáà sípò hàn; wòye README fún sáà àwọn àkọsílẹ̀ rẹ.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Fi àwọn àṣẹ ndm hàn, ki o si bi àwọn ààyè: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Àwọn ojú-ìwé vidéò nínú ìṣàfarawé àwọn ààyè-iṣẹ́ tí o dara jù láti wa nínú àwọn àwòrán àti àwòrán.";

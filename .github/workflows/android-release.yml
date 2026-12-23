@@ -73,7 +73,7 @@ jobs:
         id: ffmpeg-android
         with:
           path: .ffmpeg-cache/android
-          key: ffmpeg-android-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+          key: ffmpeg-android-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/ffmpeg/**') }}
       - name: FFmpeg for Android (re-packing only, from source)
         run: |
           set -e

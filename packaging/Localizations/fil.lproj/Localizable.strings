@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Ipagpatuloy ang napili na mga pag-download";
 "Save" = "I-save";
 "Save Extension Folder…" = "I-save ang Folder ng Extension…";
-"Save Firefox Add-on…" = "I-save ang Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "I-save sa";
 "Save to (empty = the usual folder)" = "I-save sa (walang laman = ang karaniwang folder)";
 "Saved to" = "I-save sa";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kapag na-copy mo ang isang link na nagtatapos sa isa sa mga uri na ito, magbubukas ang window na Magdagdag kasama nito.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Ang inaasahang mga checksum ay awtomatikong sinusuri kapag natapos ang isang pag-download. Maaari ring mag-iwan ng app, matulog o isara ang Mac ang mga queue kapag tapos na sila (Scheduler).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "I-save ang folder ng extension, buksan ang pahina ng mga extension ng browser, i-on ang mode ng Developer, piliin ang I-load na hindi na-unpack at piliin ang folder.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "I-save ang add-on file at i-drag ito sa isang Firefox window. Firefox-install ng mga add-ons na naka-sign; tingnan ang README para sa pag-sign ng iyong kopya.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "I-install ang ndm utos, pagkatapos ay halimbawa: ndm https://example.com/file.zip --queue gabi";
 "Finding the qualities on offer…" = "Paghanap ng mga katangian sa alok…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Ang mga video site ay nai-save sa pinakamahusay na kalidad na magagamit, na may larawan at tunog na sumali.";

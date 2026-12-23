@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Tęsti pasirinktus atsisiuntimus";
 "Save" = "Išsaugoti";
 "Save Extension Folder…" = "Įrašyti plėtinio aplanką…";
-"Save Firefox Add-on…" = "Išsaugoti Firefox priedą…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Įrašyti į";
 "Save to (empty = the usual folder)" = "Išsaugoti į (tuščias = įprastas aplankas)";
 "Saved to" = "Išsaugota į";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Kai nukopijuojate saitą, kuris baigiasi vienu iš šių tipų, atidaromas langas Pridėti su juo.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Laukiamos kontrolinės sumos yra automatiškai tikrinamos, kai atsisiuntimas baigiasi.Eilutės taip pat gali išeiti iš programos, miegoti arba išjungti \"Mac\", kai jie yra padaryti (Tvarkaraštis).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Išsaugokite plėtinio aplanką, atidarykite naršyklės plėtinių puslapį, įjunkite kūrėjo režimą, pasirinkite Įkelti išpakuotą ir pasirinkite aplanką.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Išsaugokite priedo failą ir nuvilkite jį į Firefox langą. Firefox įdiegia priedus, kurie yra pasirašyti. Žiūrėkite README, kaip pasirašyti savo kopiją.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Įdiekite komandą ndm, tada, pavyzdžiui: ndm https://example.com/file.zip --queue Naktį";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Vaizdo įrašų svetainės yra išsaugomi geriausios kokybės, su vaizdu ir garsu kartu.";

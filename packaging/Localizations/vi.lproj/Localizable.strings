@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Tiếp tục các lượt tải xuống đã chọn";
 "Save" = "Lưu";
 "Save Extension Folder…" = "Lưu thư mục tiện ích mở rộng…";
-"Save Firefox Add-on…" = "Lưu tiện ích Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Lưu vào";
 "Save to (empty = the usual folder)" = "Lưu vào (trống = thư mục thường dùng)";
 "Saved to" = "Đã lưu vào";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Khi bạn sao chép một liên kết kết thúc bằng một trong các loại này, cửa sổ Thêm sẽ mở với liên kết đó.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Các tổng kiểm tra dự kiến được kiểm tra tự động khi một lượt tải xuống kết thúc. Hàng đợi cũng có thể thoát ứng dụng, cho máy Mac ngủ hoặc tắt máy khi hoàn thành (Đặt lịch).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Lưu thư mục tiện ích mở rộng, mở trang tiện ích mở rộng của trình duyệt, bật chế độ Nhà phát triển, chọn Tải tiện ích chưa đóng gói và chọn thư mục đó.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Lưu tệp tiện ích và kéo nó vào cửa sổ Firefox. Firefox cài các tiện ích đã được ký; xem README để biết cách ký bản của bạn.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Mở trang tiện ích và nhấp Add to Firefox. Firefox tự cập nhật tiện ích.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Cài đặt lệnh ndm, sau đó ví dụ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Đang tìm các chất lượng có sẵn…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Các trang video được lưu ở chất lượng tốt nhất có sẵn, với hình và tiếng gộp chung.";

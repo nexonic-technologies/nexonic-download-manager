@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "Reprendre les téléchargements sélectionnés";
 "Save" = "Enregistrer";
 "Save Extension Folder…" = "Enregistrer le dossier de l'extension…";
-"Save Firefox Add-on…" = "Enregistrer le module Firefox…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "Enregistrer dans";
 "Save to (empty = the usual folder)" = "Enregistrer dans (vide = dossier habituel)";
 "Saved to" = "Enregistré dans";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "Quand vous copiez un lien qui se termine par l’un de ces types, la fenêtre Ajouter s’ouvre avec lui.";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "Les sommes de contrôle attendues sont vérifiées automatiquement à la fin d’un téléchargement. Les files peuvent aussi quitter l’app, mettre en veille ou éteindre le Mac une fois terminées (Planificateur).";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "Enregistrez le dossier de l’extension, ouvrez la page des extensions du navigateur, activez le mode développeur, choisissez Charger l’extension non empaquetée et sélectionnez le dossier.";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "Enregistrez le fichier du module et faites-le glisser sur une fenêtre Firefox. Firefox installe les modules signés ; voir le README pour signer votre copie.";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Ouvrez la page du module et cliquez sur Add to Firefox. Firefox le tient à jour tout seul.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "Installez la commande ndm, puis par exemple : ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Recherche des qualités proposées…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "Les sites vidéo sont enregistrés dans la meilleure qualité disponible, image et son réunis.";

@@ -135,7 +135,7 @@
 "Resume the selected downloads" = "የተመረጠውን ፋይል አጥፉ";
 "Save" = "አስቀምጥ";
 "Save Extension Folder…" = "Save Extension Folder…";
-"Save Firefox Add-on…" = "Save Firefox Add-on…";
+"Firefox Add-ons" = "Firefox Add-ons";
 "Save to" = "በሌላ ስም አስቀምጥ";
 "Save to (empty = the usual folder)" = "ወደ (ባዶ = መደበኛ ፎልደር) አስቀምጥ";
 "Saved to" = "በ... አስቀምጥ";
@@ -255,7 +255,7 @@
 "When you copy a link that ends in one of these types, the Add window opens with it." = "ከእነዚህ ዓይነቶች አንዱን የሚያበቃን አገናኝ ስትጠቅሱ፣ የጨምር መስኮት ከርሱ ጋር ይከፍታል";
 "Expected checksums are checked automatically when a download finishes. Queues can also quit the app, sleep or shut down the Mac when they are done (Scheduler)." = "የተጠበቀው ቼክሱም በራስ-ሰር ማግኘት ሲጠናቀቅ ይከታተላል። ፊደሎችም ፕሮግራሙን ሊወጡ፣ ሊተኛ ወይም ማክ ሲጠናቀቁ ሊዘጉ ይችላሉ (Scheduler)";
 "Save the extension folder, open the browser's extensions page, switch on Developer mode, choose Load unpacked and pick the folder." = "የፋይል ስም፦ (_N)";
-"Save the add-on file and drag it onto a Firefox window. Firefox installs add-ons that are signed; see the README for signing your copy." = "የተጨማሪው ፋይልን አስቀምጥና በFirefox መስኮት ላይ አስቀምጠውት። Firefox የተስማሙትን ተጨማሪዎች ያስቀምጣል፤ ቅጂዎን ለማስመዝገብ READMEን ይመልከቱ።";
+"Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself." = "Open the add-on's page and click Add to Firefox. Firefox keeps it up to date by itself.";
 "Install the ndm command, then for example: ndm https://example.com/file.zip --queue Night" = "የndm ትእዛዝን ይጫኑ፣ ከዚያም ለምሳሌ: ndm https://example.com/file.zip --queue Night";
 "Finding the qualities on offer…" = "Finding the qualities on offer…";
 "Video sites are saved in the best quality available, with picture and sound joined." = "የቪዲዮ ጣቢያዎች በታዋቂው ጥራት የተጠበቁ ናቸው፣ ምስል እና ድምፅ ተያይዘው.";

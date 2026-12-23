@@ -228,14 +228,23 @@ enum HostInstaller {
         }
     }
 
-    /// Copies the bundled browser extension (folder for Chrome-type browsers, .xpi for Firefox) somewhere the user can reach.
-    static func saveExtension(firefox: Bool, to folder: URL) throws -> URL {
-        let name = firefox ? "Firefox Add-on.xpi" : "Extension"
-        guard let src = Bundle.main.resourceURL?.appendingPathComponent(name),
+    /// Copies the bundled browser extension (for Chrome-type browsers) somewhere the user can reach.
+    static func saveExtension(to folder: URL) throws -> URL {
+        guard let src = Bundle.main.resourceURL?.appendingPathComponent("Extension"),
               FileManager.default.fileExists(atPath: src.path) else { throw CocoaError(.fileNoSuchFile) }
-        let dest = FileNames.unique(firefox ? "Nexonic Firefox Add-on.xpi" : "Nexonic Extension", in: folder)
+        let dest = FileNames.unique("Nexonic Extension", in: folder)
         try FileManager.default.copyItem(at: src, to: dest)
         return dest
+    }
+
+    /// Opens the add-on's page in Firefox (in the default browser when Firefox isn't installed).
+    static func openFirefoxAddonPage() {
+        let page = NativeMessaging.firefoxAddonPage
+        guard let firefox = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "org.mozilla.firefox") else {
+            NSWorkspace.shared.open(page)
+            return
+        }
+        NSWorkspace.shared.open([page], withApplicationAt: firefox, configuration: NSWorkspace.OpenConfiguration())
     }
 
     static var commandPath: String { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/nexonic-host").path }
