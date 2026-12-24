@@ -58,20 +58,29 @@ try {
   Assert-Checksum $file $name $sums
 
   Close-RunningApp
+  $opened = $false
   if ($Portable) {
     if ($Dir) { $InstallDir = $Dir }
     $null = New-Item -ItemType Directory -Path $InstallDir -Force
     Expand-Archive -LiteralPath $file -DestinationPath $InstallDir -Force
   } else {
-    $setup = Start-Process -FilePath $file -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=desktopicon,addtopath" -Wait -PassThru
+    # A quiet Setup opens the app when it is done. "-Wait" would also wait for that app to be closed, so wait for Setup only.
+    $setup = Start-Process -FilePath $file -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=desktopicon,addtopath" -PassThru
+    $null = $setup.Handle   # without this, Windows PowerShell forgets the exit code
+    $setup.WaitForExit()
     if ($setup.ExitCode -ne 0) { throw "Setup stopped with code $($setup.ExitCode)." }
+    for ($i = 0; $i -lt 10 -and -not $opened; $i++) {
+      $opened = [bool](Get-Process -Name "NexonicDownloadManager" -ErrorAction SilentlyContinue)
+      if (-not $opened) { Start-Sleep -Milliseconds 500 }
+    }
+    if ($opened -and $NoLaunch) { Close-RunningApp }
   }
 
   $app = Join-Path $InstallDir "NexonicDownloadManager.exe"
   if (-not (Test-Path -LiteralPath $app)) { throw "The app was not found in $InstallDir after installing." }
   Write-Host "Installed Nexonic Download Manager in $InstallDir."
   Write-Host "Browser extensions: open the app, then Options > Browsers & Command Line."
-  if (-not $NoLaunch) { Start-Process -FilePath $app }
+  if (-not $NoLaunch -and -not $opened) { Start-Process -FilePath $app }
 } finally {
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
