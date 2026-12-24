@@ -3,6 +3,7 @@
   packaging/winget/   winget manifests (to submit to microsoft/winget-pkgs)
   bucket/             Scoop bucket (scoop bucket add nexonic https://github.com/nexonic-technologies/nexonic-download-manager)
   Casks/              Homebrew cask (this repository is the tap: brew tap nexonic-technologies/nexonic <repo URL>)
+  packaging/aur/      Arch Linux package (the AUR workflow sends it to aur.archlinux.org)
 Usage: scripts/package-manifests.py [VERSION]   (default: the VERSION file; the release must be published)
 Nothing is submitted anywhere; the files are only written into this repository for review.
 """
@@ -126,4 +127,63 @@ cask "nexonic-download-manager" do
   ]
 end
 """)
-print(f"Wrote the winget, Scoop and Homebrew files for {VERSION}")
+# Arch Linux: the AppImage's contents in /opt, so it needs no FUSE and carries its own .NET.
+AUR = "nexonic-download-manager-bin"
+APPIMAGE = {a: f"NexonicDownloadManager-Linux-{a}.AppImage" for a in ("x86_64", "aarch64")}
+AUR_DESC = "Download manager with many connections per file, pause and resume, queues, a scheduler, torrents and video downloads"
+AUR_LISTS = {
+    "arch": ["x86_64", "aarch64"],
+    "license": ["MIT OR Apache-2.0"],
+    "depends": ["fontconfig", "gcc-libs", "glibc", "hicolor-icon-theme", "libice", "libsm", "libx11", "openssl", "zlib"],
+    "optdepends": ["libsecret: keep passwords and cookies encrypted in the system keyring",
+                   "libnotify: desktop notifications",
+                   "xdg-utils: open finished files and links"],
+    "provides": ["nexonic-download-manager"],
+    "conflicts": ["nexonic-download-manager"],
+    "options": ["!strip", "!debug"],
+}
+for name in APPIMAGE.values():
+    if name not in sha:
+        sys.exit(f"{name} has no checksum in v{VERSION}'s latest.json")
+# The version is part of the saved name, so an old download is never reused for a new release.
+sources = {a: f"nexonic-download-manager-{VERSION}-{a}.AppImage::{BASE}/{n}" for a, n in APPIMAGE.items()}
+a = ROOT / "packaging" / "aur" / AUR
+a.mkdir(parents=True, exist_ok=True)
+quoted = lambda values: "(" + " ".join(f"'{v}'" for v in values) + ")"
+(a / "PKGBUILD").write_text(f"""# Created with scripts/package-manifests.py
+# Maintainer: Shahrukh Khalid <info@nexonictechnologies.com>
+# Contributor: 9M2PJU
+pkgname={AUR}
+pkgver={VERSION}
+pkgrel=1
+pkgdesc='{AUR_DESC}'
+url='https://github.com/{REPO}'
+""" + "".join(f"{k}={quoted(v)}\n" for k, v in AUR_LISTS.items())
+    + "".join(f"source_{x}=('{u}')\n" for x, u in sources.items())
+    + "".join(f"sha256sums_{x}=('{sha[n]}')\n" for x, n in APPIMAGE.items()) + r"""
+prepare() {
+  chmod +x "nexonic-download-manager-$pkgver-$CARCH.AppImage"
+  "./nexonic-download-manager-$pkgver-$CARCH.AppImage" --appimage-extract >/dev/null
+}
+
+package() {
+  cd squashfs-root
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share"
+  cp -r usr/lib/nexonic-download-manager "$pkgdir/opt/"
+  cp -r usr/share/icons "$pkgdir/usr/share/"
+  chmod -R u=rwX,go=rX "$pkgdir/opt/nexonic-download-manager" "$pkgdir/usr/share/icons"
+  printf '#!/bin/sh\nexec /opt/nexonic-download-manager/NexonicDownloadManager "$@"\n' > "$pkgdir/usr/bin/nexonic-download-manager"
+  printf '#!/bin/sh\nexec /opt/nexonic-download-manager/nexonic-host "$@"\n' > "$pkgdir/usr/bin/ndm"
+  chmod 755 "$pkgdir/usr/bin/nexonic-download-manager" "$pkgdir/usr/bin/ndm"
+  install -Dm644 nexonic-download-manager.desktop "$pkgdir/usr/share/applications/nexonic-download-manager.desktop"
+  sed -i 's|^Exec=[^ ]*|Exec=nexonic-download-manager|' "$pkgdir/usr/share/applications/nexonic-download-manager.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" usr/lib/nexonic-download-manager/LICENSE.txt usr/lib/nexonic-download-manager/LICENSE-APACHE.txt
+}
+""")
+# The order `makepkg --printsrcinfo` uses.
+info = [f"pkgbase = {AUR}", f"\tpkgdesc = {AUR_DESC}", f"\tpkgver = {VERSION}", "\tpkgrel = 1", f"\turl = https://github.com/{REPO}"]
+info += [f"\t{k} = {v}" for k in ("arch", "license", "depends", "optdepends", "provides", "conflicts", "options") for v in AUR_LISTS[k]]
+for x, n in APPIMAGE.items():
+    info += [f"\tsource_{x} = {sources[x]}", f"\tsha256sums_{x} = {sha[n]}"]
+(a / ".SRCINFO").write_text("\n".join(info) + f"\n\npkgname = {AUR}\n")
+print(f"Wrote the winget, Scoop, Homebrew and AUR files for {VERSION}")

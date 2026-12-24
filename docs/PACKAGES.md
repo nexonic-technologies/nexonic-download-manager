@@ -1,6 +1,6 @@
 # Package managers
 
-The files for winget, Scoop and Homebrew are made from each published release by
+The files for winget, Scoop, Homebrew and the AUR are made from each published release by
 `scripts/package-manifests.py <version>`, with the SHA-256 checksums GitHub lists for the release files.
 
 | Package manager | File in this repository | How people install | Status |
@@ -8,9 +8,13 @@ The files for winget, Scoop and Homebrew are made from each published release by
 | **Scoop** (Windows) | `bucket/nexonic-download-manager.json` | `scoop bucket add nexonic https://github.com/nexonic-technologies/nexonic-download-manager` then `scoop install nexonic-download-manager` | works from this repository |
 | **winget** (Windows) | `packaging/winget/` | `winget install Shahrukhalid.NexonicDownloadManager` | after the manifests are accepted into [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) |
 | **Homebrew** (Mac) | `Casks/nexonic-download-manager.rb` | `brew tap nexonic-technologies/nexonic https://github.com/nexonic-technologies/nexonic-download-manager` then `brew install --cask nexonic-download-manager` | works from this repository (it is its own tap) |
+| **AUR** (Arch Linux) | `packaging/aur/nexonic-download-manager-bin/` | `yay -S nexonic-download-manager-bin` | on the [AUR](https://aur.archlinux.org/packages/nexonic-download-manager-bin), started by [9M2PJU](https://github.com/9M2PJU); sent with every release once the key below is set |
 
-All three add the `ndm` command. Scoop installs the portable version (updates come through `scoop update`); winget
-installs with the regular setup; Homebrew installs the .dmg's app into Applications.
+All of them add the `ndm` command. Scoop installs the portable version (updates come through `scoop update`); winget
+installs with the regular setup; Homebrew installs the .dmg's app into Applications; the AUR
+package puts the AppImage's contents into `/opt`, so it runs without FUSE.
+
+Without a package manager, one line installs or updates the app; see [Install](../README.md#install).
 
 ## For a new release
 
@@ -21,6 +25,10 @@ installs with the regular setup; Homebrew installs the .dmg's app into Applicati
    scope, and a fork of microsoft/winget-pkgs under the owner's account). The first version is submitted by hand from
    `packaging/winget/`.
    Homebrew and Scoop read their files straight from this repository, so merging the package-manifest pull request updates them. The verification run warns if these files still need refreshing.
+
+4. AUR: the `AUR` workflow sends the new `PKGBUILD` and `.SRCINFO` after Release verification publishes the release. It
+   needs the secret `AUR_SSH_PRIVATE_KEY`, whose public key belongs to an AUR account that maintains or co-maintains the
+   package. Without the secret it does nothing.
 
 Microsoft reviews every winget pull request; Scoop and Homebrew change only when the files here change.
 

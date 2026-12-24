@@ -213,6 +213,17 @@ jobs:
     secrets:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
+  aur:
+    needs: verify
+    if: needs.verify.outputs.published_tag != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/aur.yml
+    with:
+      tag: ${{ needs.verify.outputs.published_tag }}
+    secrets:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+
   package-manifests:
     needs: verify
     if: needs.verify.outputs.published_tag != ''
@@ -222,12 +233,12 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Check Homebrew, Scoop and winget manifests against the published release
+      - name: Check Homebrew, Scoop, winget and AUR files against the published release
         env:
           TAG: ${{ needs.verify.outputs.published_tag }}
         run: |
           python3 scripts/package-manifests.py "${TAG#v}"
-          if ! git diff --quiet -- Casks bucket packaging/winget; then
+          if ! git diff --quiet -- Casks bucket packaging/winget packaging/aur; then
             echo "::warning::Package manifests need a follow-up pull request for $TAG"
-            git diff --stat -- Casks bucket packaging/winget
+            git diff --stat -- Casks bucket packaging/winget packaging/aur
           fi

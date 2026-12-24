@@ -15,7 +15,8 @@ Download from the [latest release](https://github.com/nexonic-technologies/nexon
 | Any distribution, 64-bit ARM | `NexonicDownloadManager-Linux-aarch64.AppImage` |
 | Ubuntu, Debian, Linux Mint, Pop!_OS, elementary OS, Zorin OS | `nexonic-download-manager_<version>_amd64.deb` (`_arm64.deb` on ARM) |
 | Fedora, openSUSE, RHEL, AlmaLinux, Rocky Linux | `nexonic-download-manager-<version>-1.x86_64.rpm` (`.aarch64.rpm` on ARM) |
-| Arch Linux, Manjaro, EndeavourOS, SteamOS | the AppImage |
+| Arch Linux, Manjaro, EndeavourOS, CachyOS | the AppImage, or the AUR package |
+| SteamOS | the AppImage |
 
 The **AppImage** includes everything: the .NET runtime and the torrent engine (the video engine is downloaded from its
 official release the first time you save a video). The **.deb** and
@@ -23,6 +24,19 @@ official release the first time you save a video). The **.deb** and
 installs it with the app where your distribution has it (see Install). Torrents remain off by default. See [setup, supported features and restrictions](TORRENTS.md).
 
 ## Install
+
+**One line** (any distribution). It checks the download, puts the AppImage into `~/Applications` and opens it; run it
+again to update:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.sh | bash
+```
+
+For another folder add ` -s -- --to DIR` after `bash`; for every user of the computer, in `/opt`, add ` -s -- --system`
+(asks for sudo).
+
+**Arch Linux and relatives:** there is a package on the AUR, `nexonic-download-manager-bin`, which needs no FUSE. Check
+its version there first: until it is sent with every release it can be behind the AppImage.
 
 **AppImage** (works on every distribution and updates itself):
 

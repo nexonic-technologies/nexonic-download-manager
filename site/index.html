@@ -419,8 +419,12 @@ footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-s
     </div>
 
     <div class="cmd">
-      <div class="txt"><h4>Mac: install with one command</h4><p>Installs or updates the app in Applications and opens it, with no security warning.</p></div>
+      <div class="txt"><h4>Mac or Linux: install with one command</h4><p>In Terminal. Checks the download, installs or updates the app and opens it, with no security warning.</p></div>
       <div class="box"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.sh | bash</code><button class="copy" data-copy="cmd" type="button">Copy</button></div>
+    </div>
+    <div class="cmd">
+      <div class="txt"><h4>Windows: install with one command</h4><p>In PowerShell. Checks the download, then installs or updates the app for your user.</p></div>
+      <div class="box"><code id="cmd-win">irm https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.ps1 | iex</code><button class="copy" data-copy="cmd-win" type="button">Copy</button></div>
     </div>
     <p class="dl-note">Download links always fetch the latest release from GitHub. Every file is listed with its SHA-256 on the <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest">release page</a>. Installation help: <a href="#install">Install guide</a>.</p>
   </div>

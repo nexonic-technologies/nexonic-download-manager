@@ -1,0 +1,72 @@
+# Runs the one-line installers on real machines when they change: each one must install the current release.
+name: Installers
+
+on:
+  pull_request:
+    paths: ["site/install.sh", "site/install.ps1", "scripts/package-manifests.py", "packaging/aur/**", ".github/workflows/installers.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - run: shellcheck -S warning site/install.sh
+      - name: For one user, and for the whole system
+        run: |
+          bash site/install.sh --to "$RUNNER_TEMP/app" --no-launch
+          test -x "$RUNNER_TEMP/app/NexonicDownloadManager-Linux-x86_64.AppImage"
+          bash -s -- --system --no-launch < site/install.sh
+          ndm help | grep -q "command line"
+          test -z "$(find /opt/nexonic-download-manager ! -user root)"
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - run: |
+          bash site/install.sh --no-launch
+          "/Applications/Nexonic Download Manager.app/Contents/MacOS/nexonic-host" help | head -1
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - name: Setup, in Windows PowerShell
+        shell: powershell
+        run: |
+          ./site/install.ps1 -NoLaunch
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Nexonic Download Manager\nexonic-host.exe")) { throw "ndm is missing" }
+      - name: Portable, in PowerShell 7
+        shell: pwsh
+        run: |
+          ./site/install.ps1 -Portable -Dir "$env:RUNNER_TEMP\portable" -NoLaunch
+          if (-not (Test-Path "$env:RUNNER_TEMP\portable\NexonicDownloadManager.exe")) { throw "the app is missing" }
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {persist-credentials: false}
+      - name: Build and install the package
+        run: |
+          pacman -Syu --noconfirm --needed fontconfig hicolor-icon-theme libice libsm libx11 openssl zlib
+          useradd -m builder
+          cp -r packaging/aur/nexonic-download-manager-bin /home/builder/pkg
+          chown -R builder /home/builder/pkg
+          cd /home/builder/pkg
+          su builder -c "makepkg --printsrcinfo" | diff -B - .SRCINFO
+          su builder -c "makepkg --noconfirm"
+          pacman -U --noconfirm ./*.pkg.tar.*
+          ndm help | head -1
