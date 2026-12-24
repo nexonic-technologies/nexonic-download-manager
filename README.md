@@ -180,6 +180,15 @@ then `brew install --cask nexonic-download-manager`.
 
 <br>
 
+**One-line installer.** Paste into PowerShell. It checks the download and installs or updates the app for your user. You
+can [read the script](https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.ps1) first.
+
+```powershell
+irm https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.ps1 | iex
+```
+
+**From the Setup file**
+
 1. Run the Setup file for your PC (x64 or Arm). If Windows shows "Windows protected your PC", click
    **More info → Run anyway**.
 2. Read the Terms of Use, choose **I accept the agreement** and follow the steps.
@@ -195,7 +204,14 @@ then `brew install --cask nexonic-download-manager`.
 
 <br>
 
-Use the AppImage for your processor, or the `.deb` / `.rpm` for your distribution. AppImage updates download only the
+**One-line installer.** Checks the download, puts the AppImage into `~/Applications` and opens it; run it again to
+update. You can [read the script](https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.sh) first.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.sh | bash
+```
+
+**By hand:** use the AppImage for your processor, or the `.deb` / `.rpm` for your distribution. AppImage updates download only the
 changed parts when possible. See the [Linux guide](docs/LINUX.md).
 
 </details>

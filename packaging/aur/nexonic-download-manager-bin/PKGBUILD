@@ -1,0 +1,38 @@
+# Created with scripts/package-manifests.py
+# Maintainer: Shahrukh Khalid <info@nexonictechnologies.com>
+# Contributor: 9M2PJU
+pkgname=nexonic-download-manager-bin
+pkgver=0.45.0
+pkgrel=1
+pkgdesc='Download manager with many connections per file, pause and resume, queues, a scheduler, torrents and video downloads'
+url='https://github.com/nexonic-technologies/nexonic-download-manager'
+arch=('x86_64' 'aarch64')
+license=('MIT OR Apache-2.0')
+depends=('fontconfig' 'gcc-libs' 'glibc' 'hicolor-icon-theme' 'libice' 'libsm' 'libx11' 'openssl' 'zlib')
+optdepends=('libsecret: keep passwords and cookies encrypted in the system keyring' 'libnotify: desktop notifications' 'xdg-utils: open finished files and links')
+provides=('nexonic-download-manager')
+conflicts=('nexonic-download-manager')
+options=('!strip' '!debug')
+source_x86_64=('nexonic-download-manager-0.45.0-x86_64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Linux-x86_64.AppImage')
+source_aarch64=('nexonic-download-manager-0.45.0-aarch64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Linux-aarch64.AppImage')
+sha256sums_x86_64=('8b81824e13b704781c9e7e40c5093f3d28e90537fb95cb3db3ab33dc322d14a1')
+sha256sums_aarch64=('3088ecbc76a59b5c19da2d528cbaca064fc541bb37842d8a3cccb66c0f73b4e1')
+
+prepare() {
+  chmod +x "nexonic-download-manager-$pkgver-$CARCH.AppImage"
+  "./nexonic-download-manager-$pkgver-$CARCH.AppImage" --appimage-extract >/dev/null
+}
+
+package() {
+  cd squashfs-root
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin" "$pkgdir/usr/share"
+  cp -r usr/lib/nexonic-download-manager "$pkgdir/opt/"
+  cp -r usr/share/icons "$pkgdir/usr/share/"
+  chmod -R u=rwX,go=rX "$pkgdir/opt/nexonic-download-manager" "$pkgdir/usr/share/icons"
+  printf '#!/bin/sh\nexec /opt/nexonic-download-manager/NexonicDownloadManager "$@"\n' > "$pkgdir/usr/bin/nexonic-download-manager"
+  printf '#!/bin/sh\nexec /opt/nexonic-download-manager/nexonic-host "$@"\n' > "$pkgdir/usr/bin/ndm"
+  chmod 755 "$pkgdir/usr/bin/nexonic-download-manager" "$pkgdir/usr/bin/ndm"
+  install -Dm644 nexonic-download-manager.desktop "$pkgdir/usr/share/applications/nexonic-download-manager.desktop"
+  sed -i 's|^Exec=[^ ]*|Exec=nexonic-download-manager|' "$pkgdir/usr/share/applications/nexonic-download-manager.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" usr/lib/nexonic-download-manager/LICENSE.txt usr/lib/nexonic-download-manager/LICENSE-APACHE.txt
+}
