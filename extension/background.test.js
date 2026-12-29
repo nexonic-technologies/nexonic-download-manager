@@ -8,6 +8,7 @@ for (const accepted of [false, true]) {
     const record = (action) => async (id) => actions.push([action, id.id ?? id]);
     const actionsFor = (action) => actions.filter(([name]) => name === action).map(([, id]) => id);
     let onCreated;
+    let onDeterminingFilename;
     let handoffs = 0;
     let answer;
     let nativeStarted;
@@ -23,6 +24,8 @@ for (const accepted of [false, true]) {
       action: { setBadgeText: async () => { throw Error("toolbar unavailable"); } },
       downloads: {
         onCreated: { addListener(fn) { onCreated = fn; } },
+        onDeterminingFilename: { addListener(fn) { onDeterminingFilename = fn; } },
+        onErased: event,
         pause: record("pause"), cancel: record("cancel"), erase: record("erase"), resume: record("resume"),
       },
       webRequest: { onResponseStarted: event },
@@ -36,10 +39,18 @@ for (const accepted of [false, true]) {
       const second = onCreated({ ...item, id: 2 });
       await new Promise(setImmediate);
       assert.deepEqual(actions, [["pause", 1], ["pause", 2]]);
+      // Chrome asks for the filename while the app is still deciding: the step is held, so no "Save As" dialog
+      // opens next to the app's own window.
+      for (const id of [1, 2]) {
+        assert.equal(onDeterminingFilename({ ...item, id }, () => actions.push(["suggest", id])), true);
+      }
       answer({ ok: accepted });
       await Promise.all([first, second]);
 
       assert.equal(handoffs, 1);
+      // Accepted: the browser copies are dropped without ever releasing the filename step. Rejected: the step is
+      // released (the "Save As" dialog may now open) and the downloads resume.
+      assert.deepEqual(actionsFor("suggest"), accepted ? [] : [1, 2]);
       assert.deepEqual(actionsFor("resume"), accepted ? [] : [1, 2]);
       assert.deepEqual(actionsFor("cancel"), accepted ? [1, 2] : []);
       assert.deepEqual(actionsFor("erase"), accepted ? [1, 2] : []);
@@ -49,3 +60,42 @@ for (const accepted of [false, true]) {
     }
   });
 }
+
+test("a download the app does not take over releases its filename step", async () => {
+  const event = { addListener() {} };
+  const actions = [];
+  const record = (action) => async (id) => actions.push([action, id.id ?? id]);
+  let onCreated;
+  let onDeterminingFilename;
+  const nothing = async () => {};
+  globalThis.chrome = {
+    storage: { sync: { get: async () => ({}) }, local: { set: nothing, get: async () => ({}) }, session: { get: async () => ({}) }, onChanged: event },
+    i18n: { getUILanguage: () => "en" },
+    contextMenus: { update: (id, o, done) => done(), create: (o, done) => done(), removeAll: (done) => done(), onClicked: event },
+    runtime: { onInstalled: event, onStartup: event, getManifest: () => ({ version: "1.0.0" }), onMessage: event, sendNativeMessage: async () => ({ ok: true }) },
+    cookies: { getAll: async () => [] },
+    action: { setBadgeText: nothing },
+    downloads: {
+      onCreated: { addListener(fn) { onCreated = fn; } },
+      onDeterminingFilename: { addListener(fn) { onDeterminingFilename = fn; } },
+      onErased: event,
+      pause: record("pause"), cancel: record("cancel"), erase: record("erase"), resume: record("resume"),
+    },
+    webRequest: { onResponseStarted: event },
+    tabs: { onUpdated: event, onRemoved: event },
+  };
+  try {
+    await import("./background.js?small=1");
+    // Under the 1 MB minimum, so the browser keeps it. The filename step arrives first and is held only until
+    // that is decided, then released so Chrome's own dialog can open.
+    const item = { id: 7, url: "https://example.test/small.zip", filename: "small.zip", totalBytes: 1000 };
+    assert.equal(onDeterminingFilename(item, () => actions.push(["suggest", 7])), true);
+    await onCreated(item);
+    assert.deepEqual(actions, [["suggest", 7]]);
+    // A filename step after the decision is answered at once, never held.
+    assert.equal(onDeterminingFilename(item, () => actions.push(["suggest", 7])), false);
+    assert.deepEqual(actions, [["suggest", 7], ["suggest", 7]]);
+  } finally {
+    delete globalThis.chrome;
+  }
+});

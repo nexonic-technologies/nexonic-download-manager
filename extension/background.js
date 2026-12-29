@@ -135,24 +135,99 @@ const handedOver = new Map(); // link -> time the app accepted it
 const WANTED_MS = 15000;
 let wantedUntil = 0;
 
+// A browser download whose fate is not decided yet. While it is held, its filename step is held too (see
+// onDeterminingFilename below): Chrome shows its "Save As" dialog only after that step, so holding it keeps the
+// dialog from opening next to the app's own download window while the app checks it can fetch the file. The
+// dialog then appears only when the browser really keeps the download.
+const heldDownloads = new Map(); // download id -> { suggest, fileName, done, timer }
+const decidedDownloads = new Map(); // download id -> time, for a filename step that arrives after the decision
+const HOLD_MS = 20000; // a safety net only: the checks and the app's answer are both bounded well under this
+
+function holdDownload(id) {
+  let held = heldDownloads.get(id);
+  if (!held) {
+    held = { suggest: null, fileName: undefined, done: false, timer: null };
+    held.timer = setTimeout(() => {
+      // The decision is taking far longer than it should: let the browser go ahead rather than hold its download
+      // hostage. The entry stays, so a late answer from the app can still stop the browser's copy.
+      try { held.suggest?.(); } catch (_) { /* the download is already gone */ }
+      held.suggest = null;
+      void chrome.downloads.resume(id).catch(() => {});
+    }, HOLD_MS);
+    heldDownloads.set(id, held);
+  }
+  return held;
+}
+
+function finishHold(id) {
+  const held = heldDownloads.get(id);
+  if (!held || held.done) return null;
+  held.done = true;
+  clearTimeout(held.timer);
+  heldDownloads.delete(id);
+  const now = Date.now();
+  for (const [other, at] of decidedDownloads) if (now - at > HOLD_MS) decidedDownloads.delete(other);
+  decidedDownloads.set(id, now);
+  return held;
+}
+
+/** The browser keeps this download: let its filename step (and with it any "Save As" dialog) go ahead. */
+async function releaseDownload(id, resume = false) {
+  const held = finishHold(id);
+  if (!held) return;
+  try { held.suggest?.(); } catch (_) { /* the download is already gone */ }
+  held.suggest = null;
+  if (resume) await chrome.downloads.resume(id).catch(() => {});
+}
+
+/** The app (or the malware check) has this download: stop the browser's copy without ever releasing its filename
+ * step, so no "Save As" dialog opens for a download the browser is not making. */
+async function dropDownload(id) {
+  if (!finishHold(id)) return;
+  await chrome.downloads.cancel(id).catch(() => {});
+  await chrome.downloads.erase({ id }).catch(() => {});
+}
+
+chrome.downloads.onDeterminingFilename?.addListener((item, suggest) => {
+  const url = item.finalUrl || item.url || "";
+  if (item.byExtensionId || !/^https?:\/\//i.test(url) || decidedDownloads.has(item.id)) {
+    suggest();
+    return false;
+  }
+  // The decision may still be running (or onCreated may not have fired yet): hold the filename step until it is made.
+  const held = holdDownload(item.id);
+  held.suggest = suggest;
+  if (item.filename) held.fileName = item.filename.split(/[\\/]/).pop();
+  return true;
+});
+
+chrome.downloads.onErased?.addListener((id) => {
+  const held = heldDownloads.get(id);
+  if (held) { held.done = true; clearTimeout(held.timer); heldDownloads.delete(id); }
+});
+
 chrome.downloads.onCreated.addListener(async (item) => {
+  const url = item.finalUrl || item.url || "";
+  if (item.byExtensionId || !/^https?:\/\//i.test(url)) return; // blob:, data:, file: and other extensions stay in the browser
+  const held = holdDownload(item.id);
   // A download from a site known to spread malware is stopped, whether or not the app takes downloads over.
-  if (await isDangerous(item.finalUrl || item.url)) {
-    await chrome.downloads.cancel(item.id).catch(() => {});
-    await chrome.downloads.erase({ id: item.id }).catch(() => {});
-    await noteDangerous(item.finalUrl || item.url);
+  if (await isDangerous(url)) {
+    await dropDownload(item.id);
+    await noteDangerous(url);
     return;
   }
-  if (await bypassed(item)) return;
+  if (held.done) return;
+  if (await bypassed(item)) { await releaseDownload(item.id); return; }
   const s = await settings();
   if (Date.now() < wantedUntil) { wantedUntil = 0; Object.assign(s, { enabled: true, pausedUntil: 0, minSizeMB: 0, skipTypes: "", skipSites: "" }); }
-  if (!shouldTakeOver(item, s)) return;
+  if (!shouldTakeOver(item, s)) { await releaseDownload(item.id); return; }
   try {
     await chrome.downloads.pause(item.id);
   } catch (_) {
+    await releaseDownload(item.id);
     return; // already finished or not pausable
   }
-  const url = item.finalUrl || item.url;
+  if (held.done) return;
   const key = downloadKey(url);
   const now = Date.now();
   for (const [u, t] of handedOver) if (now - t > 10000) handedOver.delete(u);
@@ -160,7 +235,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
   if (!ok) {
     let pending = pendingHandoffs.get(key);
     if (!pending) {
-      const name = item.filename ? item.filename.split(/[\\/]/).pop() : undefined;
+      const name = held.fileName || (item.filename ? item.filename.split(/[\\/]/).pop() : undefined);
       const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize > 0 ? item.fileSize : undefined;
       // handoff: the app first checks it can fetch the file itself; if not, the browser keeps its download.
       pending = send(url, { referrer: item.referrer || "", fileName: name, size, browser: true, handoff: true })
@@ -175,10 +250,9 @@ chrome.downloads.onCreated.addListener(async (item) => {
     ok = await pending;
   }
   if (ok) {
-    await chrome.downloads.cancel(item.id).catch(() => {});
-    await chrome.downloads.erase({ id: item.id }).catch(() => {});
+    await dropDownload(item.id);
   } else {
-    await chrome.downloads.resume(item.id).catch(() => {}); // the app is not reachable: let the browser finish
+    await releaseDownload(item.id, true); // the app is not reachable: let the browser finish
   }
 });
 
