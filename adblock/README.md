@@ -50,7 +50,8 @@ change. Once merged, the Android, iPhone, Mac and Windows apps pick the new file
 `adblock/index.json` from the main branch, downloads a file only when its SHA-256 differs, and keeps it only when its
 size and SHA-256 match; nothing about the user is sent. The browser extension gets new list rules with the next extension
 update; for dangerous sites it downloads, about once a day, the project's current list and the active phishing sites
-from Phishing.Database (MIT) and blocks them with dynamic rules (393 rules for about 390,000 sites).
+from Phishing.Database (MIT, several parts named by a manifest) and blocks them with dynamic rules (about 390 rules for
+390,000 sites). The weekly workflow also checks that this list can still be downloaded.
 
 **YouTube.** `scriptlets/youtube.js` runs in the page at document start on YouTube only and deletes the ad entries
 (`adPlacements`, `adSlots`, `playerAds`, …) from the player data, whether the page reads it from its first HTML, with

@@ -47,3 +47,15 @@ jobs:
           gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" \
             --body "Rules rebuilt from the filter lists in adblock/lists.json. Counts: $(node -e "const r=require('./adblock/dist/report.json');console.log(Object.entries(r.lists).map(([k,v])=>k+' '+v.filters+' filters / '+v.rules+' rules').join(', '))")." \
             || echo "::warning::Rules pushed to $branch; open a pull request for it (GitHub Actions may not create pull requests in this repository)."
+      # The extension downloads this list by itself every day. When its address or format changes, blocking stops quietly;
+      # this run fails instead, so somebody looks.
+      - name: The phishing list the extension downloads is still there
+        if: always()
+        working-directory: extension
+        run: |
+          node --input-type=module -e '
+            const { phishingSites } = await import(`${process.cwd()}/adblock.js`);
+            const get = async (url) => { const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.text(); };
+            const n = (await phishingSites(get)).length;
+            console.log(`${n} phishing sites`);
+            if (n < 10000) throw new Error("the list is much shorter than expected");'
