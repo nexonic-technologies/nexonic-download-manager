@@ -188,7 +188,9 @@ async function applyYouTube(on) {
 // Each list has its own rule numbers, so one failed download never removes the other list's rules.
 const DANGER_BASE = 700000, PHISHING_BASE = 750000, DANGER_MAX_RULES = 1000, HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
 const MALWARE_URL = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/extension/rules/malware-hosts.json";
-const PHISHING_URL = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt";
+// The phishing list is too big for one file on GitHub: a manifest names the parts, which belong together in that order.
+const PHISHING_FOLDER = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/";
+const PHISHING_MANIFEST = "phishing-domains-ACTIVE.manifest.txt", PHISHING_PART = /^phishing-domains-ACTIVE\d{1,2}\.txt$/, MAX_PARTS = 20;
 const DANGER_TYPES = ["main_frame", "sub_frame", "stylesheet", "script", "image", "font", "object", "xmlhttprequest", "ping", "media", "websocket", "other"];
 
 async function clearDangerRules() {
@@ -211,8 +213,23 @@ export async function updateDangerous() {
 }
 let updating = false;
 const MAX_LIST_BYTES = 32 * 1024 * 1024;
+
+/** The active phishing sites, put together from the parts the manifest names. One missing part fails the whole list, so
+ * half a list never replaces the rules there are. `get` downloads one address as text. */
+export async function phishingSites(get) {
+  const lines = (await get(PHISHING_FOLDER + PHISHING_MANIFEST)).split(/\r?\n/).map((l) => l.trim());
+  const parts = [...new Set(lines.filter((l) => PHISHING_PART.test(l)))]; // the manifest may name a part twice
+  if (!parts.length || parts.length > MAX_PARTS) throw new Error("unexpected manifest");
+  let text = "";
+  for (const part of parts) {
+    text += await get(PHISHING_FOLDER + part);
+    if (text.length > MAX_LIST_BYTES) throw new Error("too large");
+  }
+  return text.split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
+}
+
 async function updateDangerousNow() {
-  // Each list must arrive within a minute and stay under 32 MB; a failed or odd download keeps the rules there are.
+  // Each file must arrive within a minute and each list stay under 32 MB; a failed or odd download keeps the rules there are.
   const get = async (url) => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
     try {
@@ -225,9 +242,7 @@ async function updateDangerousNow() {
   };
   let malware = [], phishing = [];
   try { const list = JSON.parse(await get(MALWARE_URL)); malware = Array.isArray(list) ? list.filter((h) => typeof h === "string" && hostOk(h)) : []; } catch (_) { /* keep */ }
-  try {
-    phishing = (await get(PHISHING_URL)).split(/\r?\n/).map((l) => l.trim().toLowerCase()).filter((h) => h && !h.startsWith("#") && hostOk(h));
-  } catch (_) { /* keep */ }
+  try { phishing = await phishingSites(get); } catch (_) { /* keep */ }
   // A list that suddenly names a very common site is treated as broken (it would block the web for everyone).
   const NEVER = new Set(["google.com", "youtube.com", "github.com", "githubusercontent.com", "microsoft.com", "apple.com", "facebook.com", "wikipedia.org", "amazon.com", "cloudflare.com"]);
   if (malware.some((h) => NEVER.has(h))) malware = [];
