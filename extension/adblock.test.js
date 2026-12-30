@@ -34,7 +34,8 @@ test("the lists are downloaded once a day, and an hour after a failure", async (
   let asked = 0, answer = { malware: null, phishing: null };
   globalThis.fetch = async (url) => {
     asked++;
-    const text = url.includes("malware-hosts") ? answer.malware : answer.phishing;
+    const text = url.includes("malware-hosts") ? answer.malware : answer.phishing === null ? null
+      : url.endsWith(".manifest.txt") ? "phishing-domains-ACTIVE1.txt\n" : answer.phishing;
     return { ok: text !== null, status: 404, text: async () => text };
   };
   const { applyAdblock } = await load();
@@ -58,6 +59,27 @@ test("the lists are downloaded once a day, and an hour after a failure", async (
   b.sync.adblockMalware = true;
   await applyAdblock(); await settled();
   assert.deepEqual(b.rules().flatMap((r) => r.condition.requestDomains), ["worse.example"]);
+});
+
+test("the phishing list is put together from the parts its manifest names", async () => {
+  const { phishingSites } = await load();
+  const folder = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/";
+  const asked = [];
+  const from = (files) => async (url) => {
+    assert.ok(url.startsWith(folder), url);
+    const name = url.slice(folder.length);
+    asked.push(name);
+    if (!(name in files)) throw new Error("404");
+    return files[name];
+  };
+  const manifest = "phishing-domains-ACTIVE.manifest.txt", part = (n) => `phishing-domains-ACTIVE${n}.txt`;
+  // A part named twice (as the real manifest does) is downloaded once; a line cut between two parts is whole again.
+  const files = { [manifest]: `${part(1)}\n${part(1)}\r\n${part(2)}\n`, [part(1)]: "a.example\nb.exa", [part(2)]: "mple\nC.example\nnot a host\n" };
+  assert.deepEqual(await phishingSites(from(files)), ["a.example", "b.example", "c.example"]);
+  assert.deepEqual(asked, [manifest, part(1), part(2)]);
+  // Half a list is no list, and only the list's own parts are ever downloaded.
+  await assert.rejects(phishingSites(from({ [manifest]: files[manifest], [part(1)]: files[part(1)] })));
+  await assert.rejects(phishingSites(from({ [manifest]: "../../other.txt\nhttps://evil.example/x.txt\n" })));
 });
 
 test("rules are set again only when a switch changed", async () => {
