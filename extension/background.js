@@ -180,12 +180,15 @@ async function releaseDownload(id, resume = false) {
   if (resume) await chrome.downloads.resume(id).catch(() => {});
 }
 
+async function stopDownload(id) {
+  await chrome.downloads.cancel(id).catch(() => {});
+  await chrome.downloads.erase({ id }).catch(() => {});
+}
+
 /** The app (or the malware check) has this download: stop the browser's copy without ever releasing its filename
  * step, so no "Save As" dialog opens for a download the browser is not making. */
 async function dropDownload(id) {
-  if (!finishHold(id)) return;
-  await chrome.downloads.cancel(id).catch(() => {});
-  await chrome.downloads.erase({ id }).catch(() => {});
+  if (finishHold(id)) await stopDownload(id);
 }
 
 chrome.downloads.onDeterminingFilename?.addListener((item, suggest) => {
@@ -208,7 +211,11 @@ chrome.downloads.onErased?.addListener((id) => {
 
 chrome.downloads.onCreated.addListener(async (item) => {
   const url = item.finalUrl || item.url || "";
-  if (item.byExtensionId || !/^https?:\/\//i.test(url)) return; // blob:, data:, file: and other extensions stay in the browser
+  if (!/^https?:\/\//i.test(url)) return; // blob:, data: and file: stay in the browser
+  if (item.byExtensionId) { // so do other extensions' downloads, unless the site is known to spread malware
+    if (await isDangerous(url)) { await stopDownload(item.id); await noteDangerous(url); }
+    return;
+  }
   const held = holdDownload(item.id);
   // A download from a site known to spread malware is stopped, whether or not the app takes downloads over.
   if (await isDangerous(url)) {
