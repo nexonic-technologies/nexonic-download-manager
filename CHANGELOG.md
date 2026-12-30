@@ -1,3 +1,16 @@
+## 0.45.1
+
+- **One window instead of two (Chrome, Edge and similar browsers).** With "Ask where to save each file" switched on, the
+  browser's own Save As window opened next to Nexonic's. Now it opens only when the browser keeps the download. Thanks to
+  @Axmgill.
+- **Phishing sites are blocked again (browser extension).** The public list the extension uses had moved, so new
+  installations blocked no phishing sites and older ones kept an old list. The extension loads it from its new place, and
+  a weekly check tells us if it moves again. Thanks to @slavaolesik for the report.
+- **Install with one line.** Linux and Windows now have a one-line installer like the Mac; it is in the README. Thanks to
+  @9M2PJU.
+- **Vietnamese:** the ad blocker's texts are translated. Thanks to @dung997tb.
+- **Fresh ad-block rules**, with the dangerous-sites list of 28 December.
+
 ## 0.45.0
 
 - **Smaller downloads, with every feature kept.** The Mac, Windows, Linux and Android apps are all smaller. On Windows
