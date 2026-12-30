@@ -99,3 +99,38 @@ test("a download the app does not take over releases its filename step", async (
     delete globalThis.chrome;
   }
 });
+
+test("another extension's download stays in the browser, unless its site is known to spread malware", async () => {
+  const event = { addListener() {} };
+  const actions = [];
+  const record = (action) => async (id) => actions.push([action, id.id ?? id]);
+  let onCreated;
+  const nothing = async () => {};
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ["evil.test"] });
+  globalThis.chrome = {
+    storage: { sync: { get: async () => ({}) }, local: { set: nothing, get: async () => ({}) }, session: { get: async () => ({}) }, onChanged: event },
+    i18n: { getUILanguage: () => "en" },
+    contextMenus: { update: (id, o, done) => done(), create: (o, done) => done(), removeAll: (done) => done(), onClicked: event },
+    runtime: { onInstalled: event, onStartup: event, getManifest: () => ({ version: "1.0.0" }), getURL: (p) => p, onMessage: event, sendNativeMessage: async () => ({ ok: true }) },
+    cookies: { getAll: async () => [] },
+    action: { setBadgeText: nothing, setBadgeBackgroundColor: nothing },
+    downloads: {
+      onCreated: { addListener(fn) { onCreated = fn; } }, onDeterminingFilename: event, onErased: event,
+      pause: record("pause"), cancel: record("cancel"), erase: record("erase"), resume: record("resume"),
+    },
+    webRequest: { onResponseStarted: event },
+    tabs: { onUpdated: event, onRemoved: event },
+  };
+  try {
+    await import("./background.js?other-extension=1");
+    const item = { byExtensionId: "abc", filename: "file.zip", totalBytes: 2e8 };
+    await onCreated({ ...item, id: 8, url: "https://example.test/file.zip" });
+    assert.deepEqual(actions, []);
+    await onCreated({ ...item, id: 9, url: "https://cdn.evil.test/file.zip" });
+    assert.deepEqual(actions, [["cancel", 9], ["erase", 9]]);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.chrome;
+  }
+});
