@@ -2,7 +2,7 @@
 # Maintainer: Shahrukh Khalid <info@nexonictechnologies.com>
 # Contributor: 9M2PJU
 pkgname=nexonic-download-manager-bin
-pkgver=0.45.0
+pkgver=0.45.1
 pkgrel=1
 pkgdesc='Download manager with many connections per file, pause and resume, queues, a scheduler, torrents and video downloads'
 url='https://github.com/nexonic-technologies/nexonic-download-manager'
@@ -13,10 +13,10 @@ optdepends=('libsecret: keep passwords and cookies encrypted in the system keyri
 provides=('nexonic-download-manager')
 conflicts=('nexonic-download-manager')
 options=('!strip' '!debug')
-source_x86_64=('nexonic-download-manager-0.45.0-x86_64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Linux-x86_64.AppImage')
-source_aarch64=('nexonic-download-manager-0.45.0-aarch64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.0/NexonicDownloadManager-Linux-aarch64.AppImage')
-sha256sums_x86_64=('8b81824e13b704781c9e7e40c5093f3d28e90537fb95cb3db3ab33dc322d14a1')
-sha256sums_aarch64=('3088ecbc76a59b5c19da2d528cbaca064fc541bb37842d8a3cccb66c0f73b4e1')
+source_x86_64=('nexonic-download-manager-0.45.1-x86_64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.1/NexonicDownloadManager-Linux-x86_64.AppImage')
+source_aarch64=('nexonic-download-manager-0.45.1-aarch64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.1/NexonicDownloadManager-Linux-aarch64.AppImage')
+sha256sums_x86_64=('65aeefb79976fd1b0fd4757bc7ea90c03ea0ce7273753595b1ca6f150efb0aad')
+sha256sums_aarch64=('693370de1c037ac9f3d291a0135491dfae4b98f28ae2db3c34630284b7eec032')
 
 prepare() {
   chmod +x "nexonic-download-manager-$pkgver-$CARCH.AppImage"
