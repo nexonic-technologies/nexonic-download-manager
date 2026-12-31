@@ -134,7 +134,7 @@ AUR_DESC = "Download manager with many connections per file, pause and resume, q
 AUR_LISTS = {
     "arch": ["x86_64", "aarch64"],
     "license": ["MIT OR Apache-2.0"],
-    "depends": ["fontconfig", "gcc-libs", "glibc", "hicolor-icon-theme", "libice", "libsm", "libx11", "openssl", "zlib"],
+    "depends": ["fontconfig", "glibc", "hicolor-icon-theme", "libgcc", "libice", "libsm", "libstdc++", "libx11", "openssl", "zlib"],
     "optdepends": ["libsecret: keep passwords and cookies encrypted in the system keyring",
                    "libnotify: desktop notifications",
                    "xdg-utils: open finished files and links"],
