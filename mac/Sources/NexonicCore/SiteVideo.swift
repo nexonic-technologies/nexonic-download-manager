@@ -8,7 +8,7 @@ public enum SiteVideo {
     public static let hosts = [
         "youtube.com", "youtu.be", "youtube-nocookie.com", "instagram.com", "facebook.com", "fb.watch", "x.com", "twitter.com",
         "tiktok.com", "vimeo.com", "dailymotion.com", "reddit.com", "redd.it", "twitch.tv", "soundcloud.com", "linkedin.com",
-        "pinterest.com", "threads.net", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
+        "pinterest.com", "threads.net", "threads.com", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
     ]
 
     public static func isSupported(_ url: URL) -> Bool {
@@ -136,7 +136,7 @@ public enum SiteVideo {
                                      userAgent: String?, username: String?, password: String?, maxHeight: Int? = nil) -> [String] {
         var a = ["--ignore-config", "--no-playlist", "--no-colors", "-J", "--js-runtimes", "node"]
         if let quickJS { a += ["--js-runtimes", "quickjs:\(quickJS)"] }
-        a += format(audioOnly: audioOnly, maxHeight: maxHeight)
+        a += format(audioOnly: audioOnly, maxHeight: maxHeight, url: url)
         if let referrer, !referrer.isEmpty { a += ["--referer", referrer] }
         if let userAgent, !userAgent.isEmpty { a += ["--user-agent", userAgent] }
         if let cookies, !cookies.isEmpty { a += ["--add-header", "Cookie:\(cookies)"] }
@@ -149,6 +149,26 @@ public enum SiteVideo {
     /// was chosen); at equal quality prefer formats every player opens.
     /// maxHeight for "Original": the best picture and sound in the site's own formats (no preference for common formats).
     public static let originalQuality = -1
+
+    /// How many pieces of a video are fetched at the same time.
+    public static let parallelPieces = "8"
+
+    /// The choice for one address. YouTube gives each picture and sound as one long file, which comes over one connection:
+    /// asked for in pieces of 10 MB, several arrive at once.
+    public static func format(audioOnly: Bool, maxHeight: Int?, url: URL) -> [String] {
+        var f = format(audioOnly: audioOnly, maxHeight: maxHeight)
+        let host = url.host?.lowercased() ?? ""
+        guard !audioOnly, ["youtube.com", "youtu.be", "youtube-nocookie.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) })
+        else { return f }
+        // The same choice as everywhere else, only fetched in pieces: at equal quality those come before the plain file.
+        // (A single file with picture and sound stays plain, so an older half-finished one can go on.)
+        f[1] = "bv*+ba/b[protocol!*=dash]/b"
+        f[3] += maxHeight == originalQuality ? ",lang,quality,vcodec,channels,acodec,size,br,asr" : ",lang,quality,channels"
+        f[3] += ",proto:http_dash_segments"
+        // A piece that can't be fetched stops the download (it goes on from there later): by default the engine would
+        // leave it out and call the broken video finished.
+        return f + ["--extractor-args", "youtube:formats=duplicate", "--abort-on-unavailable-fragments"]
+    }
 
     public static func format(audioOnly: Bool, maxHeight: Int?) -> [String] {
         if audioOnly { return ["-f", "ba[ext=m4a]/ba/b"] }
@@ -235,6 +255,7 @@ public enum SiteVideo {
     /// What a video download is set to save, for lists and windows.
     public static func choiceText(audioOnly: Bool?, maxHeight: Int?) -> String {
         if audioOnly == true { return "sound only" }
+        if maxHeight == originalQuality { return "original quality" }
         if let h = maxHeight, h > 0 { return "up to \(qualityName(h))" }
         return "best quality"
     }
@@ -255,6 +276,21 @@ public enum SiteVideo {
 
     /// Video details older than this are looked up again (the links inside them expire).
     public static let infoMaxAge: TimeInterval = 2 * 3600
+
+    /// Deletes what lookups and engine runs left behind when the app was closed or stopped in between: video details too
+    /// old to use, and private option files. They can hold signed links and sign-ins.
+    public static func forgetOldDetails(in folder: URL, now: Date = Date()) {
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let age: TimeInterval
+            if name.hasPrefix("info-"), name.hasSuffix(".json") { age = infoMaxAge }
+            else if (name.hasPrefix("engine-") && name.hasSuffix(".conf")) || (name.hasPrefix("gallery-") && name.hasSuffix(".json")) { age = 24 * 3600 }
+            else { continue }
+            let file = folder.appendingPathComponent(name)
+            guard let changed = (try? fm.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date, now.timeIntervalSince(changed) > age else { continue }
+            try? fm.removeItem(at: file)
+        }
+    }
 
     /// Moves the cookie header, the login and the proxy out of the command line (where any program on the Mac can read
     /// them) into a private options file that yt-dlp loads with --config-locations. Returns the remaining arguments and
@@ -325,13 +361,13 @@ public enum SiteVideo {
             // so the list and the download window show the video's title instead of "Video from <site>".
             "--print", "video:[download] Destination: %(filename)s",
             "-P", "home:\(folder)", "-P", "temp:\(temp)",
-            "--concurrent-fragments", "4",
+            "--concurrent-fragments", parallelPieces,
             "--js-runtimes", "node",
         ]
         a += naming(url.absoluteString)
         if let quickJS { a += ["--js-runtimes", "quickjs:\(quickJS)"] }
         if let ffmpeg { a += ["--ffmpeg-location", (ffmpeg as NSString).deletingLastPathComponent] }  // folder: ffmpeg and ffprobe
-        a += format(audioOnly: audioOnly, maxHeight: maxHeight)
+        a += format(audioOnly: audioOnly, maxHeight: maxHeight, url: url)
         if ffmpeg != nil { a += mediaDetails + extraArguments }
         if ffmpeg != nil, audioOnly { a += AudioConversion.arguments(AudioConversion.current) }
         if ffmpeg != nil, !audioOnly, UserDefaults.standard.bool(forKey: VideoSubtitles.key) { a += VideoSubtitles.arguments() }

@@ -220,7 +220,10 @@ final class DownloadManager: ObservableObject {
         collectInbox()
         schedule()
         applyRemote()
-        DispatchQueue.global(qos: .utility).async { SiteVideoTools.prepare() }  // keeps the video engine current
+        DispatchQueue.global(qos: .utility).async {
+            Leftovers.clear(parts: AppPaths.parts)
+            SiteVideoTools.prepare()  // keeps the video engine current
+        }
     }
 
     /// Sample list for the README screenshots (only used when the app is started with NDM_DEMO=1).
@@ -290,9 +293,18 @@ final class DownloadManager: ObservableObject {
         return (added, skipped)
     }
 
+    /// A link to an account, channel or playlist opens Profile Batch, where the videos are chosen: added like a video,
+    /// everything on it would be downloaded. False for all other links.
+    func openList(_ job: DownloadJob) -> Bool {
+        guard job.gallery != true, job.stream != true, let url = job.validURL, Playlists.isPlaylist(url.absoluteString) else { return false }
+        MediaWindows.showPlaylist(url.absoluteString)
+        return true
+    }
+
     @discardableResult
     func add(_ job: DownloadJob, options o: AddOptions = AddOptions()) -> UUID? {
         guard let url = job.validURL else { return nil }
+        if !o.gallery, openList(job) { return nil }
         let site = !o.gallery && (job.site == true || (SiteVideo.isSupported(url) && job.stream != true))
         let stream = !o.gallery && !site && (job.stream == true || HLS.isPlaylistURL(url))
         var name = job.fileName.map(FileNames.sanitize) ?? FileNames.fromURL(url)
@@ -725,7 +737,7 @@ final class DownloadManager: ObservableObject {
             t = Transfer(record: item, connections: connections, limiter: limiter,
                          sortIntoCategories: settings.sortIntoCategoryFolders, proxy: proxy,
                          options: {
-                             var o = TransferOptions.from(settings.network, profile)
+                             var o = TransferOptions.from(settings.network.clamped, profile)
                              o.autoConnections = settings.autoConnections && profile?.maxConnections == nil  // a site's own number is kept
                              return o
                          }())

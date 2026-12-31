@@ -288,8 +288,10 @@ public sealed class AppSettings
     public string ColumnLayout { get; set; } = "";
     public bool MarkDownloads { get; set; } = true;
     public bool ScanEnabled { get; set; }
-    // Added in 0.5.0: download and progress windows
-    public bool ShowDownloadDialog { get; set; } = true;
+    // Added in 0.5.0: download and progress windows. Since 0.45.2 a click in the browser starts the download at once, and the
+    // download window (name, folder, queue) comes first only when it is turned on (a new name, so earlier installs get it too).
+    [System.Text.Json.Serialization.JsonPropertyName("AskBeforeDownload")]
+    public bool ShowDownloadDialog { get; set; }
     public bool ShowProgressWindow { get; set; } = true;
     public bool BringToFrontOnBrowserDownload { get; set; }
     // Added in 0.6.0: in-app updates

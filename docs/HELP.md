@@ -31,7 +31,7 @@ The same guide is built into the app: **Help → Nexonic Download Manager Help**
 
 **Firefox** (128 or newer). Open the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/) and click Add to Firefox. Firefox keeps it up to date by itself. You can also drag NexonicAddon-Firefox.xpi from the release onto Firefox.
 
-**Download and progress windows.** When you click a download link in the browser, the download window shows the file name, size, category and folder: choose Start Download, Download Later or Cancel. Each download you start gets its own progress window with the speed, time left, a speed graph and every connection. Turn either window off in Settings, General.
+**Download and progress windows.** When you click a download link in the browser, the download starts right away and gets its own progress window with the speed, time left, a speed graph and every connection. To choose the name, category and folder first, switch on "Show the download window when a link is clicked in the browser" in Settings, General: it offers Start Download, Download Later and Cancel. Both windows can be switched on and off there.
 
 **What it does.** Downloads from the browser are handed to the app automatically. Right-click any link, picture, video, download button or selected address and choose Download with Nexonic, or use the video button that appears on pages with video. A button that has no address of its own is pressed for you when it says it downloads, and the app takes the download it starts.
 

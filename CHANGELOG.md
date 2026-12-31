@@ -1,3 +1,26 @@
+## Unreleased
+
+- **"Download this video" saves only that video.** On profiles and feeds of Instagram, Facebook, TikTok, X, YouTube and
+  others, the button could take the whole profile, or the wrong video. Now it takes the one you point at. When a page
+  doesn't say which video that is, it asks you to open the video on its own page and downloads nothing.
+- **Account and channel links never start by themselves.** Pasted, dropped or shared, a link to a profile, channel or
+  playlist opens Profile Batch, where you choose the videos.
+- **No more waiting for the qualities.** The menu opens at once, "Video, best quality" first. YouTube's real sizes are there
+  from the start; on other sites they fill in when they are known.
+- **A cross on the button** hides it on that video. A second click on the button closes its menu.
+- **One click and it downloads.** A download from the browser starts right away and shows its progress window. To choose the
+  name and folder first, as before, switch on Settings, General, "Show the download window when a link is clicked in the
+  browser".
+- **Nexonic first, not the browser.** The browser's own download list no longer opens before Nexonic's window (Chrome, Edge
+  and similar). It opens only for downloads the browser keeps. When the app needed longer than 8 seconds to answer, both
+  downloaded the same file; that is fixed too.
+- **Faster videos.** YouTube videos come in several pieces at once instead of over one connection, and other video sites
+  use twice as many. A YouTube video with a missing piece is no longer called finished.
+- **Cleans up after itself.** Windows kept the installer of every update in the temporary folder. It and the leftovers of
+  cut-off conversions, video lookups and torrent previews are now deleted at the next start after a day.
+- **Browser extension.** After an update, the button in open pages says "Reload this page" instead of doing nothing, and
+  "Show them again" also brings back what was hidden on the site's main address.
+
 ## 0.45.1
 
 - **One window instead of two (Chrome, Edge and similar browsers).** With "Ask where to save each file" switched on, the

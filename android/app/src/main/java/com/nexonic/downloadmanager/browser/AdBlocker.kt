@@ -108,13 +108,6 @@ class AdBlocker(engineJson: String) {
         return out.toList()
     }
 
-    /** CSS that hides leftover ad boxes on [pageUrl], or "" when nothing applies. */
-    fun hidingCss(pageUrl: String): String {
-        val out = hidingSelectors(pageUrl)
-        if (out.isEmpty()) return ""
-        return out.chunked(800).joinToString("\n") { it.joinToString(",\n") + "{display:none!important}" }
-    }
-
     companion object {
         private val TOKEN = Regex("[a-z0-9%]{3,}")
         private val SECOND_LEVEL = setOf("co", "com", "net", "org", "gov", "ac", "edu", "ne", "or", "go")

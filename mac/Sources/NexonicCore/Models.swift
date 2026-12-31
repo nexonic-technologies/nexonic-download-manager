@@ -291,7 +291,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var scanEnabled: Bool = false
     public var scanCommand: String = ""
     // Added in 0.5.0: download and progress windows
-    public var showDownloadDialog: Bool = true
+    /// Since 0.45.2 a click in the browser starts the download at once; the download window comes first only when this is on
+    /// (saved under a new name, so earlier installs get it too).
+    public var showDownloadDialog: Bool = false
     public var showProgressWindow: Bool = true
     public var bringToFrontOnBrowserDownload: Bool = false
     // Added in 0.6.0: in-app updates
@@ -339,7 +341,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case torrentsEnabled, connections, maxActive, speedLimitKBps, folder, sortIntoCategoryFolders = "categoryFolders", notifications, monitorClipboard,
              clipboardTypes, proxy, showCompleteDialog, playSound, quietHours, markDownloads, scanEnabled, scanCommand,
-             showDownloadDialog, showProgressWindow, bringToFrontOnBrowserDownload, checkForUpdates, skippedVersion, network, hostProfiles, torrentNetwork,
+             showDownloadDialog = "askBeforeDownload", showProgressWindow, bringToFrontOnBrowserDownload, checkForUpdates, skippedVersion, network, hostProfiles, torrentNetwork,
              dataCapMB, dataCapHours, rememberLastFolder, lastFolder, appearance, customCategories, autoConnections, speedSchedule, duplicateAction, colorScheme, debrid, finish, remote
     }
 

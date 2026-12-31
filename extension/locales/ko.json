@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Stopped a download from a dangerous site: {site}",
     "OK": "확인",
     "Remove ads in YouTube videos": "Remove ads in YouTube videos",
-    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads"
+    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads",
+    "Open this video on its own page, then click again.": "이 동영상을 자체 페이지에서 연 다음 다시 클릭하세요.",
+    "Hide this button on this video": "이 동영상에서 이 버튼 숨기기",
+    "Nexonic was updated. Reload this page.": "Nexonic이 업데이트되었습니다. 이 페이지를 새로 고치세요."
   }
 }

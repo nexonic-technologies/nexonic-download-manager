@@ -36,6 +36,7 @@ public static class DownloadWindows
     public static void ShowInfo(DownloadManager m, DownloadJob job)
     {
         job = job with { Url = Links.Unwrap(job.Url) };  // e.g. a Google Images result: the picture itself
+        if (m.OpenList(job)) return;
         if (infoWindows.TryGetValue(job.Url, out var open)) { open.Activate(); return; }
         var uri = new Uri(job.Url);
         var site = job.Site == true || Nexonic.Core.SiteVideo.IsSupported(job.Url);
@@ -130,7 +131,8 @@ public static class DownloadWindows
         root.Children.Add(never);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        string? infoPath = null;
+        string? infoPath = null;  // the looked-up details: handed to the download, or deleted with the window
+        var closed = false;
         void Done(bool? start)
         {
             if (never.IsChecked == true)
@@ -154,6 +156,7 @@ public static class DownloadWindows
                     FileName = (name.Text ?? "").Trim().Length > 0 ? name.Text!.Trim() : null, Start = go, InfoJson = infoPath, Queue = null,
                     AudioOnly = Chosen() == -1, MaxHeight = Chosen() > 0 ? Chosen() : null,
                 }, o);
+                if (id != null) infoPath = null;
                 if (go && id is Guid g && m.Settings.ShowProgressWindow && m.Rows.FirstOrDefault(r => r.Record.Id == g) is { } row)
                     ShowProgress(m, row);
             }
@@ -165,12 +168,18 @@ public static class DownloadWindows
         root.Children.Add(buttons);
         w.Content = root;
         infoWindows[job.Url] = w;
-        w.Closed += (_, _) => infoWindows.Remove(job.Url);
+        w.Closed += (_, _) =>
+        {
+            infoWindows.Remove(job.Url);
+            closed = true;
+            new ConfigCleanup(infoPath).Dispose();
+        };
         w.Show();
         w.Activate();
 
         if (site) _ = LookUpVideoAsync(job, size, name, (path, found, total) =>
         {
+            if (closed) { new ConfigCleanup(path).Dispose(); return; }  // the window is gone: nothing uses them
             infoPath = path;
             offered = found;
             bestSize = total ?? found?.Video.FirstOrDefault()?.Size;  // estimated from the bitrate when not given

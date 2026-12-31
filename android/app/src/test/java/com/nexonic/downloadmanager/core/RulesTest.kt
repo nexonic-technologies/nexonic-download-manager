@@ -72,11 +72,9 @@ class RulesTest {
         assertNull(FileNames.fromContentDisposition("attachment"))
     }
 
-    @Test fun namesFromLinksAndUniqueNames() {
+    @Test fun namesFromLinks() {
         assertEquals("file name.mp4", FileNames.fromUrl("https://x.com/a/file%20name.mp4?sig=1"))
         assertEquals("x.com", FileNames.fromUrl("https://x.com/"))
-        val taken = setOf("a.zip", "a (1).zip")
-        assertEquals("a (2).zip", FileNames.unique("a.zip") { it in taken })
     }
 
     @Test fun categories() {

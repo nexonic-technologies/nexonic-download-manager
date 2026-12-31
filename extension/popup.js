@@ -1,5 +1,7 @@
 import { DEFAULTS, LANGUAGES, RIGHT_TO_LEFT, TROUBLESHOOT, filterLinks, isVideoSite, loadStrings, qualityLabel, siteOf, translator } from "./helpers.js";
 
+import "./posts.js"; // which one video a page stands for
+
 const $ = (id) => document.getElementById(id);
 const ask = (msg) => chrome.runtime.sendMessage(msg);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -145,8 +147,12 @@ function item(url, label, extra) {
 }
 
 // YouTube, Instagram, Facebook, X … : the app saves the page's video in the best quality
-if (tab && isVideoSite(tab.url)) {
+// (on a profile, a feed or a playlist there is no one video: Download all below is for those).
+const oneVideo = tab ? globalThis.nexonicPosts.postOf(tab.url) : "";
+const listOnly = !oneVideo && /^https?:\/\/([\w-]+\.)*(youtube|instagram|tiktok|x|twitter|threads)\.(com|net)\//i.test((tab && tab.url) || "");
+if (tab && isVideoSite(tab.url) && !listOnly) {
   $("siteBox").hidden = false;
+  const video = oneVideo || tab.url;
   // Best quality, or a picture size. Common sizes first (the app takes the closest one the video has, never a bigger
   // one); the sizes this video really has, with their file sizes, replace them once the app has looked them up.
   const sizes = (list) => {
@@ -161,10 +167,11 @@ if (tab && isVideoSite(tab.url)) {
     }
     if ([...$("siteQuality").options].some((o) => o.value === keep)) $("siteQuality").value = keep;
   };
-  sizes([2160, 1440, 1080, 720, 480, 360, 240].map((height) => ({ height, size: 0 })));
-  ask({ type: "site-qualities", url: tab.url, referrer: tab.url }).then((r) => { if (r && r.ok) sizes(r.qualities); });
+  const oneQuality = /^https:\/\/www\.instagram\.com\//.test(video); // Instagram offers no sizes to pick
+  sizes(oneQuality ? [] : [2160, 1440, 1080, 720, 480, 360, 240].map((height) => ({ height, size: 0 })));
+  if (!oneQuality) ask({ type: "site-qualities", url: video, referrer: tab.url, tabId: tab.id }).then((r) => { if (r && r.ok) sizes(r.qualities); });
   const go = (audioOnly, b) => async () => {
-    const msg = { type: "send-link", url: tab.url, referrer: tab.url, site: true, audioOnly };
+    const msg = { type: "send-link", url: video, referrer: tab.url, site: true, audioOnly };
     const h = Number($("siteQuality").value);
     if (!audioOnly && h) msg.maxHeight = h;
     const r = await ask(msg);

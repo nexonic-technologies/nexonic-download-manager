@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Nexonic.Core;
 
@@ -32,6 +33,10 @@ public static class Playlists
         if (On("soundcloud.com")) return path.Contains("/sets/");
         if (On("bandcamp.com")) return path.StartsWith("/album/", StringComparison.Ordinal);
         if (On("dailymotion.com")) return path.StartsWith("/playlist/", StringComparison.Ordinal);
+        // Accounts: downloaded as "a video", the engine would save every post they have.
+        if (On("tiktok.com") || On("threads.net") || On("threads.com")) return Regex.IsMatch(path, @"^/@[\w.-]+(/(media|replies))?$");
+        if (On("instagram.com")) return GalleryList.IsProfile(url.Trim()) && Regex.IsMatch(path, @"^/(?!reels$)[\w.]+(/(reels|tagged|feed))?$");
+        if (On("x.com") || On("twitter.com")) return GalleryList.IsProfile(url.Trim()) && Regex.IsMatch(path, @"^/(?!(compose|jobs)$)\w{1,15}(/(media|with_replies|likes))?$");
         return false;
     }
 

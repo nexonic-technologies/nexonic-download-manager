@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Stopped a download from a dangerous site: {site}",
     "OK": "موافق",
     "Remove ads in YouTube videos": "Remove ads in YouTube videos",
-    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads"
+    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads",
+    "Open this video on its own page, then click again.": "افتح هذا الفيديو في صفحته الخاصة، ثم انقر مرة أخرى.",
+    "Hide this button on this video": "إخفاء هذا الزر على هذا الفيديو",
+    "Nexonic was updated. Reload this page.": "تم تحديث Nexonic. أعد تحميل هذه الصفحة."
   }
 }

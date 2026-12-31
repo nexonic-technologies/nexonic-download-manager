@@ -146,6 +146,15 @@ public sealed partial class DownloadManager
     /// while the rest is found with the browser's cookies; the user picks the folder and quality), or one post for the
     /// gallery engine. True when handled.
     /// </summary>
+    /// <summary>A link to an account, channel or playlist opens Profile Batch, where the videos are chosen: added like a video,
+    /// everything on it would be downloaded. False for all other links, and where no window can open (the server).</summary>
+    public bool OpenList(DownloadJob j)
+    {
+        if (ProfileRequested == null || j.Gallery == true || j.Stream == true || !Playlists.IsPlaylist(j.Url)) return false;
+        ProfileRequested(j.Url);
+        return true;
+    }
+
     bool TakeBrowserRequest(DownloadJob j)
     {
         if (j.Profile == true)

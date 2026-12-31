@@ -16,10 +16,13 @@ import UniformTypeIdentifiers
 @MainActor
 enum DownloadInfoWindow {
     private static var panels: [String: NSPanel] = [:]  // by link, so one link never gets two windows
+    /// The looked-up details of each window's video, until a download takes them; deleted when the window closes without one.
+    fileprivate static var details: [String: String] = [:]
 
     static func isOpen(for url: String) -> Bool { panels[url] != nil }
 
     static func show(_ job: DownloadJob, manager: DownloadManager) {
+        if manager.openList(job) { return }
         if let p = panels[job.url] {
             p.makeKeyAndOrderFront(nil)
             return
@@ -43,7 +46,10 @@ enum DownloadInfoWindow {
         if let last = panels.values.first { panel.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 28, y: last.frame.maxY - 28)) }
         panels[key] = panel
         _ = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { _ in
-            Task { @MainActor in panels[key] = nil }
+            Task { @MainActor in
+                panels[key] = nil
+                if let file = details.removeValue(forKey: key) { try? FileManager.default.removeItem(atPath: file) }
+            }
         }
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -186,6 +192,11 @@ struct DownloadInfoView: View {
             Task { @MainActor in
                 checking = false
                 guard let found else { return }
+                guard DownloadInfoWindow.isOpen(for: job.url) else {  // closed meanwhile: nothing uses them
+                    try? FileManager.default.removeItem(atPath: path)
+                    return
+                }
+                DownloadInfoWindow.details[job.url] = path
                 infoPath = path
                 bestSize = found.size ?? foundChoices?.video.first?.size  // estimated from the bitrate when not given
                 choices = foundChoices
@@ -244,6 +255,7 @@ struct DownloadInfoView: View {
         o.audioOnly = quality == -1
         o.gallery = job.gallery == true  // an Instagram post: its video or photos, with the browser's sign-in
         let id = manager.add(job, options: o)
+        if id != nil { DownloadInfoWindow.details[job.url] = nil }  // the download has them now
         if start, let id, manager.settings.showProgressWindow { ProgressWindow.show(id, manager: manager) }
         close()
     }

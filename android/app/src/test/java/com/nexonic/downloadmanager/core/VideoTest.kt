@@ -19,6 +19,21 @@ class VideoTest {
         assertFalse(VideoPages.isVideoPage("https://www.youtube.com/"))
     }
 
+    @Test fun aProfileFeedOrPlaylistIsNotOneVideo() {
+        for (url in listOf(
+            "https://www.instagram.com/someone/", "https://www.instagram.com/someone/reels/", "https://www.instagram.com/reels/audio/123456/", "https://www.instagram.com/explore/",
+            "https://www.instagram.com/stories/highlights/17900000000000000/", "https://m.youtube.com/@someone/videos", "https://m.youtube.com/playlist?list=PL123", "https://m.youtube.com/results?search_query=v",
+            "https://www.youtube.com/watch", "https://www.tiktok.com/@someone", "https://www.tiktok.com/foryou", "https://www.tiktok.com/following", "https://x.com/someone", "https://mobile.twitter.com/home", "https://www.threads.com/@someone",
+            "https://example.com/watch?v=aqz-KE-bpKQ",
+        )) assertFalse(url, VideoPages.isVideoPage(url))
+        for (url in listOf(
+            "https://m.youtube.com/watch?v=aqz-KE-bpKQ&list=PL123", "https://m.youtube.com/watch?app=m&v=aqz-KE-bpKQ", "https://m.youtube.com/shorts/aqz-KE-bpKQ", "https://youtu.be/aqz-KE-bpKQ?si=x",
+            "https://www.instagram.com/reel/DAbc_1-xYz/", "https://www.instagram.com/reels/DAbc_1-xYz/", "https://www.instagram.com/some.one/p/DAbc_1-xYz/", "https://www.instagram.com/stories/some.one/3412345678901234567/",
+            "https://www.tiktok.com/@some.one/video/7412345678901234567", "https://vm.tiktok.com/ZMabcdefg/", "https://x.com/someone/status/1234567890123", "https://www.threads.net/@some.one/post/DAbc",
+            "https://m.facebook.com/watch/?v=1", "https://vimeo.com/76979871", "https://soundcloud.com/a/song",
+        )) assertTrue(url, VideoPages.isVideoPage(url))
+    }
+
     @Test fun webPages() {
         assertTrue(VideoPages.isWebPage("text/html; charset=utf-8"))
         assertFalse(VideoPages.isWebPage("video/mp4"))
@@ -92,5 +107,16 @@ class VideoTest {
         // Audio pass restarts at 10% of 200B without resetting cumulative written bytes.
         assertEquals(1020L to 1200L, tracker.update(10f, 200L))
         assertEquals(1200L to 1200L, tracker.update(100f, 200L))
+    }
+
+    @Test fun youTubeVideosComeInPieces() {
+        for (url in listOf("https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://m.youtube.com/shorts/x")) {
+            val options = VideoPages.pieces(url, audioOnly = false)
+            assertTrue("--extractor-args" to "youtube:formats=duplicate" in options)
+            assertTrue("--abort-on-unavailable-fragments" to null in options) // never a finished video with a hole in it
+            assertEquals(listOf("--concurrent-fragments" to "8"), VideoPages.pieces(url, audioOnly = true))
+        }
+        for (url in listOf("https://vimeo.com/1", "https://notyoutube.com/x", "not a link"))
+            assertEquals(listOf("--concurrent-fragments" to "8"), VideoPages.pieces(url, audioOnly = false))
     }
 }

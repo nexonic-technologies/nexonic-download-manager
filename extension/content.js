@@ -24,7 +24,7 @@
     };
     const font = { small: 11, normal: 12, large: 15 }[look.size];
     const pad = { small: "4px 7px", normal: "6px 10px", large: "8px 14px" }[look.size];
-    button.style.cssText = `font-size:${font}px;padding:${pad};background:${look.color}`;
+    button.style.cssText = close.style.cssText = `font-size:${font}px;padding:${pad};background:${look.color}`;
     setLabel();
   }
   // Full screen: the button stays out of the way unless asked for (extension menu → Settings).
@@ -47,21 +47,29 @@
       button{font:600 12px system-ui,sans-serif;color:#fff;background:#008f9e;border:0;border-radius:6px;padding:6px 10px;
         cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
       button:hover{filter:brightness(.85)}
+      .bar{display:flex;gap:2px;width:max-content}
+      .bar button:first-child{border-radius:6px 0 0 6px}
+      .bar .x{border-radius:0 6px 6px 0}
       ul{list-style:none;margin:4px 0 0;padding:4px;background:#fff;color:#111;border-radius:6px;max-width:360px;
-        box-shadow:0 2px 10px rgba(0,0,0,.35);font:12px system-ui,sans-serif}
+        box-shadow:0 2px 10px rgba(0,0,0,.35);font:12px system-ui,sans-serif;width:max-content;
+        max-height:calc(100vh - 60px);overflow-y:auto}
       li{padding:5px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       li:hover{background:#e3f4f6}
       .note{color:#666;cursor:default}
     </style>
-    <button type="button">Download this video</button>
+    <div class="bar"><button type="button">Download this video</button><button type="button" class="x">\u2715</button></div>
     <ul hidden></ul>`;
+  const bar = root.querySelector(".bar");
   const button = root.querySelector("button");
+  const close = root.querySelector(".x");
   let current = t("Download this video");
   // Text, or only an arrow (the text stays as its tooltip and for screen readers).
   function setLabel() {
     button.textContent = look.text ? current : "\u2B07";
     button.title = current;
     button.setAttribute("aria-label", current);
+    close.title = t("Hide this button on this video");
+    close.setAttribute("aria-label", close.title);
   }
   const list = root.querySelector("ul");
   let target = null;
@@ -85,11 +93,19 @@
     const r = target.getBoundingClientRect();
     if (r.width < 160 || r.height < 40 || r.bottom < 0 || r.top > innerHeight) return hide();
     host.style.display = "block";
-    const w = button.offsetWidth || 180, h = button.offsetHeight || 28;
+    const w = bar.offsetWidth || 200, h = bar.offsetHeight || 28;
     const left = look.corner.endsWith("left") ? r.left + 8 : r.right - w - 8;
     const top = look.corner.startsWith("bottom") ? r.bottom - h - 8 : r.top + 8;
     host.style.left = `${Math.min(innerWidth - w - 4, Math.max(4, left))}px`;
     host.style.top = `${Math.min(innerHeight - h - 4, Math.max(4, top))}px`;
+    if (!list.hidden) fit();
+  }
+
+  /** Keeps the open menu inside the window (a button at the bottom or right edge would open it outside). */
+  function fit() {
+    const r = host.getBoundingClientRect();
+    if (r.right > innerWidth - 4) host.style.left = `${Math.max(4, innerWidth - 4 - r.width)}px`;
+    if (r.bottom > innerHeight - 4) host.style.top = `${Math.max(4, innerHeight - 4 - r.height)}px`;
   }
 
   function hide() {
@@ -98,9 +114,19 @@
     target = null;
   }
 
+  // Players whose button was closed with its x, and the video each one played then: the next video in the same player
+  // gets the button again.
+  const closed = new WeakMap();
+  const playing = (el) => nexonicPosts.postOf(location.href) || el.currentSrc || el.src || location.href;
+
   function show(el) {
     if (!enabled) return;
+    if (closed.has(el)) {
+      if (closed.get(el) === playing(el)) { if (target === el) hide(); return; }
+      closed.delete(el);
+    }
     clearTimeout(hideTimer);
+    if (target !== el) list.hidden = true;  // the menu of another player's video
     target = el;
     current = t(el.tagName === "AUDIO" ? "Download this audio" : "Download this video");
     setLabel();
@@ -109,14 +135,15 @@
   }
 
   // YouTube, Instagram, Facebook, X, TikTok … : the app's video engine saves the post's video in the best quality.
-  const SITES = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|tiktok\.com|vimeo\.com|dailymotion\.com|reddit\.com|twitch\.tv|linkedin\.com|pinterest\.com|threads\.net|bilibili\.com|rumble\.com|streamable\.com)$/i;
+  const SITES = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|tiktok\.com|vimeo\.com|dailymotion\.com|reddit\.com|twitch\.tv|linkedin\.com|pinterest\.com|threads\.net|threads\.com|bilibili\.com|rumble\.com|streamable\.com)$/i;
   const onVideoSite = SITES.test(location.hostname);
-  const POST = /\/(watch|shorts|reel|reels|p|tv|videos?|status|post|clip)\b|\/v\//i;
+  // Instagram offers each video in one quality only, so there are no sizes to pick.
+  const oneQuality = /(^|\.)instagram\.com$/i.test(location.hostname);
 
-  // Picture sizes offered on video sites when the app can't say which ones a video has: it then picks the closest one
-  // the video has, never a bigger one.
+  // Picture sizes offered on video sites until (or when nobody can say) which ones a video has: the app then takes the
+  // closest one the video has, never a bigger one.
   const SIZES = [2160, 1440, 1080, 720, 480, 360, 240];
-  const sizesFor = new Map();  // video link → the sizes it really has, looked up once per page
+  const sizesFor = new Map();  // video link → { sizes, sound }: the sizes it really has, looked up once per page
   const mb = (bytes) => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1048576))} MB`);
   const sizeName = (h) => `${h}p${h >= 2160 ? " (4K)" : h >= 1440 ? " (2K)" : h >= 720 ? " (HD)" : ""}`;
 
@@ -124,15 +151,24 @@
     try { return new URL(href, location.href); } catch (e) { return null; }
   }
 
-  /** The link of the post a player belongs to (feeds show many videos on one page). */
-  function postLink(el) {
-    if (/\/(watch|shorts|reel|p|status|videos?)\b/i.test(location.pathname)) return location.href;
-    for (let n = el, i = 0; n && i < 25; n = n.parentElement, i++) {
-      // One malformed href on the page must not stop the button: such links are skipped.
-      const a = n.querySelector && [...n.querySelectorAll("a[href]")].find((x) => { const u = safeUrl(x.href); return !!u && POST.test(u.pathname); });
-      if (a) return safeUrl(a.href).href;
+  /** The link of the one post a player belongs to (feeds show many videos on one page), "" when the page doesn't tell. */
+  const postLink = (el) => nexonicPosts.postOfPlayer(el, location.href);
+
+  /** Asks the extension. After it was updated, the copy in an open page can't reach it any more: the button says so. */
+  function ask(msg, done) {
+    try {
+      chrome.runtime.sendMessage(msg, (r) => done(chrome.runtime.lastError ? null : r));
+    } catch (_) {
+      list.textContent = "";
+      const li = document.createElement("li");
+      li.className = "note";
+      li.style.whiteSpace = "normal";
+      li.textContent = t("Nexonic was updated. Reload this page.");
+      li.onclick = () => location.reload();
+      list.appendChild(li);
+      list.hidden = false;
+      fit();
     }
-    return location.href;
   }
 
   function send(m) {
@@ -140,7 +176,8 @@
     if (m.kind === "stream") Object.assign(msg, { stream: true, fileName: m.name });
     if (m.kind === "site") Object.assign(msg, { site: true, audioOnly: !!m.audioOnly });
     if (m.kind === "site" && m.maxHeight) msg.maxHeight = m.maxHeight;
-    chrome.runtime.sendMessage(msg, (r) => {
+    ask(msg, (r) => {
+      list.hidden = true;
       button.textContent = t(r && r.ok ? "Sent to Nexonic" : "Open Nexonic first");
       setTimeout(hide, 1500);
     });
@@ -149,38 +186,50 @@
   button.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!list.hidden) { list.hidden = true; return; }  // a second click closes the menu
     if (onVideoSite && target) {
-      // Shown at once: best quality and sound only. The sizes this video really has (with their file sizes) are
-      // looked up by the app and added as soon as they are known; if the app can't tell, common sizes are offered
-      // (the app then takes the closest one the video has, never a bigger one).
       const link = postLink(target);
-      const draw = (sizes, busy) => {
-        list.textContent = "";
-        const add = (text, audioOnly, maxHeight, note) => {
-          const li = document.createElement("li");
-          li.textContent = text;
-          if (note) li.className = "note";
-          else li.onclick = () => send({ url: link, kind: "site", audioOnly, maxHeight });
-          list.appendChild(li);
-        };
-        add(t("Video, best quality"), false, 0);
-        if (busy) add(t("Finding the qualities on offer…"), false, 0, true);
-        for (const q of sizes) add(`${sizeName(q.height)}${q.size > 0 ? ` (${mb(q.size)})` : ""}`, false, q.height);
-        add(t("Sound only"), true, 0);
-        list.hidden = false;
+      list.textContent = "";
+      const row = (text, pick, tip = "") => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        if (tip) li.title = tip;
+        if (pick) li.onclick = pick;
+        else { li.className = "note"; li.style.whiteSpace = "normal"; }
+        list.appendChild(li);
       };
+      if (!link) {
+        // Never the page instead: on a profile or a feed that would be everything on it.
+        row(t("Open this video on its own page, then click again."));
+        list.hidden = false;
+        fit();
+        return;
+      }
+      const draw = ({ sizes, sound }) => {
+        list.textContent = "";
+        row(t("Video, best quality"), () => send({ url: link, kind: "site" }), link);
+        for (const q of sizes) row(`${sizeName(q.height)}${q.size > 0 ? ` (${mb(q.size)})` : ""}`, () => send({ url: link, kind: "site", maxHeight: q.height }));
+        row(`${t("Sound only")}${sound > 0 ? ` (${mb(sound)})` : ""}`, () => send({ url: link, kind: "site", audioOnly: true }));
+        list.hidden = false;
+        fit();
+      };
+      // Everything can be picked at once, without waiting. The sizes this video really has (with their file sizes) take
+      // the place of the common ones when they are known, but never under the pointer.
       const known = sizesFor.get(link);
-      if (known) return draw(known, false);
-      draw([], true);
-      chrome.runtime.sendMessage({ type: "site-qualities", url: link, referrer: location.href }, (r) => {
-        const found = r && r.ok ? r.qualities : SIZES.map((height) => ({ height, size: 0 }));
-        if (r && r.ok) sizesFor.set(link, found);
-        if (!list.hidden && target && postLink(target) === link) draw(found, false);
+      draw(known || { sizes: oneQuality ? [] : SIZES.map((height) => ({ height, size: 0 })), sound: 0 });
+      if (known || oneQuality) return;
+      ask({ type: "site-qualities", url: link, referrer: location.href }, (r) => {
+        if (!r || !r.ok) return;
+        const found = { sizes: r.qualities, sound: r.soundSize || 0 };
+        sizesFor.set(link, found);
+        const swap = () => { if (!list.hidden && target && postLink(target) === link) draw(found); };
+        if (list.matches(":hover")) list.addEventListener("mouseleave", swap, { once: true });
+        else swap();
       });
       return;
     }
     const src = target && (target.currentSrc || target.src);
-    chrome.runtime.sendMessage({ type: "video-button", src }, (r) => {
+    ask({ type: "video-button", src }, (r) => {
       const media = (r && r.media) || [];
       list.textContent = "";
       if (media.length === 1 && !(media[0].qualities || []).length) return send(media[0]);
@@ -209,7 +258,15 @@
         }
       }
       list.hidden = false;
+      fit();
     });
+  });
+
+  close.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (target) closed.set(target, playing(target));
+    hide();
   });
 
   const bigEnough = (v) => { const r = v.getBoundingClientRect(); return r.width >= 120 && r.height >= 80; };

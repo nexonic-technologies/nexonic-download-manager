@@ -45,12 +45,34 @@ object VideoPages {
         return hosts.any { h == it || h.endsWith(".$it") }
     }
 
-    /** A page on a video site that can hold a video (not the site's home page). */
+    /**
+     * A page on a video site that is one video. On the big sites, where the addresses of videos are known, a profile,
+     * channel, playlist, feed or search is not: the video engine would save everything on it. On other video sites any
+     * page but the home page may hold one.
+     */
     fun isVideoPage(url: String): Boolean {
         if (!isVideoSite(url)) return false
+        val h = host(url) ?: return false
         val u = runCatching { URI(url.trim()) }.getOrNull() ?: return false
-        return (u.path?.trim('/')?.isNotEmpty() == true) || !u.query.isNullOrEmpty()
+        val path = u.rawPath.orEmpty()
+        val known = oneVideo.entries.firstOrNull { (site, _) -> h == site || h.endsWith(".$site") }
+        if (known != null) return known.value.containsMatchIn(if (u.rawQuery.isNullOrEmpty()) path else "$path?${u.rawQuery}")
+        return path.trim('/').isNotEmpty() || !u.rawQuery.isNullOrEmpty()
     }
+
+    /** The addresses that are one video, on the sites whose other pages list many (the same rules as extension/posts.js). */
+    private val oneVideo = mapOf(
+        "youtube.com" to Regex("""^/watch(_popup)?\?(.*&)?v=[\w-]{3,}|^/(shorts|live|embed|v|e)/[\w-]{3,}"""),
+        "youtu.be" to Regex("""^/[\w-]{3,}"""),
+        "instagram.com" to Regex("""^/([^/]+/)?(p|reel|reels|tv)/(?!audio/)[\w-]{5,}|^/stories/(?!highlights/)[\w.]+/\d{6,}|^/share/"""),
+        "vm.tiktok.com" to Regex("""^/\w{4,}"""),
+        "vt.tiktok.com" to Regex("""^/\w{4,}"""),
+        "tiktok.com" to Regex("""^/@[\w.-]*/(video|photo)/\d{8,}|^/v/\d{8,}|^/t/\w+"""),
+        "x.com" to Regex("""^/([^/]+|i/web)/status(es)?/\d{5,}|^/i/broadcasts/\w+"""),
+        "twitter.com" to Regex("""^/([^/]+|i/web)/status(es)?/\d{5,}|^/i/broadcasts/\w+"""),
+        "threads.net" to Regex("""^/@[\w.]+/post/|^/t/"""),
+        "threads.com" to Regex("""^/@[\w.]+/post/|^/t/"""),
+    )
 
     /** A link that answered with a web page instead of a file. */
     fun isWebPage(contentType: String?): Boolean {
@@ -85,6 +107,23 @@ object VideoPages {
             out += VideoChoice("Sound only (${audioExt.uppercase()})", "ba[ext=m4a]/ba/b", audioExt, bestAudio?.size, audioOnly = true)
         }
         return out
+    }
+
+    /**
+     * Engine options that fetch several pieces of a video at once. YouTube gives each picture and sound as one long file
+     * over one connection: asked for in pieces of 10 MB, several arrive together. The choice itself stays the same (the
+     * engine's own order, with pieces before the plain file). A piece that can't be fetched stops the download, which goes
+     * on from there later: by default the engine would leave it out and call the broken video finished.
+     */
+    fun pieces(url: String, audioOnly: Boolean): List<Pair<String, String?>> {
+        val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull().orEmpty()
+        val youTube = listOf("youtube.com", "youtu.be", "youtube-nocookie.com").any { host == it || host.endsWith(".$it") }
+        val parallel = listOf<Pair<String, String?>>("--concurrent-fragments" to "8")
+        return if (audioOnly || !youTube) parallel else parallel + listOf(
+            "--extractor-args" to "youtube:formats=duplicate",
+            "-S" to "lang,quality,res,fps,hdr:12,vcodec,channels,acodec,size,br,asr,proto:http_dash_segments",
+            "--abort-on-unavailable-fragments" to null,
+        )
     }
 
     fun label(height: Int): String = when {

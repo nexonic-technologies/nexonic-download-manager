@@ -47,9 +47,7 @@ class FormatAndFilterTest {
         assertEquals(all, LinkFilter.apply(all, " "))
     }
 
-    @Test fun soundConversionAndQuietHours() {
-        assertEquals(listOf("-x", "--audio-format", "flac"), AudioConversion.arguments("flac"))
-        assertEquals(emptyList<String>(), AudioConversion.arguments("original"))
+    @Test fun quietHours() {
         assertTrue(QuietHours.active("22:00-07:00", 23 * 60))
         assertTrue(QuietHours.active("22:00-07:00", 6 * 60 + 59))
         assertFalse(QuietHours.active("22:00-07:00", 7 * 60))

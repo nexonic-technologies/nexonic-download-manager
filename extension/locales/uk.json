@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Stopped a download from a dangerous site: {site}",
     "OK": "Гаразд",
     "Remove ads in YouTube videos": "Remove ads in YouTube videos",
-    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads"
+    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads",
+    "Open this video on its own page, then click again.": "Відкрийте це відео на його власній сторінці та натисніть ще раз.",
+    "Hide this button on this video": "Приховати цю кнопку на цьому відео",
+    "Nexonic was updated. Reload this page.": "Nexonic оновлено. Перезавантажте цю сторінку."
   }
 }

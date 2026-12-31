@@ -113,7 +113,6 @@ def hero(t):
     lanes = []
     for i in range(8):
         y = 238 + i * 9
-        end = 62 + (i * 5) % 11
         lanes.append(f'<rect x="704" y="{y}" width="404" height="5" rx="2.5" fill="{t["track"]}"/>'
                      f'<rect x="704" y="{y}" width="404" height="5" rx="2.5" fill="url(#lane)" class="ln{i}"/>')
     lane_css = ''.join(

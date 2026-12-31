@@ -75,11 +75,13 @@ const HIDDEN_KEY = "adblockHidden", MAX_PER_SITE = 200, MAX_SITES = 2000;
 const BROAD = /^\s*(\*|html|body|:root|head|main|html\s*>\s*body|body\s*>\s*\*)\s*$/i;
 const selectorOk = (s) => typeof s === "string" && s.length > 0 && s.length <= 400 && !/[{}<>]|\/\*|@/.test(s) && !BROAD.test(s);
 
+/** A site and its parent domains: what is hidden on one of them is hidden on the site. */
+const withParents = (host) => host.split(".").map((_, i, parts) => parts.slice(i).join(".")).filter((n) => n.includes("."));
+
 /** The selectors hidden by hand on a site (and its parent domains). */
 export async function userHides(host) {
   const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
-  const parts = host.split("."), names = parts.map((_, i) => parts.slice(i).join(".")).filter((n) => n.includes("."));
-  return names.flatMap((n) => all[n] || []);
+  return withParents(host).flatMap((n) => all[n] || []);
 }
 
 export async function addUserHide(host, selector) {
@@ -96,7 +98,7 @@ export async function addUserHide(host, selector) {
 
 export async function clearUserHides(host) {
   const { [HIDDEN_KEY]: all = {} } = await chrome.storage.local.get(HIDDEN_KEY);
-  delete all[host];
+  for (const name of withParents(host)) delete all[name];
   await chrome.storage.local.set({ [HIDDEN_KEY]: all });
 }
 

@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Stopped a download from a dangerous site: {site}",
     "OK": "& Барқарор кардан",
     "Remove ads in YouTube videos": "Remove ads in YouTube videos",
-    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads"
+    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads",
+    "Open this video on its own page, then click again.": "Open this video on its own page, then click again.",
+    "Hide this button on this video": "Hide this button on this video",
+    "Nexonic was updated. Reload this page.": "Nexonic was updated. Reload this page."
   }
 }

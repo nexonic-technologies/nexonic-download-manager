@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Đã dừng một lượt tải xuống từ trang web nguy hiểm: {site}",
     "OK": "OK",
     "Remove ads in YouTube videos": "Gỡ quảng cáo trong video YouTube",
-    "Block dangerous and phishing sites and downloads": "Chặn trang web nguy hiểm, trang lừa đảo và lượt tải xuống"
+    "Block dangerous and phishing sites and downloads": "Chặn trang web nguy hiểm, trang lừa đảo và lượt tải xuống",
+    "Open this video on its own page, then click again.": "Mở video này ở trang riêng của nó, rồi nhấp lại.",
+    "Hide this button on this video": "Ẩn nút này trên video này",
+    "Nexonic was updated. Reload this page.": "Nexonic đã được cập nhật. Hãy tải lại trang này."
   }
 }
