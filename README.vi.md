@@ -75,8 +75,8 @@ curl -fsSL https://raw.githubusercontent.com/nexonic-technologies/nexonic-downlo
   rồi `brew install --cask nexonic-download-manager`.
 - **Scoop (Windows x64 và Arm64):** chạy `scoop bucket add nexonic https://github.com/nexonic-technologies/nexonic-download-manager`
   rồi `scoop install nexonic-download-manager`. Scoop dùng bản portable.
-- **WinGet (Windows x64 và Arm64):** [đề xuất đưa lên danh mục cho v0.45.1](https://github.com/microsoft/winget-pkgs/pull/470114)
-  theo dõi tình trạng có sẵn. Xem [hướng dẫn trình quản lý gói](docs/PACKAGES.md).
+- **WinGet (Windows x64 và Arm64):** chạy `winget install NexonicTechnologies.NexonicDownloadManager`. Xem
+  [hướng dẫn trình quản lý gói](docs/PACKAGES.md).
 
 **Linux**
 
