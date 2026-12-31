@@ -187,6 +187,14 @@ can [read the script](https://raw.githubusercontent.com/nexonic-technologies/nex
 irm https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.ps1 | iex
 ```
 
+**WinGet** (x64 and Arm64), in PowerShell or the command prompt:
+
+```powershell
+winget install NexonicTechnologies.NexonicDownloadManager
+```
+
+`winget upgrade NexonicTechnologies.NexonicDownloadManager` brings the next version.
+
 **From the Setup file**
 
 1. Run the Setup file for your PC (x64 or Arm). If Windows shows "Windows protected your PC", click
@@ -195,7 +203,7 @@ irm https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-mana
 
 **Scoop** (x64 and Arm64, portable build):
 `scoop bucket add nexonic https://github.com/nexonic-technologies/nexonic-download-manager`, then
-`scoop install nexonic-download-manager`. **WinGet:** see the [package manager guide](docs/PACKAGES.md).
+`scoop install nexonic-download-manager`. More in the [package manager guide](docs/PACKAGES.md).
 
 </details>
 
