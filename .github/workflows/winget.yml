@@ -46,8 +46,8 @@ jobs:
           [ "$draft" = "false" ] || { echo "$TAG is not published"; exit 1; }
           # winget-releaser only updates a package that is already in winget-pkgs. Until the first version is
           # accepted there (see docs/PACKAGES.md), skip with a notice instead of failing Release verification.
-          if ! gh api "repos/microsoft/winget-pkgs/contents/manifests/s/Shahrukhalid/NexonicDownloadManager" --silent 2>/dev/null; then
-            echo "::notice::Shahrukhalid.NexonicDownloadManager is not in winget-pkgs yet: skipping winget for $TAG. Submit the first version by hand."
+          if ! gh api "repos/microsoft/winget-pkgs/contents/manifests/n/NexonicTechnologies/NexonicDownloadManager" --silent 2>/dev/null; then
+            echo "::notice::NexonicTechnologies.NexonicDownloadManager is not in winget-pkgs yet: skipping winget for $TAG. Submit the first version by hand."
             echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -57,7 +57,7 @@ jobs:
         if: steps.check.outputs.go == 'true'
         uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
         with:
-          identifier: Shahrukhalid.NexonicDownloadManager
+          identifier: NexonicTechnologies.NexonicDownloadManager
           version: ${{ steps.check.outputs.version }}
           release-tag: ${{ steps.check.outputs.tag }}
           installers-regex: 'NexonicDownloadManager-Windows-(ARM64-)?Setup\.exe$'

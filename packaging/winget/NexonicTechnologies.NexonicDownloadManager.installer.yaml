@@ -1,5 +1,7 @@
 # Created with scripts/package-manifests.py
-PackageIdentifier: Shahrukhalid.NexonicDownloadManager
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: NexonicTechnologies.NexonicDownloadManager
 PackageVersion: 0.45.1
 InstallerType: inno
 Scope: user
@@ -18,4 +20,4 @@ Installers:
     InstallerUrl: https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.1/NexonicDownloadManager-Windows-ARM64-Setup.exe
     InstallerSha256: 4148768963A6032570CBE446003099A165243E5E29DCAA043EC09CDD6E6134EF
 ManifestType: installer
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0
