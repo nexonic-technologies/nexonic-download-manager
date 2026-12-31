@@ -140,7 +140,7 @@ p.sub{color:var(--muted);text-align:center;max-width:700px;margin:0 auto 44px;fo
 .dl ul{list-style:none;padding:0;margin:8px 0 0;font-size:14px;color:var(--muted)}
 .dl li{display:flex;gap:8px;padding:4px 0}.dl li svg.i{width:16px;height:16px;color:var(--ok);margin-top:3px}
 .cmd{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.cmd .txt{flex:1 1 300px}.cmd h4{margin:0 0 4px;font-size:16px}.cmd p{margin:0;color:var(--muted);font-size:14px}
+.cmd .txt{flex:1 1 300px;min-width:0}.cmd h4{margin:0 0 4px;font-size:16px}.cmd p{margin:0;color:var(--muted);font-size:14px}.cmd p code{overflow-wrap:anywhere}
 .cmd .box{flex:1 1 520px;display:flex;align-items:center;gap:8px;background:#0b1220;color:#e2e8f0;border-radius:10px;padding:10px 10px 10px 14px;min-width:0}
 .cmd .box code{flex:1;overflow-x:auto;white-space:nowrap;font-size:13px}
 .copy{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:7px;padding:7px 12px;font:600 13px inherit;cursor:pointer;font-family:inherit}.copy:hover{background:rgba(255,255,255,.2)}
@@ -423,7 +423,7 @@ footer{border-top:1px solid var(--line);padding:44px 0;color:var(--muted);font-s
       <div class="box"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.sh | bash</code><button class="copy" data-copy="cmd" type="button">Copy</button></div>
     </div>
     <div class="cmd">
-      <div class="txt"><h4>Windows: install with one command</h4><p>In PowerShell. Checks the download, then installs or updates the app for your user.</p></div>
+      <div class="txt"><h4>Windows: install with one command</h4><p>In PowerShell. Checks the download, then installs or updates the app for your user. Or with WinGet: <code>winget install NexonicTechnologies.NexonicDownloadManager</code></p></div>
       <div class="box"><code id="cmd-win">irm https://raw.githubusercontent.com/nexonic-technologies/nexonic-download-manager/main/site/install.ps1 | iex</code><button class="copy" data-copy="cmd-win" type="button">Copy</button></div>
     </div>
     <p class="dl-note">Download links always fetch the latest release from GitHub. Every file is listed with its SHA-256 on the <a href="https://github.com/nexonic-technologies/nexonic-download-manager/releases/latest">release page</a>. Installation help: <a href="#install">Install guide</a>.</p>
