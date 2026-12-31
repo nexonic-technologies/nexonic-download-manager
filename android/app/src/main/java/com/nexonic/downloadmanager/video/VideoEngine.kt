@@ -165,7 +165,7 @@ object VideoEngine {
                 addOption("--parse-metadata", "%(description,title)s:(?s)(?P<title>.+)")
                 addOption("-o", File(dir, "%(title).100B [%(id)s].%(ext)s").absolutePath)
             } else addOption("-o", File(dir, "%(title).100B.%(ext)s").absolutePath)
-            addOption("--concurrent-fragments", "4")
+            VideoPages.pieces(target, choice.audioOnly).forEach { (option, value) -> if (value == null) addOption(option) else addOption(option, value) }
             if (choice.audioOnly) addOption("--no-keep-video") else addOption("--merge-output-format", "mp4")
             // Title, artist, date, description and chapters stay inside the saved file (as on the desktop apps).
             addOption("--embed-metadata")

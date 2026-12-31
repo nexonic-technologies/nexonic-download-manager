@@ -90,7 +90,11 @@ public sealed partial class DownloadManager
         CollectInbox();
         Schedule();
         UpdateWakeTimer();
-        Task.Run(SiteVideoTools.Prepare); // keeps the video engine current
+        Task.Run(() =>
+        {
+            Leftovers.Clear(AppPaths.Parts, Path.GetTempPath());
+            SiteVideoTools.Prepare(); // keeps the video engine current
+        });
         if (Settings.BlockDangerousSites) Task.Run(async () =>
         {
             using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
@@ -195,6 +199,7 @@ public sealed partial class DownloadManager
         if (!job.IsValid) return null;
         job = job with { Url = Links.Unwrap(job.Url) };  // e.g. a Google Images result: the picture itself, not Google's page
         o ??= new AddOptions();
+        if (!o.Gallery && OpenList(job)) return null;
         var site = !o.Gallery && (job.Site == true || (Nexonic.Core.SiteVideo.IsSupported(job.Url) && job.Stream != true));
         var stream = !o.Gallery && !site && (job.Stream == true || HLS.IsPlaylistUrl(job.Url));
         var name = job.FileName is { Length: > 0 } n ? FileNames.Sanitize(n) : FileNames.FromUrl(job.Url);

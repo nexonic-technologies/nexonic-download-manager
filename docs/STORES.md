@@ -30,6 +30,7 @@ computer.
 | Permission | Why |
 |---|---|
 | `downloads` | to hand a download the user starts to the app instead of the browser (the browser keeps it if the app can't be reached) |
+| `downloads.ui` | to keep the browser's own download list closed while the app takes a download over; it opens for every download the browser keeps |
 | `nativeMessaging` | to talk to the app on the same computer |
 | `contextMenus` | "Download with Nexonic" in the right-click menu, and converting, all links and "Hide an element on this page" when the user turns on more options |
 | `storage` | the extension's own settings (language, sites to skip, sites where ads are allowed, page parts the user hid) |

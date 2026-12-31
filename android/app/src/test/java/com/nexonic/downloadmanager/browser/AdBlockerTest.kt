@@ -40,13 +40,13 @@ class AdBlockerTest {
 
     @Test fun allowedSitesSkipEverything() {
         assertEquals(AdBlocker.Verdict.ALLOW, engine.check("https://ads.test/a.js", "https://www.safe.test/page", "script"))
-        assertEquals("", engine.hidingCss("https://safe.test/"))
+        assertTrue(engine.hidingSelectors("https://safe.test/").isEmpty())
     }
 
     @Test fun elementHiding() {
-        val css = engine.hidingCss("https://www.news.test/story")
-        assertTrue(css.contains(".ad") && css.contains(".side-ad")); assertFalse(css.contains(".promo"))
-        assertTrue(engine.hidingCss("https://other.test/").contains(".promo"))
+        val hidden = engine.hidingSelectors("https://www.news.test/story")
+        assertTrue(".ad" in hidden && ".side-ad" in hidden); assertFalse(".promo" in hidden)
+        assertTrue(".promo" in engine.hidingSelectors("https://other.test/"))
     }
 
     @Test fun helpers() {

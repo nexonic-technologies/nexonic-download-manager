@@ -1,8 +1,11 @@
 import {
   DEFAULTS, HOST, TROUBLESHOOT, addMedia, cleanFileName, cookieHeader, downloadKey, header, isMedia, isStreamPlaylist, isVideoSite, isWebLink, linkOrPicture, linksInText,
-  mayBeMedia, nameFromUrl, originOf, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
+  mayBeMedia, nameFromUrl, originOf, playerSizes, shouldTakeOver, sortMedia, summarizePlaylist, titleToName, loadStrings, translator,
 } from "./helpers.js";
+import "./posts.js"; // globalThis.nexonicPosts: which one video a link stands for (shared with content.js)
 import { addUserHide, applyAdblock, blockedOnTab, clearUserHides, adsAllowed, isDangerous, noteDangerous, selectorsForPage, setSiteAllowed, adblockSite, userHides, ADBLOCK_DEFAULTS } from "./adblock.js";
+
+const { postOf } = globalThis.nexonicPosts;
 
 // ---- After an update of an extension loaded from a folder ----
 
@@ -46,6 +49,7 @@ async function useLanguage() {
 }
 chrome.storage.onChanged.addListener((c, area) => {
   if (area === "sync" && (c.language || c.fullMenu)) buildMenus(true);
+  if (area === "sync" && (c.enabled || c.pausedUntil)) void updateBrowserUi();
 });
 
 async function settings() {
@@ -108,23 +112,80 @@ async function send(url, extra = {}) {
   try {
     reply = await Promise.race([
       chrome.runtime.sendNativeMessage(HOST, message),
-      new Promise((resolve) => { timeout = setTimeout(() => resolve(null), 8000); }),
+      new Promise((resolve) => { timeout = setTimeout(() => resolve(null), message.handoff ? HANDOFF_MS : 8000); }),
     ]);
   } catch (_) {
     // The native helper is unavailable.
   } finally {
     clearTimeout(timeout);
   }
-  const ok = !!reply?.ok;
-  void showStatus(ok).catch(() => {});
-  return ok;
+  // Any answer means the app is there, also "the browser should keep this one".
+  void showStatus(!!reply).catch(() => {});
+  return !!reply?.ok;
 }
 
 /** The toolbar button shows "!" and says what to do while the app can't be reached. */
 async function showStatus(ok) {
+  if (ok !== appThere) {
+    appThere = ok;
+    await chrome.storage.session.set({ appThere: ok }).catch(() => {});
+    void updateBrowserUi();
+  }
   await chrome.action.setBadgeText({ text: ok ? "" : "!" });
   if (!ok) await chrome.action.setBadgeBackgroundColor({ color: "#cf222e" }).catch(() => {});
   await chrome.action.setTitle({ title: ok ? "Nexonic Download Manager" : say(TROUBLESHOOT) }).catch(() => {});
+}
+
+// ---- The browser's own download list ----
+
+// A download starts in the browser before the app has it, so the browser's list opened first and Nexonic's window after
+// it. While the app takes downloads over, that list stays closed (Chrome, Edge and similar; Firefox has no such switch)
+// and it opens only for a download the browser really keeps. It is never closed when the app can't be reached.
+let appThere = null; // whether the app answered last time (null: not known yet)
+let uiShown = null; // what the browser was told last
+let keptUntil = 0; // a download the browser keeps: its list stays open until this time
+const KEPT_MS = 20000; // and this long after the last one ended
+
+async function browserUi(show) {
+  if (!chrome.downloads.setUiOptions || uiShown === show) return;
+  uiShown = show;
+  try { await chrome.downloads.setUiOptions({ enabled: show }); } catch (_) { uiShown = null; } // another extension decides
+}
+
+/** Whether the browser is making a download itself. One that just started is still being decided; showKept() is for it. */
+async function browserKeeps() {
+  try { return (await chrome.downloads.search({ state: "in_progress" })).some((d) => !heldDownloads.has(d.id) && !(Date.now() - Date.parse(d.startTime) < 5000)); } catch (_) { return true; }
+}
+
+async function updateBrowserUi() {
+  if (!chrome.downloads.setUiOptions) return;
+  if (appThere === null) appThere = (await chrome.storage.session.get("appThere").catch(() => ({}))).appThere ?? null;
+  const s = await settings();
+  const takesOver = appThere === true && s.enabled && !(s.pausedUntil > Date.now());
+  await browserUi(!takesOver || Date.now() < keptUntil || await browserKeeps());
+}
+
+/** The browser keeps a download: its list opens, and closes again some time after the last kept download ended. */
+function showKept() {
+  keptUntil = Date.now() + KEPT_MS;
+  void browserUi(true);
+}
+
+chrome.downloads.onChanged?.addListener((d) => {
+  if (!d.state || d.state.current === "in_progress") return;
+  if (uiShown !== false) { keptUntil = Date.now() + KEPT_MS; setTimeout(updateBrowserUi, KEPT_MS + 500); }
+});
+
+/** Asks once per browser start whether the app is there (it is not opened by this). */
+async function findApp() {
+  if (!chrome.downloads.setUiOptions) return;
+  const known = (await chrome.storage.session.get("appThere").catch(() => ({}))).appThere;
+  if (known === undefined) {
+    const r = await chrome.runtime.sendNativeMessage(HOST, { type: "ping" }).catch(() => null);
+    appThere = !!r?.ok;
+    await chrome.storage.session.set({ appThere }).catch(() => {});
+  }
+  await updateBrowserUi();
 }
 
 // ---- Browser downloads go to the app ----
@@ -141,6 +202,9 @@ let wantedUntil = 0;
 // dialog then appears only when the browser really keeps the download.
 const heldDownloads = new Map(); // download id -> { suggest, fileName, done, timer }
 const decidedDownloads = new Map(); // download id -> time, for a filename step that arrives after the decision
+// How long the app may take to answer for a download the browser holds: it checks the link first (5 seconds at most) and
+// may have to start. With a shorter wait the browser went ahead, and then the app downloaded the same file as well.
+const HANDOFF_MS = 16000;
 const HOLD_MS = 20000; // a safety net only: the checks and the app's answer are both bounded well under this
 
 function holdDownload(id) {
@@ -150,6 +214,7 @@ function holdDownload(id) {
     held.timer = setTimeout(() => {
       // The decision is taking far longer than it should: let the browser go ahead rather than hold its download
       // hostage. The entry stays, so a late answer from the app can still stop the browser's copy.
+      showKept();
       try { held.suggest?.(); } catch (_) { /* the download is already gone */ }
       held.suggest = null;
       void chrome.downloads.resume(id).catch(() => {});
@@ -175,6 +240,7 @@ function finishHold(id) {
 async function releaseDownload(id, resume = false) {
   const held = finishHold(id);
   if (!held) return;
+  showKept();
   try { held.suggest?.(); } catch (_) { /* the download is already gone */ }
   held.suggest = null;
   if (resume) await chrome.downloads.resume(id).catch(() => {});
@@ -211,9 +277,10 @@ chrome.downloads.onErased?.addListener((id) => {
 
 chrome.downloads.onCreated.addListener(async (item) => {
   const url = item.finalUrl || item.url || "";
-  if (!/^https?:\/\//i.test(url)) return; // blob:, data: and file: stay in the browser
+  if (!/^https?:\/\//i.test(url)) { showKept(); return; } // blob:, data: and file: stay in the browser
   if (item.byExtensionId) { // so do other extensions' downloads, unless the site is known to spread malware
     if (await isDangerous(url)) { await stopDownload(item.id); await noteDangerous(url); }
+    else showKept();
     return;
   }
   const held = holdDownload(item.id);
@@ -228,6 +295,7 @@ chrome.downloads.onCreated.addListener(async (item) => {
   const s = await settings();
   if (Date.now() < wantedUntil) { wantedUntil = 0; Object.assign(s, { enabled: true, pausedUntil: 0, minSizeMB: 0, skipTypes: "", skipSites: "" }); }
   if (!shouldTakeOver(item, s)) { await releaseDownload(item.id); return; }
+  void updateBrowserUi(); // a pause of taking over that ended by itself: the list closes again
   try {
     await chrome.downloads.pause(item.id);
   } catch (_) {
@@ -333,12 +401,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     const convert = info.menuItemId.slice(CONVERT_PREFIX.length);
     const link = info.linkUrl || info.srcUrl;
     // A link or a file shown on the page; otherwise (or a video without its own address) the page's video.
-    if (link && /^https?:\/\//i.test(link)) send(link, { referrer, convert });
-    else if (convert === "mp4" || convert === "mp3") send(info.pageUrl || (tab && tab.url), { site: true, convert });
+    if (link && /^https?:\/\//i.test(link)) send(postOf(link) || link, { referrer, convert });
+    else if (convert === "mp4" || convert === "mp3") {
+      const url = await videoHere(info, tab);
+      if (url) send(url, { referrer, site: true, convert });
+    }
     return;
   }
   if (info.menuItemId === "nexonic-page-video") {
-    send(info.pageUrl || (tab && tab.url), { site: true, browser: true });
+    const url = await videoHere(info, tab);
+    if (url && !(await sendPicked({ url, site: true }, referrer))) await askPage(info, tab, { type: "right-click-note", text: "Open Nexonic first" });
     return;
   }
   if (info.menuItemId === "nexonic-download") await downloadHere(info, tab, referrer);
@@ -350,6 +422,25 @@ async function askPage(info, tab, message) {
   return chrome.tabs.sendMessage(tab.id, message, { frameId: info.frameId || 0 }).catch(() => null);
 }
 
+const OPEN_IT = "Open this video on its own page, then click again.";
+
+/**
+ * The one video a right-click on a page means: the player's under the pointer, or else the page's own. A profile, a feed
+ * or a playlist is not one video: the person is told so (null), never handed everything on it.
+ */
+async function videoHere(info, tab, here = null) {
+  const page = info.frameUrl || info.pageUrl || (tab && tab.url) || "";
+  if (!isVideoSite(page)) return page;
+  here ||= (await askPage(info, tab, { type: "right-clicked" })) || {};
+  const post = postOf(here.post) || (here.src === undefined && postOf(page));
+  if (post) return post;
+  if (here.src === undefined && !ONE_VIDEO_SITES.test(new URL(page).hostname)) return page; // a site whose paths aren't known
+  await askPage(info, tab, { type: "right-click-note", text: OPEN_IT });
+  return null;
+}
+// The sites where every link that is one video is known (posts.js): anything else there is a list of videos.
+const ONE_VIDEO_SITES = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|instagram\.com|tiktok\.com|x\.com|twitter\.com|threads\.net|threads\.com)$/i;
+
 /** "Download with Nexonic": the link, picture, video, address or button under the pointer. */
 async function downloadHere(info, tab, referrer) {
   const sent = async (ok) => { if (!ok) await askPage(info, tab, { type: "right-click-note", text: "Open Nexonic first" }); };
@@ -357,7 +448,15 @@ async function downloadHere(info, tab, referrer) {
   const player = info.mediaType === "video" || info.mediaType === "audio";
   const direct = linkOrPicture(info.linkUrl, info.srcUrl, info.mediaType);
   // A player on YouTube, Instagram and the like: the app saves the whole post, not the piece the player has loaded.
-  if (direct && !(player && !info.linkUrl && isVideoSite(page))) return sent(await send(direct, { referrer, browser: true }));
+  if (direct && !(player && !info.linkUrl && isVideoSite(page))) {
+    if (isVideoSite(direct)) {
+      const post = postOf(direct);
+      if (post) return sent(await sendPicked({ url: post, site: true }, referrer));
+      // A link to a profile: Profile Batch opens, where the person chooses; nothing is downloaded by itself.
+      if (profileOf(direct)) return sent(await send(direct, { referrer, profile: true }));
+    }
+    return sent(await send(direct, { referrer, browser: true }));
+  }
   const picked = linksInText(info.selectionText);
   if (picked.length) {
     return sent(picked.length === 1 ? await send(picked[0], { referrer, browser: true }) : (await sendMany(picked, { referrer })) > 0);
@@ -365,7 +464,10 @@ async function downloadHere(info, tab, referrer) {
   const here = (await askPage(info, tab, { type: "right-clicked" })) || {};
   if (isWebLink(here.url)) return sent(await send(here.url, { referrer, browser: true }));
   if (here.pressed) { wantedUntil = Date.now() + WANTED_MS; return; } // the page's own button was pressed: its download comes next
-  if (isVideoSite(page)) return sent(await sendPicked({ url: isWebLink(here.post) ? here.post : page, site: true }, referrer));
+  if (isVideoSite(page)) {
+    const url = await videoHere(info, tab, here);
+    return url ? sent(await sendPicked({ url, site: true }, referrer)) : undefined;
+  }
   const media = tab ? (await mediaOf(tab.id)).filter((m) => !m.protected) : [];
   if (isWebLink(here.src)) return sent(await send(here.src, { referrer, browser: true }));
   if (media.length) return sent(await sendPicked({ url: media[0].url, stream: media[0].kind === "stream", fileName: media[0].name }, referrer));
@@ -378,16 +480,18 @@ async function downloadHere(info, tab, referrer) {
 
 /** One link the user picked (video button, popup, right-click menu): the app shows its download window. */
 async function sendPicked(msg, referrer) {
+  if (msg.site) {
+    // One video, whatever the link was: its own address, without the playlist or profile it was opened from.
+    const post = postOf(msg.url);
+    if (!post && (!isWebLink(msg.url) || ONE_VIDEO_SITES.test(new URL(msg.url).hostname))) return false;
+    msg = { ...msg, url: post || msg.url };
+  }
   const extra = { referrer, later: !!msg.later, browser: true };
   if (msg.stream) Object.assign(extra, { stream: true, fileName: msg.fileName ? cleanFileName(msg.fileName) : undefined });
-  else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\/(?:[^/]+\/)?(p|reel|tv)\//.test(msg.url)) {
+  else if (msg.site && !msg.audioOnly && /^https:\/\/www\.instagram\.com\/(p|reel|stories)\//.test(msg.url)) {
     // An Instagram post: the gallery engine saves its video or photos with this browser's sign-in (the video engine
     // can't read Instagram posts for signed-in browsers); the app shows its download window first.
     extra.gallery = true;
-  }
-  else if (msg.site && !msg.audioOnly && /^https:\/\/([a-z]+\.)?instagram\.com\//.test(msg.url) && profileOf(msg.url)) {
-    // "This page's video" on an Instagram profile page: the whole profile, in Profile Batch.
-    return send(msg.url, { referrer, profile: true });
   }
   else if (msg.site) {
     Object.assign(extra, { site: true, audioOnly: !!msg.audioOnly });
@@ -628,6 +732,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         // The sizes a video really has, with their file sizes, looked up by the app's video engine (it can take a
         // while; an older app that doesn't know this lookup answers no, and a standard list is shown instead).
         if (!isWebLink(msg.url) || !isVideoSite(msg.url)) return { ok: false, qualities: [] };
+        // YouTube's own player already knows them: no lookup, no waiting.
+        const own = Number.isInteger(tabId) ? await sizesOnPage(tabId, sender.tab ? sender.frameId : 0, msg.url) : null;
+        if (own) return own;
         // A page may only ask about a video on its own site (the lookup carries that site's sign-in).
         if (sender.tab && adblockSite(msg.url) !== adblockSite(sender.url || sender.tab.url || "")) return { ok: false, qualities: [] };
         const cookies = await cookiesFor(msg.url);
@@ -672,6 +779,32 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   return true;
 });
 
+/** The sizes of a YouTube video from the player on the page, or null (another site, another video, not loaded yet). */
+async function sizesOnPage(tabId, frameId, url) {
+  const id = (/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(postOf(url)) || [])[1];
+  if (!id) return null;
+  try {
+    const [{ result } = {}] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId || 0] }, world: "MAIN", func: youTubeFormats, args: [id] });
+    const found = playerSizes(result);
+    return found.qualities.length ? { ok: true, ...found } : null;
+  } catch (_) { return null; }
+}
+
+/** Runs in the page: the formats YouTube's player lists for one video (self-contained). */
+function youTubeFormats(id) {
+  for (const p of document.querySelectorAll("#movie_player, #shorts-player, .html5-video-player")) {
+    try {
+      const r = p.getPlayerResponse();
+      if (r.videoDetails.videoId !== id) continue;
+      return (r.streamingData.adaptiveFormats || []).slice(0, 200).map((f) => ({
+        width: f.width || 0, height: f.height || 0, fps: f.fps || 0, size: Number(f.contentLength) || 0, bitrate: f.averageBitrate || f.bitrate || 0,
+        type: String(f.mimeType || ""),
+      }));
+    } catch (_) { /* a player without this video's details */ }
+  }
+  return [];
+}
+
 // ---- Download all: a whole profile with the app's gallery engine ----
 // Sites whose profiles the gallery engine lists completely (photos and videos), with the browser's own sign-in.
 const PROFILE_SITES = /(^|\.)(instagram\.com|tiktok\.com|x\.com|twitter\.com|threads\.net|threads\.com|pinterest\.(?:com|co\.uk|ca|de|fr|es|it|jp|com\.au|com\.mx|ch|at|nz|pt|se|dk|ie|ru|ph|cl|kr|co\.kr|in)|reddit\.com|tumblr\.com|bsky\.app|vk\.com|flickr\.com|deviantart\.com)$/;
@@ -683,14 +816,15 @@ function profileOf(url) {
   if (u.protocol !== "https:" || !PROFILE_SITES.test(u.hostname)) return null;
   const path = u.pathname.split("/").filter(Boolean);
   if (!path.length && u.pathname !== "/profile.php") return null;
-  if (/^(p|reel|reels|tv|stories|explore|accounts|direct|watch|search|settings|home|messages|notifications|i|login|share|hashtag|tag|video|status)$/i.test(path[0] || "")) return null;
+  if (/^(p|pin|reel|reels|tv|stories|explore|accounts|direct|watch|search|settings|home|messages|notifications|i|login|share|hashtag|tag|video|status|compose|jobs)$/i.test(path[0] || "")) return null;
+  if (/(^|\.)tiktok\.com$/.test(u.hostname) && !path[0]?.startsWith("@")) return null; // For You, Following, Live …
   return u.href;
 }
 
 /** Runs in the page: the links of the posts and videos it shows (self-contained). */
 function videosOnPage() {
   const patterns = [
-    [/^https:\/\/(www\.)?instagram\.com\/(?:[^/]+\/)?(p|reel|tv)\/([\w-]+)/, (m) => `https://www.instagram.com/${m[2] === "p" ? "p" : "reel"}/${m[3]}/`],
+    [/^https:\/\/(www\.)?instagram\.com\/(?:[^/]+\/)?(p|reels?|tv)\/(?!audio\b)([\w-]+)/, (m) => `https://www.instagram.com/${m[2] === "p" ? "p" : "reel"}/${m[3]}/`],
     [/^https:\/\/(www\.|web\.|m\.)?facebook\.com\/(?:[^/]+\/)?(?:reel|videos)\/(?:[^/]+\/)?(\d{6,})/, (m) => `https://www.facebook.com/reel/${m[2]}/`],
     [/^https:\/\/(www\.|web\.|m\.)?facebook\.com\/watch\/?\?v=(\d{6,})/, (m) => `https://www.facebook.com/watch/?v=${m[2]}`],
     [/^https:\/\/(www\.)?tiktok\.com\/@([\w.-]+)\/video\/(\d+)/, (m) => `https://www.tiktok.com/@${m[2]}/video/${m[3]}`],
@@ -711,6 +845,8 @@ function videosOnPage() {
   }
   return [...seen].map(([url, label]) => ({ url, label }));
 }
+
+void findApp().catch(() => {});
 
 // Built-in ad blocker: apply the switches at start-up and whenever they change.
 applyAdblock().catch(() => {});

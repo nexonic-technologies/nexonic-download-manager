@@ -35,6 +35,27 @@ final class QualityTests: XCTestCase {
         XCTAssertEqual(c.video.map(\.size), [150, 50])  // 1080p: the 60 fps one; 720p: same frame rate, so H.264
     }
 
+    func testYouTubeVideosComeInPieces() throws {
+        for link in ["https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://m.youtube.com/shorts/x"] {
+            let url = try XCTUnwrap(URL(string: link))
+            let f = SiteVideo.format(audioOnly: false, maxHeight: nil, url: url)
+            XCTAssertTrue(f[3].hasPrefix("res,fps,hdr:12,vcodec:avc,acodec:m4a,") && f[3].hasSuffix(",proto:http_dash_segments"))
+            XCTAssertTrue(f.contains("youtube:formats=duplicate"))
+            XCTAssertTrue(f.contains("--abort-on-unavailable-fragments"))  // never a finished video with a hole in it
+            XCTAssertEqual(SiteVideo.format(audioOnly: true, maxHeight: nil, url: url), SiteVideo.format(audioOnly: true, maxHeight: nil))
+        }
+        for link in ["https://vimeo.com/1", "https://notyoutube.com/x"] {
+            let url = try XCTUnwrap(URL(string: link))
+            XCTAssertEqual(SiteVideo.format(audioOnly: false, maxHeight: 720, url: url), SiteVideo.format(audioOnly: false, maxHeight: 720))
+        }
+    }
+
+    func testBrowserDownloadsStartAtOnce() throws {
+        XCTAssertFalse(AppSettings().showDownloadDialog)
+        XCTAssertFalse(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"showDownloadDialog": true}"#.utf8)).showDownloadDialog)
+        XCTAssertTrue(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"askBeforeDownload": true}"#.utf8)).showDownloadDialog)
+    }
+
     func testChosenQualityLimitsThePicture() {
         XCTAssertEqual(SiteVideo.format(audioOnly: false, maxHeight: 720)[3], "res:720,fps,hdr:12,vcodec:avc,acodec:m4a")
         XCTAssertEqual(SiteVideo.format(audioOnly: false, maxHeight: nil)[3], "res,fps,hdr:12,vcodec:avc,acodec:m4a")
@@ -42,10 +63,39 @@ final class QualityTests: XCTestCase {
         let url = URL(string: "https://www.youtube.com/watch?v=x")!
         let args = SiteVideo.arguments(url: url, folder: "/tmp", temp: "/tmp", ffmpeg: nil, quickJS: nil, audioOnly: false, referrer: nil,
                                        cookies: nil, userAgent: nil, username: nil, password: nil, speedLimitKBps: 0, maxHeight: 480)
-        XCTAssertTrue(args.contains("res:480,fps,hdr:12,vcodec:avc,acodec:m4a"))
+        XCTAssertTrue(args.contains("res:480,fps,hdr:12,vcodec:avc,acodec:m4a,lang,quality,channels,proto:http_dash_segments"))
         XCTAssertEqual(SiteVideo.choiceText(audioOnly: nil, maxHeight: 2160), "up to 2160p (4K)")
         XCTAssertEqual(SiteVideo.choiceText(audioOnly: true, maxHeight: 720), "sound only")
         XCTAssertEqual(SiteVideo.choiceText(audioOnly: nil, maxHeight: nil), "best quality")
+        XCTAssertEqual(SiteVideo.choiceText(audioOnly: nil, maxHeight: SiteVideo.originalQuality), "original quality")
+    }
+
+    func testOldLookupsAndOptionFilesAreForgotten() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent("ndm-details-\(UUID().uuidString)")
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        for name in ["info-a.json", "engine-a.conf", "gallery-a.json", "other.json"] { try Data("x".utf8).write(to: folder.appendingPathComponent(name)) }
+        func names() throws -> [String] { try fm.contentsOfDirectory(atPath: folder.path).sorted() }
+        SiteVideo.forgetOldDetails(in: folder)
+        XCTAssertEqual(try names().count, 4)
+        SiteVideo.forgetOldDetails(in: folder, now: Date().addingTimeInterval(3 * 3600))
+        XCTAssertEqual(try names(), ["engine-a.conf", "gallery-a.json", "other.json"])
+        SiteVideo.forgetOldDetails(in: folder, now: Date().addingTimeInterval(25 * 3600))
+        XCTAssertEqual(try names(), ["other.json"])
+    }
+
+    func testOwnTemporaryFilesAreClearedAfterADay() throws {
+        let fm = FileManager.default
+        let temp = fm.temporaryDirectory.appendingPathComponent("leftovers-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: temp) }
+        let old = ["nexonic-update-\(UUID().uuidString)", "nexonic-convert-\(UUID().uuidString)"], keep = ["NexonicPlay", "nexonic-update-mine"]
+        for name in old + keep { try fm.createDirectory(at: temp.appendingPathComponent(name), withIntermediateDirectories: true) }
+        func names() throws -> [String] { try fm.contentsOfDirectory(atPath: temp.path).sorted() }
+        Leftovers.clear(parts: temp, temporary: temp)
+        XCTAssertEqual(try names(), (old + keep).sorted())
+        Leftovers.clear(parts: temp, temporary: temp, now: Date().addingTimeInterval(25 * 3600))
+        XCTAssertEqual(try names(), keep.sorted())
     }
 }
 

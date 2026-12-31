@@ -61,7 +61,7 @@ BASE = f"http://127.0.0.1:{srv.server_port}"
 home = os.path.join(WORK, "home"); dl = os.path.join(WORK, "Downloads")
 support = os.path.join(home, ".local", "share", "Nexonic Download Manager"); os.makedirs(support); os.makedirs(dl)
 settings = {"Folder": dl, "CategoryFolders": False, "Automation": {"Enabled": True, "Port": PORT_API, "Key": KEY},
-            "ShowDownloadDialog": False, "ShowProgressWindow": False, "ShowCompleteDialog": False,
+            "AskBeforeDownload": False, "ShowProgressWindow": False, "ShowCompleteDialog": False,
             "Notifications": False, "MonitorClipboard": False, "CheckForUpdates": False}
 if LANG: settings["Language"] = LANG
 json.dump(settings, open(os.path.join(support, "settings.json"), "w"))

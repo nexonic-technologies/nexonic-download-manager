@@ -346,15 +346,15 @@ Everything runs offline, a few files at a time, and the originals are kept.
 
 ### Video, audio and the browser
 
-- **Browser integration.** Chrome, Edge, Brave, Opera and Firefox hand downloads to Nexonic. The download window lets
-  you choose where to save and start now or add the file to a queue.
+- **Browser integration.** Chrome, Edge, Brave, Opera and Firefox hand downloads to Nexonic, which starts them at once.
+  Prefer to choose the name, folder and queue first? Switch on the download window in Settings.
 - **Video, audio and playlists.** Choose from the qualities the source offers, save the sound only, or pick items from
   playlists and channels. Save subtitles and chapters where available, and browse finished media in the Media Library.
 - **Galleries and pages.** Save whole galleries from supported sites (macOS, Windows and Linux x64), or choose images
   from a single page (Windows and Linux).
 - **Video tools.** Save each video's picture and skip sponsor segments if you like.
 - **Download with Nexonic** (Chrome and Firefox). Right-click any link, picture, video, download button or selected
-  address and the app opens its download window.
+  address and the app downloads it.
 - **Convert with Nexonic** (Chrome and Firefox). Right-click a link, picture or video and pick MP4, MP3, JPG, PNG or PDF:
   the app downloads it into a temporary folder, converts it and saves only the result. Turn on **More right-click
   options** in the extension's settings first.

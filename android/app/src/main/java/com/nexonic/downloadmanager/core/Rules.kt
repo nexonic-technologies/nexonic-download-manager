@@ -202,18 +202,6 @@ object FileNames {
         return if (dot > 0 && dot < base.length - 1) base.substring(dot + 1).lowercase(Locale.ROOT) else ""
     }
 
-    /** "file.zip" → "file (1).zip" … until `exists` says the name is free. */
-    fun unique(name: String, exists: (String) -> Boolean): String {
-        if (!exists(name)) return name
-        val ext = extensionOf(name)
-        val stem = if (ext.isEmpty()) name else name.dropLast(ext.length + 1)
-        var n = 1
-        while (true) {
-            val candidate = if (ext.isEmpty()) "$stem ($n)" else "$stem ($n).$ext"
-            if (!exists(candidate)) return candidate
-            n++
-        }
-    }
 }
 
 enum class FileCategory(val label: String) {
@@ -535,17 +523,6 @@ object LinkFilter {
         val rx = Regex("^" + term.split('*').joinToString(".*") { part -> part.split('?').joinToString(".") { Regex.escape(it) } } + "$", RegexOption.IGNORE_CASE)
         val path = runCatching { java.net.URI(link).path }.getOrNull() ?: link
         return rx.matches(link) || rx.matches(path) || rx.matches(path.substringAfterLast('/'))
-    }
-}
-
-/** Sound-only video downloads converted after downloading (needs FFmpeg); "original" keeps the site's format. */
-object AudioConversion {
-    val formats = listOf("original", "mp3", "opus", "flac")
-    fun arguments(format: String): List<String> = when (format) {
-        "mp3" -> listOf("-x", "--audio-format", "mp3", "--audio-quality", "0")
-        "opus" -> listOf("-x", "--audio-format", "opus")
-        "flac" -> listOf("-x", "--audio-format", "flac")
-        else -> emptyList()
     }
 }
 

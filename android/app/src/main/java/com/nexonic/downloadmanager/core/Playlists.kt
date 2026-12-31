@@ -9,8 +9,8 @@ object Playlists {
     data class Entry(val url: String, val title: String, val duration: Double?)
     data class Result(val title: String, val entries: List<Entry>)
 
-    /** The most videos read from one playlist or channel. */
-    const val MAX_ENTRIES = 500
+    /** First words of an address on Instagram and X that are no account. */
+    private const val NOT_NAMES = "(p|reel|reels|tv|stories|explore|accounts|direct|i|home|search|settings|messages|notifications|login|share|hashtag|compose|jobs)(/|\$)"
 
     private fun parts(url: String): Triple<String, String, String>? = runCatching {
         val u = URI(url.trim())
@@ -32,6 +32,10 @@ object Playlists {
             on("soundcloud.com") -> path.contains("/sets/")
             on("bandcamp.com") -> path.startsWith("/album/")
             on("dailymotion.com") -> path.startsWith("/playlist/")
+            // Accounts: downloaded as "a video", the engine would save every post they have.
+            on("tiktok.com") || on("threads.net") || on("threads.com") -> Regex("""^/@[\w.-]+(/(media|replies))?$""").matches(path)
+            on("instagram.com") -> Regex("""^/(?!$NOT_NAMES)[\w.]+(/(reels|tagged|feed))?$""").matches(path)
+            on("x.com") || on("twitter.com") -> Regex("""^/(?!$NOT_NAMES)\w{1,15}(/(media|with_replies|likes))?$""").matches(path)
             else -> false
         }
     }

@@ -14,7 +14,7 @@ public static class SiteVideo
     {
         "youtube.com", "youtu.be", "youtube-nocookie.com", "instagram.com", "facebook.com", "fb.watch", "x.com", "twitter.com",
         "tiktok.com", "vimeo.com", "dailymotion.com", "reddit.com", "redd.it", "twitch.tv", "soundcloud.com", "linkedin.com",
-        "pinterest.com", "threads.net", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
+        "pinterest.com", "threads.net", "threads.com", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
     };
 
     public static bool IsSupported(string url)
@@ -124,6 +124,23 @@ public static class SiteVideo
     public static readonly TimeSpan InfoMaxAge = TimeSpan.FromHours(2);
 
     /// <summary>
+    /// Deletes what lookups and engine runs left behind when the app was closed or stopped in between: video details too
+    /// old to use, and private option files. They can hold signed links and sign-ins.
+    /// </summary>
+    public static void ForgetOldDetails(string folder)
+    {
+        foreach (var (pattern, age) in new[] { ("info-*.json", InfoMaxAge), ("engine-*.conf", TimeSpan.FromDays(1)), ("gallery-*.json", TimeSpan.FromDays(1)) })
+        {
+            try
+            {
+                foreach (var file in Directory.GetFiles(folder, pattern))
+                    if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > age) File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }  // no folder yet, or a file in use: next time
+        }
+    }
+
+    /// <summary>
     /// The command that looks a video up without downloading it (prints its details as JSON). The saved JSON is handed to
     /// Arguments(infoJson), so the download starts right away instead of looking the video up again.
     /// </summary>
@@ -132,7 +149,7 @@ public static class SiteVideo
     {
         var a = new List<string> { "--ignore-config", "--no-playlist", "--no-colors", "-J", "--js-runtimes", "node", "--encoding", "utf-8" };
         if (quickJs != null) a.AddRange(new[] { "--js-runtimes", $"quickjs:{quickJs}" });
-        a.AddRange(Format(audioOnly, maxHeight));
+        a.AddRange(Format(audioOnly, maxHeight, url));
         if (!string.IsNullOrEmpty(referrer)) a.AddRange(new[] { "--referer", referrer });
         if (!string.IsNullOrEmpty(userAgent)) a.AddRange(new[] { "--user-agent", userAgent });
         if (!string.IsNullOrEmpty(cookies)) a.AddRange(new[] { "--add-header", $"Cookie:{cookies}" });
@@ -150,6 +167,32 @@ public static class SiteVideo
     /// Which picture and sound to fetch. Highest resolution and frame rate first (no higher than maxHeight when one was
     /// chosen); at equal quality prefer formats every player opens.
     /// </summary>
+    public static string[] Format(bool audioOnly, int? maxHeight, string url)
+    {
+        var format = Format(audioOnly, maxHeight);
+        if (audioOnly || !YouTube(url)) return format;
+        // The same choice as everywhere else, only fetched in pieces: at equal quality those come before the plain file.
+        // (A single file with picture and sound stays plain, so an older half-finished one can go on.)
+        format[1] = "bv*+ba/b[protocol!*=dash]/b";
+        format[3] += maxHeight == OriginalQuality ? ",lang,quality,vcodec,channels,acodec,size,br,asr" : ",lang,quality,channels";
+        format[3] += ",proto:http_dash_segments";
+        return format.Concat(InPieces).ToArray();
+    }
+
+    /// <summary>How many pieces of a video are fetched at the same time.</summary>
+    public const string ParallelPieces = "8";
+
+    /// <summary>YouTube gives each picture and sound as one long file, which comes over one connection. Asked for in pieces of
+    /// 10 MB, several arrive at once. A piece that can't be fetched stops the download (it goes on from there later): by
+    /// default the engine would leave it out and call the broken video finished.</summary>
+    static readonly string[] InPieces = { "--extractor-args", "youtube:formats=duplicate", "--abort-on-unavailable-fragments" };
+
+    static bool YouTube(string url)
+    {
+        var host = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "";
+        return new[] { "youtube.com", "youtu.be", "youtube-nocookie.com" }.Any(d => host == d || host.EndsWith("." + d, StringComparison.Ordinal));
+    }
+
     public static string[] Format(bool audioOnly, int? maxHeight)
     {
         if (audioOnly) return new[] { "-f", "ba[ext=m4a]/ba/b" };
@@ -361,14 +404,14 @@ public static class SiteVideo
             // so the list and the download window show the video's title instead of "Video from <site>".
             "--print", "video:[download] Destination: %(filename)s",
             "-P", $"home:{folder}", "-P", $"temp:{temp}",
-            "--concurrent-fragments", "4",
+            "--concurrent-fragments", ParallelPieces,
             "--js-runtimes", "node",
             "--encoding", "utf-8",
         };
         a.AddRange(Naming(url));
         if (quickJs != null) a.AddRange(new[] { "--js-runtimes", $"quickjs:{quickJs}" });
         if (ffmpeg != null) a.AddRange(new[] { "--ffmpeg-location", Path.GetDirectoryName(ffmpeg)! }); // folder: ffmpeg and ffprobe
-        a.AddRange(Format(audioOnly, maxHeight));
+        a.AddRange(Format(audioOnly, maxHeight, url));
         if (ffmpeg != null) { a.AddRange(MediaDetails); a.AddRange(ExtraArguments); }
         if (ffmpeg != null && audioOnly) a.AddRange(AudioConversion.Arguments(AudioConversion.Format));
         if (ffmpeg != null && !audioOnly && VideoSubtitles.Enabled) a.AddRange(VideoSubtitles.Arguments());

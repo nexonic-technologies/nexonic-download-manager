@@ -207,6 +207,7 @@ final class SiteVideoTests: XCTestCase {
         XCTAssertTrue(SiteVideo.isSupported(URL(string: "https://youtu.be/abc")!))
         XCTAssertTrue(SiteVideo.isSupported(URL(string: "https://m.facebook.com/watch/?v=1")!))
         XCTAssertTrue(SiteVideo.isSupported(URL(string: "https://www.instagram.com/reel/xyz/")!))
+        XCTAssertTrue(SiteVideo.isSupported(URL(string: "https://www.threads.com/@someone/post/xyz")!))
         XCTAssertFalse(SiteVideo.isSupported(URL(string: "https://notyoutube.com/x")!))
         XCTAssertFalse(SiteVideo.isSupported(URL(string: "https://example.com/a.mp4")!))
     }
@@ -228,7 +229,7 @@ final class SiteVideoTests: XCTestCase {
                                     quickJS: "/app/qjs", audioOnly: false, referrer: nil, cookies: "a=1", userAgent: nil,
                                     username: nil, password: nil, speedLimitKBps: 500)
         XCTAssertEqual(a.last, "https://youtu.be/abc")
-        XCTAssertTrue(a.contains("bv*+ba/b"))
+        XCTAssertTrue(a.contains("bv*+ba/b[protocol!*=dash]/b"))
         XCTAssertTrue(a.contains("--progress"))
         XCTAssertTrue(a.contains("quickjs:/app/qjs"))
         XCTAssertTrue(a.contains("/app"))

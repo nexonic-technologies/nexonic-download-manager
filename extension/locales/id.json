@@ -98,6 +98,9 @@
     "Stopped a download from a dangerous site: {site}": "Stopped a download from a dangerous site: {site}",
     "OK": "OK",
     "Remove ads in YouTube videos": "Remove ads in YouTube videos",
-    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads"
+    "Block dangerous and phishing sites and downloads": "Block dangerous and phishing sites and downloads",
+    "Open this video on its own page, then click again.": "Buka video ini di halamannya sendiri, lalu klik lagi.",
+    "Hide this button on this video": "Sembunyikan tombol ini di video ini",
+    "Nexonic was updated. Reload this page.": "Nexonic telah diperbarui. Muat ulang halaman ini."
   }
 }

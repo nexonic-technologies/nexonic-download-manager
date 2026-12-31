@@ -8,6 +8,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs2y9n9vk3+lFgDrGZIq3kD2yFdZhQOU0/a6xOcu9EFuX0LRXNpaOb+djHiAewN4wEMuv6YaWOqglAfH2FRjIPbJ0AwH3vKMKg8izUd2ukvbnW8yMx4LWhsL70LwTel1a06XXk9y/5Tm1Kvgq3xtEwhsphO7VnVHpE0vTmqk0X34URtW87ganlFvhWiuwANhNJgLbV2feJSaYe60ffKDC7M/c3+WW0O0Mb9yxhrG93UGnnCHVgMEMiwE0L75Ylmy2ppYpacwk9FZt0kw5N0XWAG1r4XAOzE2zvGJ4krf0YK+emIwmI/3jIpq9GkVxS7dsja2jDEtpV/exc5c6KdHqTwIDAQAB",
   "permissions": [
     "downloads",
+    "downloads.ui",
     "nativeMessaging",
     "contextMenus",
     "storage",
@@ -51,6 +52,7 @@
         "<all_urls>"
       ],
       "js": [
+        "posts.js",
         "content.js"
       ],
       "run_at": "document_idle",

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 const dir = new URL(".", import.meta.url);
 const read = name => readFileSync(new URL(name, dir), "utf8");
 const manifest = JSON.parse(read("manifest.json"));
-const code = ["background.js", "helpers.js", "content.js", "popup.js", "adblock.js", "adblock-page.js"].map(read).join("\n");
+const code = ["background.js", "posts.js", "helpers.js", "content.js", "popup.js", "adblock.js", "adblock-page.js"].map(read).join("\n");
 
 test("manifest version 3 with a store-ready version number", () => {
   assert.equal(manifest.manifest_version, 3);
@@ -27,7 +27,7 @@ test("icons the stores need are present", () => {
 
 test("every permission asked for is used (stores reject unused permissions)", () => {
   const uses = {
-    downloads: /chrome\.downloads\./, nativeMessaging: /sendNativeMessage|connectNative/, contextMenus: /chrome\.contextMenus\./,
+    downloads: /chrome\.downloads\./, "downloads.ui": /chrome\.downloads\.setUiOptions/, nativeMessaging: /sendNativeMessage|connectNative/, contextMenus: /chrome\.contextMenus\./,
     storage: /chrome\.storage\./, cookies: /chrome\.cookies\./, scripting: /chrome\.scripting\./, webRequest: /chrome\.webRequest\./,
     tabs: /chrome\.tabs\./,
     declarativeNetRequest: /chrome\.declarativeNetRequest\.update/, declarativeNetRequestFeedback: /chrome\.declarativeNetRequest\.getMatchedRules/,

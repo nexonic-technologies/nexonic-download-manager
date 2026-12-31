@@ -271,11 +271,36 @@ export function qualityLabel(item) {
   return parts.join(" · ");
 }
 
+/**
+ * The picture sizes of a video and the size of its sound, from the formats its player lists. For each size it takes the
+ * format the app will take (highest frame rate, then H.264, then the best picture), so the file sizes shown are right.
+ */
+export function playerSizes(formats) {
+  const best = new Map();
+  let sound = null;
+  for (const f of Array.isArray(formats) ? formats : []) {
+    if (!f || typeof f !== "object") continue;
+    const type = String(f.type || "");
+    if (type.startsWith("audio/")) {
+      const rank = (/mp4a/.test(type) ? 1e9 : 0) + (Number(f.bitrate) || 0);
+      if (!sound || rank > sound.rank) sound = { rank, size: Number(f.size) || 0 };
+      continue;
+    }
+    const height = Math.min(Number(f.width) || 0, Number(f.height) || 0); // the shorter side: 1080 for upright videos too
+    if (!type.startsWith("video/") || !Number.isInteger(height) || height < 100 || height > 10000) continue;
+    const rank = Math.round(Number(f.fps) || 0) * 1e12 + (/avc1/.test(type) ? 1e11 : 0) + Math.min(Number(f.bitrate) || 0, 9e10);
+    if (!best.has(height) || rank > best.get(height).rank) best.set(height, { rank, size: Number(f.size) || 0 });
+  }
+  const soundSize = sound ? sound.size : 0;
+  const qualities = [...best].sort((a, b) => b[0] - a[0]).slice(0, 12).map(([height, f]) => ({ height, size: f.size ? f.size + soundSize : 0 }));
+  return { qualities, soundSize };
+}
+
 /** Sites whose videos the app saves with its video engine (best quality, picture and sound joined). */
 export const VIDEO_SITES = [
   "youtube.com", "youtu.be", "youtube-nocookie.com", "instagram.com", "facebook.com", "fb.watch", "x.com", "twitter.com",
   "tiktok.com", "vimeo.com", "dailymotion.com", "reddit.com", "redd.it", "twitch.tv", "soundcloud.com", "linkedin.com",
-  "pinterest.com", "threads.net", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
+  "pinterest.com", "threads.net", "threads.com", "bilibili.com", "rumble.com", "streamable.com", "bandcamp.com", "mixcloud.com",
 ];
 
 export function isVideoSite(url) {

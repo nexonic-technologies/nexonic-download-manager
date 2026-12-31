@@ -31,6 +31,13 @@ public enum Playlists {
         if on("soundcloud.com") { return path.contains("/sets/") }
         if on("bandcamp.com") { return path.hasPrefix("/album/") }
         if on("dailymotion.com") { return path.hasPrefix("/playlist/") }
+        // Accounts: downloaded as "a video", the engine would save every post they have.
+        func fits(_ pattern: String) -> Bool { path.range(of: pattern, options: .regularExpression) != nil }
+        if on("tiktok.com") || on("threads.net") || on("threads.com") { return fits(#"^/@[\w.-]+(/(media|replies))?$"#) }
+        if on("instagram.com") { return GalleryDl.isProfile(u.absoluteString) && fits(#"^/(?!reels$)[\w.]+(/(reels|tagged|feed))?$"#) }
+        if on("x.com") || on("twitter.com") {
+            return GalleryDl.isProfile(u.absoluteString) && fits(#"^/(?!(compose|jobs)$)\w{1,15}(/(media|with_replies|likes))?$"#)
+        }
         return false
     }
 

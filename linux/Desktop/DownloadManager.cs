@@ -88,7 +88,11 @@ public sealed partial class DownloadManager
         // The app reads the inbox once its windows are ready (CollectInbox), so browser links get the download window.
         Schedule();
         UpdateWakeTimer();
-        Task.Run(SiteVideoTools.Prepare); // keeps the video engine current
+        Task.Run(() =>
+        {
+            Leftovers.Clear(AppPaths.Parts, Path.GetTempPath());
+            SiteVideoTools.Prepare(); // keeps the video engine current
+        });
         // Downloads waiting after a temporary problem are tried at once when the network is back or the computer wakes.
         retryWatcher = new AutoRetry.Watcher(() => post(RetryWaitingNow));
     }
@@ -185,6 +189,7 @@ public sealed partial class DownloadManager
         if (!job.IsValid) return null;
         job = job with { Url = Links.Unwrap(job.Url) };  // e.g. a Google Images result: the picture itself, not Google's page
         o ??= new AddOptions();
+        if (!o.Gallery && OpenList(job)) return null;
         var engine = o.Gallery ? DownloadEngine.Gallery : o.Engine == DownloadEngine.Auto
             ? job.Site == true ? DownloadEngine.Video : job.Stream == true ? DownloadEngine.Hls : SmartDownload.Detect(job.Url)
             : o.Engine;
