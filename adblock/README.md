@@ -22,6 +22,7 @@ Turns community filter lists into rule files for every platform NDM runs on. Our
 cd adblock
 npm test                       # unit tests
 node build.mjs                 # download the lists in lists.json and rebuild everything
+node check.mjs                 # look at the built files before they are committed
 node build.mjs --cache <dir>   # build from list files already downloaded (<id>.txt)
 ```
 
@@ -46,7 +47,10 @@ in filter syntax or as plain host names. The generated files keep the licence of
 Check the licence of any list before adding it.
 
 **Updates.** `.github/workflows/adblock-rules.yml` rebuilds the rules every week and opens a pull request when they
-change. Once merged, the Android, iPhone, Mac and Windows apps pick the new files up within a day. Each app reads
+change. `check.mjs` looks at them first: no well-known site blocked, the same dangerous-sites list on every platform, no
+file that shrank or grew strongly. If it finds something, the pull request is a draft and waits for the owner. Otherwise
+`.github/workflows/adblock-merge.yml` merges it as soon as every check is green (it looks every hour on Monday and
+Tuesday and runs jobs again that got no machine). Once merged, the Android, iPhone, Mac and Windows apps pick the new files up within a day. Each app reads
 `adblock/index.json` from the main branch, downloads a file only when its SHA-256 differs, and keeps it only when its
 size and SHA-256 match; nothing about the user is sent. The browser extension gets new list rules with the next extension
 update; for dangerous sites it downloads, about once a day, the project's current list and the active phishing sites

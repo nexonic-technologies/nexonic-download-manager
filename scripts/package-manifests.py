@@ -24,21 +24,24 @@ for need in ("NexonicDownloadManager-Windows-Setup.exe", "NexonicDownloadManager
     if need not in sha:
         sys.exit(f"{need} has no checksum in v{VERSION}'s latest.json")
 
-ident = "Shahrukhalid.NexonicDownloadManager"
+ident = "NexonicTechnologies.NexonicDownloadManager"
 # Windows on Arm files (from 0.28.0): listed when the release has them.
 ARM_SETUP, ARM_ZIP = "NexonicDownloadManager-Windows-ARM64-Setup.exe", "NexonicDownloadManager-Windows-ARM64-Portable.zip"
 ARM_INSTALLER = (f"  - Architecture: arm64\n    InstallerUrl: {BASE}/{ARM_SETUP}\n    InstallerSha256: {sha[ARM_SETUP].upper()}\n"
                  if ARM_SETUP in sha else "")
 w = ROOT / "packaging" / "winget"
 w.mkdir(parents=True, exist_ok=True)
-head = "# Created with scripts/package-manifests.py\n"
-(w / f"{ident}.yaml").write_text(head + f"""PackageIdentifier: {ident}
+MANIFEST = "1.28.0"  # the winget manifest format; microsoft/winget-pkgs wants its schema named in the first lines
+def head(kind):
+    return (f"# Created with scripts/package-manifests.py\n"
+            f"# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.{MANIFEST}.schema.json\n\n")
+(w / f"{ident}.yaml").write_text(head("version") + f"""PackageIdentifier: {ident}
 PackageVersion: {VERSION}
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.6.0
+ManifestVersion: {MANIFEST}
 """)
-(w / f"{ident}.installer.yaml").write_text(head + f"""PackageIdentifier: {ident}
+(w / f"{ident}.installer.yaml").write_text(head("installer") + f"""PackageIdentifier: {ident}
 PackageVersion: {VERSION}
 InstallerType: inno
 Scope: user
@@ -54,14 +57,15 @@ Installers:
     InstallerUrl: {BASE}/NexonicDownloadManager-Windows-Setup.exe
     InstallerSha256: {sha['NexonicDownloadManager-Windows-Setup.exe'].upper()}
 {ARM_INSTALLER}ManifestType: installer
-ManifestVersion: 1.6.0
+ManifestVersion: {MANIFEST}
 """)
-(w / f"{ident}.locale.en-US.yaml").write_text(head + f"""PackageIdentifier: {ident}
+(w / f"{ident}.locale.en-US.yaml").write_text(head("defaultLocale") + f"""PackageIdentifier: {ident}
 PackageVersion: {VERSION}
 PackageLocale: en-US
 Publisher: Nexonic Technologies
 PublisherUrl: https://nexonictechnologies.com
 PublisherSupportUrl: https://github.com/{REPO}/issues
+PrivacyUrl: https://github.com/{REPO}/blob/main/TERMS.md
 PackageName: Nexonic Download Manager
 PackageUrl: https://github.com/{REPO}
 License: MIT OR Apache-2.0
@@ -76,7 +80,7 @@ Tags:
   - resume
 ReleaseNotesUrl: https://github.com/{REPO}/releases/tag/v{VERSION}
 ManifestType: defaultLocale
-ManifestVersion: 1.6.0
+ManifestVersion: {MANIFEST}
 """)
 
 bucket = ROOT / "bucket"

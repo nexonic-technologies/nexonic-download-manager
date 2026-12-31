@@ -56,11 +56,14 @@ int main() {
         }
         {
         // libtorrent opens its listen socket asynchronously, so the port can still be 0 right after seeding starts. On a
-        // busy CI machine the socket now and then never opens; a fresh seeder session then gets a new one.
+        // busy CI machine the socket now and then never opens; a fresh seeder session then gets a new one. Windows also keeps
+        // whole blocks of its automatic ports for itself (UDP then fails with "forbidden by its access permissions"), and the
+        // next automatic port is usually in the same block, so later attempts ask for ports far apart from it.
         std::unique_ptr<Context> seeder; json meta, seeding; int port=0; std::string listen_error;
-        for (int attempt=0; attempt<3 && port<=0; ++attempt) {
+        for (int attempt=0; attempt<6 && port<=0; ++attempt) {
             seeder.reset();
-            seeder=std::make_unique<Context>(base/("seed-state-"+std::to_string(attempt)));
+            auto wanted=attempt==0?0:18000+int(std::chrono::steady_clock::now().time_since_epoch().count()/1000%1000)+attempt*4000;
+            seeder=std::make_unique<Context>(base/("seed-state-"+std::to_string(attempt)),json::object({{"listen","127.0.0.1:"+std::to_string(wanted)}}));
             auto& seed=*seeder;
             auto created=seed.call({{"action","create_torrent"},{"path",seed_tree.u8string()}});
             meta=created.at("metainfo");

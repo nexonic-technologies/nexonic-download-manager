@@ -1,6 +1,8 @@
 name: Ad-block rules
 # Rebuilds the built-in ad blocker's rule files from the filter lists every week and opens a pull request when they changed.
-# Once merged, the Android, iPhone, Mac and Windows apps pick the new files up within a day (adblock/index.json).
+# adblock/check.mjs looks at the new rules first; when it finds a problem, the pull request is a draft and waits for the owner.
+# Otherwise "Ad-block merge" merges it once every check is green. Then the Android, iPhone, Mac and Windows apps pick the
+# new files up within a day (adblock/index.json).
 on:
   schedule:
     - cron: '17 3 * * 1'
@@ -29,10 +31,19 @@ jobs:
       - name: Rebuild the rules
         working-directory: adblock
         run: node build.mjs
+      - name: Look for blocked well-known sites and broken lists
+        id: safety
+        continue-on-error: true
+        working-directory: adblock
+        run: node check.mjs 2> "$RUNNER_TEMP/problems.txt" || { cat "$RUNNER_TEMP/problems.txt"; exit 1; }
       - name: Open a pull request when the rules changed
         env:
-          GH_TOKEN: ${{ github.token }}
+          # A pull request opened with the workflow's own token would come from a bot and its checks would wait for a click
+          # (and this organization doesn't allow it). The owner's token opens it like the owner does.
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          SAFE: ${{ steps.safety.outcome == 'success' }}
         run: |
+          set -euo pipefail
           if git diff --quiet -- extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json; then echo "Rules unchanged."; exit 0; fi
           branch="adblock-rules-$(date -u +%Y%m%d)"
           # Commits in this repository are under the owner's name.
@@ -40,13 +51,21 @@ jobs:
           git config user.email "90670731+Shahrukhalid@users.noreply.github.com"
           git switch -c "$branch"
           git add extension/rules android/app/src/main/assets/adblock ios/AdBlock mac/Sources/NexonicCore/DangerousSitesList.swift windows/Core/malware-hosts.json adblock/index.json
-          git commit -m "Ad-block rules: weekly update from the filter lists"
-          git push -u origin "$branch"
-          # Opening the pull request needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions);
-          # without it the branch is still pushed and the run says where to open the pull request by hand.
-          gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" \
-            --body "Rules rebuilt from the filter lists in adblock/lists.json. Counts: $(node -e "const r=require('./adblock/dist/report.json');console.log(Object.entries(r.lists).map(([k,v])=>k+' '+v.filters+' filters / '+v.rules+' rules').join(', '))")." \
-            || echo "::warning::Rules pushed to $branch; open a pull request for it (GitHub Actions may not create pull requests in this repository)."
+          git commit -q -m "Ad-block rules: weekly update from the filter lists"
+          git push -q --force -u origin "$branch"
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::Rules pushed to $branch; open a pull request for it (no WINGET_TOKEN)."; exit 0; fi
+          node -e "const r=require('./adblock/dist/report.json');console.log('Rules rebuilt from the filter lists in adblock/lists.json. Counts: '+Object.entries(r.lists).map(([k,v])=>k+' '+(v.filters??v.hosts??v.network??'?')+' filters / '+(v.rules??'?')+' rules').join(', ')+'.')" > "$RUNNER_TEMP/body.md"
+          draft=()
+          if [ "$SAFE" != true ]; then
+            draft=(--draft)
+            { printf '\nPlease look at this before merging, the safety check found:\n\n```\n'; head -c 4000 "$RUNNER_TEMP/problems.txt"; printf '```\n'; } >> "$RUNNER_TEMP/body.md"
+          fi
+          old=$(gh pr list --state open --json number,headRefName,isCrossRepository --jq ".[] | select((.headRefName | startswith(\"adblock-rules-\")) and (.isCrossRepository | not) and .headRefName != \"$branch\") | .number")
+          gh pr create --base main --head "$branch" --title "Ad-block rules: weekly update" --body-file "$RUNNER_TEMP/body.md" "${draft[@]}"
+          for n in $old; do gh pr close "$n" --delete-branch --comment "Replaced by this week's update."; done
+      - name: The safety check found something
+        if: steps.safety.outcome != 'success'
+        run: cat "$RUNNER_TEMP/problems.txt"; exit 1
       # The extension downloads this list by itself every day. When its address or format changes, blocking stops quietly;
       # this run fails instead, so somebody looks.
       - name: The phishing list the extension downloads is still there
