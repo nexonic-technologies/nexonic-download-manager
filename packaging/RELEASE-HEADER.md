@@ -1,6 +1,6 @@
-# Nexonic Download Manager 0.45.1
+# Nexonic Download Manager 0.45.2
 
-**An update for the browser extension: please get this one.** Phishing sites are blocked again: the public list behind it moved in late December, and since then new installations blocked none. With "Ask where to save each file" switched on in Chrome or Edge, only Nexonic's window opens, not the browser's Save As next to it. Firefox updates its add-on by itself; new users get it from the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/). Coming from 0.43 or older? Chrome asks extension users to accept one new permission ("block content on any page") for the ad blocker before the extension switches back on.
+**Click a video, get that video, right away.** "Download this video" now saves only the one you point at, never the whole profile. The quality menu opens at once, the button has a cross to hide it, and YouTube videos come in several pieces at the same time. In Chrome and Edge, Nexonic comes first and the browser's own download list stays closed. New: downloads from the browser start at once; to choose the name and folder first, as before, switch on the download window in Settings, General. Firefox updates its add-on by itself; new users get it from the [Firefox Add-ons page](https://addons.mozilla.org/firefox/addon/nexonic-download-manager/). Coming from 0.43 or older? Chrome asks extension users to accept one new permission ("block content on any page") for the ad blocker before the extension switches back on.
 
 **Follow [Nexonic Technologies on GitHub](https://github.com/nexonic-technologies)** to see new releases first, and ⭐ [star the project](https://github.com/nexonic-technologies/nexonic-download-manager) if it helps you.
 
