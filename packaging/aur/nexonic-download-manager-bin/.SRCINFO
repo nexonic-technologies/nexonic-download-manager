@@ -1,6 +1,6 @@
 pkgbase = nexonic-download-manager-bin
 	pkgdesc = Download manager with many connections per file, pause and resume, queues, a scheduler, torrents and video downloads
-	pkgver = 0.45.1
+	pkgver = 0.45.2
 	pkgrel = 1
 	url = https://github.com/nexonic-technologies/nexonic-download-manager
 	arch = x86_64
@@ -23,9 +23,9 @@ pkgbase = nexonic-download-manager-bin
 	conflicts = nexonic-download-manager
 	options = !strip
 	options = !debug
-	source_x86_64 = nexonic-download-manager-0.45.1-x86_64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.1/NexonicDownloadManager-Linux-x86_64.AppImage
-	sha256sums_x86_64 = 65aeefb79976fd1b0fd4757bc7ea90c03ea0ce7273753595b1ca6f150efb0aad
-	source_aarch64 = nexonic-download-manager-0.45.1-aarch64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.1/NexonicDownloadManager-Linux-aarch64.AppImage
-	sha256sums_aarch64 = 693370de1c037ac9f3d291a0135491dfae4b98f28ae2db3c34630284b7eec032
+	source_x86_64 = nexonic-download-manager-0.45.2-x86_64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.2/NexonicDownloadManager-Linux-x86_64.AppImage
+	sha256sums_x86_64 = e7b55d3196933c268e788604ebad0c87b20844e21a8c1f30febce747d082cbff
+	source_aarch64 = nexonic-download-manager-0.45.2-aarch64.AppImage::https://github.com/nexonic-technologies/nexonic-download-manager/releases/download/v0.45.2/NexonicDownloadManager-Linux-aarch64.AppImage
+	sha256sums_aarch64 = 2abdd1b29fd0ee9f30ad61e196644e7f564c435445b6302fd2b30d1184fd84cc
 
 pkgname = nexonic-download-manager-bin

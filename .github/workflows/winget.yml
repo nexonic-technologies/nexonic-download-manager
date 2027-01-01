@@ -1,7 +1,7 @@
 # Sends each published release to the Windows Package Manager (winget) as a pull request to microsoft/winget-pkgs,
 # so `winget upgrade` offers it. Release verification calls this after publication. It can also run manually.
 # Needs the secret WINGET_TOKEN: a classic token with the public_repo scope, and a fork of microsoft/winget-pkgs
-# under the same account. Without the secret this does nothing.
+# under the same account (fork-user below). Without the secret this does nothing.
 name: Winget
 
 on:
@@ -62,3 +62,4 @@ jobs:
           release-tag: ${{ steps.check.outputs.tag }}
           installers-regex: 'NexonicDownloadManager-Windows-(ARM64-)?Setup\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: Shahrukhalid  # the account of WINGET_TOKEN has the fork, not the organization
